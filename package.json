@@ -1,7 +1,7 @@
 {
   "name": "rundev",
   "private": true,
-  "version": "0.9.2",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,9 @@
     "docs:assets": "node scripts/build-runner-ui-assets.mjs && node scripts/generate-readme-assets.mjs",
     "docs:assets:refresh": "npm run build && npm run docs:assets",
     "docs:assets:check": "npm run docs:assets && git diff --exit-code -- docs/assets/readme",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "sprites:audit": "node scripts/audit-runner-sprites.mjs",
+    "sprites:preview": "node scripts/serve-sprite-workbench.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

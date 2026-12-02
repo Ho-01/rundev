@@ -3,6 +3,10 @@ use sqlx::SqlitePool;
 
 pub const DEFAULT_SKIN_ID: &str = "default";
 pub const POOL_PARTY_SKIN_ID: &str = "pool-party";
+pub const SANTA_SKIN_ID: &str = "santa";
+pub const TEDDY_HOODIE_SKIN_ID: &str = "teddy-hoodie";
+pub const SPACE_CAT_SKIN_ID: &str = "space-cat";
+pub const CRISPY_SHRIMP_SKIN_ID: &str = "crispy-shrimp";
 const POOL_PARTY_REQUIRED_ACTIVE_SECONDS: i64 = 5 * 60 * 60;
 
 #[derive(Clone, Serialize)]
@@ -60,28 +64,59 @@ const RUNNERS: &[RunnerDefinition] = &[
         name: "코딩 고양이",
     },
     RunnerDefinition {
-        runner_id: "coding-orange-cat",
-        name: "주황 고양이",
-    },
-    RunnerDefinition {
         runner_id: "coding-shrimp",
-        name: "주황 새우",
+        name: "코딩 새우",
     },
     RunnerDefinition {
-        runner_id: "coding-fish",
-        name: "파란 물고기",
+        runner_id: "coding-chubby-cat",
+        name: "뚱냥이",
     },
     RunnerDefinition {
         runner_id: "coding-vtuber",
         name: "핑크 버튜버",
     },
     RunnerDefinition {
-        runner_id: "coding-chubby-cat",
-        name: "하찮은 뚱냥이",
+        runner_id: "coding-hacker",
+        name: "블루 해커",
     },
 ];
 
 const SKINS: &[SkinDefinition] = &[
+    SkinDefinition {
+        runner_id: "coding-hacker",
+        skin_id: POOL_PARTY_SKIN_ID,
+        name: "수영장 파티",
+        description: "번 헤어와 조개핀, 따뜻한 색상의 짧은 반바지로 여름 코딩을 즐깁니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-cat",
+        skin_id: SPACE_CAT_SKIN_ID,
+        name: "우주냥",
+        description: "투명 헬멧과 우주복을 입고 무중력으로 떠다니는 고양이입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-shrimp",
+        skin_id: CRISPY_SHRIMP_SKIN_ID,
+        name: "바삭새우",
+        description: "황금빛 튀김옷과 눈물이 그렁그렁한 눈으로 헤엄치는 새우입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-chubby-cat",
+        skin_id: TEDDY_HOODIE_SKIN_ID,
+        name: "곰돌이 후드",
+        description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-hacker",
+        skin_id: DEFAULT_SKIN_ID,
+        name: "기본 스킨",
+        description: "파란 단발머리와 청록색 후드 디테일이 돋보이는 해커입니다.",
+        required_active_seconds: 0,
+    },
     SkinDefinition {
         runner_id: "coding-cat",
         skin_id: DEFAULT_SKIN_ID,
@@ -90,24 +125,10 @@ const SKINS: &[SkinDefinition] = &[
         required_active_seconds: 0,
     },
     SkinDefinition {
-        runner_id: "coding-orange-cat",
-        skin_id: DEFAULT_SKIN_ID,
-        name: "기본 스킨",
-        description: "RunDev의 기본 주황 고양이입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
         runner_id: "coding-shrimp",
         skin_id: DEFAULT_SKIN_ID,
         name: "기본 스킨",
-        description: "RunDev의 기본 주황 새우입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-fish",
-        skin_id: DEFAULT_SKIN_ID,
-        name: "기본 스킨",
-        description: "RunDev의 기본 파란 물고기입니다.",
+        description: "RunDev의 기본 코딩 새우입니다.",
         required_active_seconds: 0,
     },
     SkinDefinition {
@@ -121,8 +142,15 @@ const SKINS: &[SkinDefinition] = &[
         runner_id: "coding-vtuber",
         skin_id: POOL_PARTY_SKIN_ID,
         name: "수영장 파티",
-        description: "선글라스와 파란 도트 비키니로 여름 코딩을 즐깁니다.",
+        description: "분홍색 포니테일과 파란 도트 수영복으로 여름 코딩을 즐깁니다.",
         required_active_seconds: POOL_PARTY_REQUIRED_ACTIVE_SECONDS,
+    },
+    SkinDefinition {
+        runner_id: "coding-vtuber",
+        skin_id: SANTA_SKIN_ID,
+        name: "산타",
+        description: "산타 모자와 포근한 빨간 재킷으로 겨울 코딩을 즐깁니다.",
+        required_active_seconds: 0,
     },
     SkinDefinition {
         runner_id: "coding-chubby-cat",
@@ -138,8 +166,12 @@ pub fn is_supported_runner(runner_id: &str) -> bool {
 }
 
 fn normalize_runner_id(runner_id: String) -> String {
-    if runner_id == "coding-white-cat" {
+    if runner_id == "coding-fish" {
+        "coding-chubby-cat".to_string()
+    } else if runner_id == "coding-white-cat" {
         "coding-shrimp".to_string()
+    } else if !is_supported_runner(&runner_id) {
+        "coding-cat".to_string()
     } else {
         runner_id
     }
@@ -297,6 +329,7 @@ pub async fn equip_skin(
     if !owns_skin(pool, skin).await? {
         return Err("이 스킨은 누적 집중 시간을 달성한 뒤 사용할 수 있습니다.".to_string());
     }
+    let mut tx = pool.begin().await.map_err(|error| error.to_string())?;
     sqlx::query(
         "INSERT INTO character_skin_loadout (runner_id, skin_id, equipped_at)
          VALUES (?, ?, ?)
@@ -307,9 +340,12 @@ pub async fn equip_skin(
     .bind(runner_id)
     .bind(skin_id)
     .bind(chrono::Utc::now().to_rfc3339())
-    .execute(pool)
+    .execute(&mut *tx)
     .await
     .map_err(|error| error.to_string())?;
+    sqlx::query("INSERT INTO app_settings (key, value) VALUES ('runner.selected', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(runner_id).execute(&mut *tx).await.map_err(|error| error.to_string())?;
+    tx.commit().await.map_err(|error| error.to_string())?;
     selection(pool).await
 }
 
@@ -317,11 +353,227 @@ pub async fn equip_skin(
 mod tests {
     use super::{is_supported_runner, skin_definition, DEFAULT_SKIN_ID, POOL_PARTY_SKIN_ID};
 
+    #[tokio::test]
+    async fn blue_hacker_pool_party_is_owned_and_equips_persistently() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        let skin = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-hacker")
+            .unwrap()
+            .skins
+            .iter()
+            .find(|item| item.skin_id == POOL_PARTY_SKIN_ID)
+            .unwrap();
+        assert!(skin.owned);
+        assert_eq!(skin.required_active_seconds, 0);
+        super::equip_skin(&pool, "coding-hacker", POOL_PARTY_SKIN_ID)
+            .await
+            .unwrap();
+        let selected = super::selection(&pool).await.unwrap();
+        assert_eq!(selected.runner_id, "coding-hacker");
+        assert_eq!(selected.skin_id, POOL_PARTY_SKIN_ID);
+        assert!(
+            super::equip_skin(&pool, "coding-vtuber", POOL_PARTY_SKIN_ID)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn floating_skins_are_owned_and_equip_only_on_their_own_characters() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        for (runner, skin) in [
+            ("coding-cat", super::SPACE_CAT_SKIN_ID),
+            ("coding-shrimp", super::CRISPY_SHRIMP_SKIN_ID),
+        ] {
+            let collection = super::collection(&pool).await.unwrap();
+            let entry = collection
+                .characters
+                .iter()
+                .find(|item| item.runner_id == runner)
+                .unwrap()
+                .skins
+                .iter()
+                .find(|item| item.skin_id == skin)
+                .unwrap();
+            assert!(entry.owned);
+            assert_eq!(entry.required_active_seconds, 0);
+            super::equip_skin(&pool, runner, skin).await.unwrap();
+            let selected = super::selection(&pool).await.unwrap();
+            assert_eq!(selected.runner_id, runner);
+            assert_eq!(selected.skin_id, skin);
+            assert!(super::equip_skin(&pool, "coding-hacker", skin)
+                .await
+                .is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn teddy_hoodie_is_owned_and_equips_persistently_for_chubby_cat_only() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        let teddy = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-chubby-cat")
+            .unwrap()
+            .skins
+            .iter()
+            .find(|skin| skin.skin_id == super::TEDDY_HOODIE_SKIN_ID)
+            .unwrap();
+        assert!(teddy.owned);
+        assert_eq!(teddy.required_active_seconds, 0);
+        super::equip_skin(&pool, "coding-chubby-cat", super::TEDDY_HOODIE_SKIN_ID)
+            .await
+            .unwrap();
+        let selected = super::selection(&pool).await.unwrap();
+        assert_eq!(selected.runner_id, "coding-chubby-cat");
+        assert_eq!(selected.skin_id, super::TEDDY_HOODIE_SKIN_ID);
+        assert!(
+            super::equip_skin(&pool, "coding-cat", super::TEDDY_HOODIE_SKIN_ID)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn santa_is_owned_and_equips_persistently_without_an_unlock_requirement() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        let santa = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-vtuber")
+            .unwrap()
+            .skins
+            .iter()
+            .find(|skin| skin.skin_id == super::SANTA_SKIN_ID)
+            .unwrap();
+        assert!(santa.owned);
+        assert_eq!(santa.required_active_seconds, 0);
+        super::equip_skin(&pool, "coding-vtuber", super::SANTA_SKIN_ID)
+            .await
+            .unwrap();
+        assert_eq!(
+            super::selection(&pool).await.unwrap().skin_id,
+            super::SANTA_SKIN_ID
+        );
+        assert!(super::equip_skin(&pool, "coding-cat", super::SANTA_SKIN_ID)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn removed_fish_selection_reopens_as_chubby_cat_in_the_same_list_position() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        sqlx::query(
+            "INSERT INTO app_settings (key, value) VALUES ('runner.selected', 'coding-fish')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            super::selection(&pool).await.unwrap().runner_id,
+            "coding-chubby-cat"
+        );
+        let collection = super::collection(&pool).await.unwrap();
+        assert_eq!(collection.characters[2].runner_id, "coding-chubby-cat");
+        assert!(!collection
+            .characters
+            .iter()
+            .any(|item| item.runner_id == "coding-fish"));
+        assert!(!is_supported_runner("coding-fish"));
+    }
+
+    #[tokio::test]
+    async fn equipping_selects_the_character_and_rejects_locked_skins() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        assert!(
+            super::equip_skin(&pool, "coding-vtuber", POOL_PARTY_SKIN_ID)
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            super::selection(&pool).await.unwrap().runner_id,
+            "coding-cat"
+        );
+        let applied = super::equip_skin(&pool, "coding-vtuber", DEFAULT_SKIN_ID)
+            .await
+            .unwrap();
+        assert_eq!(applied.runner_id, "coding-vtuber");
+        assert_eq!(applied.skin_id, DEFAULT_SKIN_ID);
+        assert_eq!(
+            super::collection(&pool).await.unwrap().selected.runner_id,
+            "coding-vtuber"
+        );
+    }
+
+    #[tokio::test]
+    async fn failed_character_selection_rolls_back_the_skin_loadout() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TRIGGER reject_runner_selection BEFORE INSERT ON app_settings WHEN NEW.key = 'runner.selected' BEGIN SELECT RAISE(FAIL, 'test save failure'); END").execute(&pool).await.unwrap();
+        assert!(super::equip_skin(&pool, "coding-vtuber", DEFAULT_SKIN_ID)
+            .await
+            .is_err());
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM character_skin_loadout")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(count, 0);
+        assert_eq!(
+            super::selection(&pool).await.unwrap().runner_id,
+            "coding-cat"
+        );
+    }
+
     #[test]
     fn accepts_only_packaged_runner_ids() {
         assert!(is_supported_runner("coding-vtuber"));
+        assert!(is_supported_runner("coding-hacker"));
         assert!(is_supported_runner("coding-chubby-cat"));
         assert!(!is_supported_runner("../custom"));
+    }
+
+    #[tokio::test]
+    async fn hacker_is_available_without_unlock_and_equips_persistently() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        let hacker = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-hacker")
+            .unwrap();
+        assert_eq!(hacker.skins.len(), 2);
+        let default_skin = hacker
+            .skins
+            .iter()
+            .find(|skin| skin.skin_id == DEFAULT_SKIN_ID)
+            .unwrap();
+        assert!(default_skin.owned);
+        assert_eq!(default_skin.required_active_seconds, 0);
+        super::equip_skin(&pool, "coding-hacker", DEFAULT_SKIN_ID)
+            .await
+            .unwrap();
+        assert_eq!(
+            super::selection(&pool).await.unwrap().runner_id,
+            "coding-hacker"
+        );
+    }
+
+    #[tokio::test]
+    async fn removed_runner_selection_falls_back_to_packaged_cat() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        sqlx::query(
+            "INSERT INTO app_settings (key, value) VALUES ('runner.selected', 'coding-orange-cat')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let selected = super::selection(&pool).await.unwrap();
+        assert_eq!(selected.runner_id, "coding-cat");
+        assert_eq!(selected.skin_id, DEFAULT_SKIN_ID);
     }
 
     #[test]

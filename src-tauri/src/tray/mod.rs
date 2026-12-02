@@ -34,18 +34,6 @@ const CAT_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding/03.png").as_slice(),
     include_bytes!("../../icons/tray/coding/04.png").as_slice(),
 ];
-const FISH_FRAMES: [&[u8]; 4] = [
-    include_bytes!("../../icons/tray/coding-fish/01.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-fish/02.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-fish/03.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-fish/04.png").as_slice(),
-];
-const ORANGE_CAT_FRAMES: [&[u8]; 4] = [
-    include_bytes!("../../icons/tray/coding-orange-cat/01.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-orange-cat/02.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-orange-cat/03.png").as_slice(),
-    include_bytes!("../../icons/tray/coding-orange-cat/04.png").as_slice(),
-];
 const SHRIMP_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-shrimp/01.png").as_slice(),
     include_bytes!("../../icons/tray/coding-shrimp/02.png").as_slice(),
@@ -64,6 +52,12 @@ const POOL_PARTY_VTUBER_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-vtuber-pool-party/03.png").as_slice(),
     include_bytes!("../../icons/tray/coding-vtuber-pool-party/04.png").as_slice(),
 ];
+const SANTA_VTUBER_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-vtuber-santa/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-vtuber-santa/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-vtuber-santa/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-vtuber-santa/04.png").as_slice(),
+];
 const CHUBBY_CAT_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-chubby-cat/01.png").as_slice(),
     include_bytes!("../../icons/tray/coding-chubby-cat/02.png").as_slice(),
@@ -71,12 +65,49 @@ const CHUBBY_CAT_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-chubby-cat/04.png").as_slice(),
 ];
 
+const HACKER_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-hacker/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker/04.png").as_slice(),
+];
+const TEDDY_CAT_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/04.png").as_slice(),
+];
+
+const SPACE_CAT_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-cat-space-cat/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-cat-space-cat/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-cat-space-cat/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-cat-space-cat/04.png").as_slice(),
+];
+const CRISPY_SHRIMP_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-shrimp-crispy-shrimp/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-shrimp-crispy-shrimp/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-shrimp-crispy-shrimp/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-shrimp-crispy-shrimp/04.png").as_slice(),
+];
+
+const POOL_HACKER_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-hacker-pool-party/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker-pool-party/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker-pool-party/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-hacker-pool-party/04.png").as_slice(),
+];
+
 pub fn set_runner(runner: &str, skin: &str) {
     let runner_index = match (runner, skin) {
+        ("coding-hacker", "pool-party") => 11,
+        ("coding-cat", "space-cat") => 9,
+        ("coding-shrimp", "crispy-shrimp") => 10,
         ("coding-vtuber", "pool-party") => 5,
-        ("coding-chubby-cat", _) => 6,
-        ("coding-fish", _) => 1,
-        ("coding-orange-cat", _) => 2,
+        ("coding-vtuber", "santa") => 1,
+        ("coding-chubby-cat", "teddy-hoodie") => 8,
+        ("coding-chubby-cat" | "coding-fish", _) => 6,
+        ("coding-hacker", _) => 7,
         ("coding-shrimp" | "coding-white-cat", _) => 3,
         ("coding-vtuber", _) => 4,
         _ => 0,
@@ -86,12 +117,16 @@ pub fn set_runner(runner: &str, skin: &str) {
 
 fn selected_frames() -> &'static [&'static [u8]; 4] {
     match SELECTED_RUNNER.load(Ordering::Relaxed) {
-        1 => &FISH_FRAMES,
-        2 => &ORANGE_CAT_FRAMES,
+        1 => &SANTA_VTUBER_FRAMES,
         3 => &SHRIMP_FRAMES,
         4 => &VTUBER_FRAMES,
         5 => &POOL_PARTY_VTUBER_FRAMES,
         6 => &CHUBBY_CAT_FRAMES,
+        7 => &HACKER_FRAMES,
+        8 => &TEDDY_CAT_FRAMES,
+        9 => &SPACE_CAT_FRAMES,
+        10 => &CRISPY_SHRIMP_FRAMES,
+        11 => &POOL_HACKER_FRAMES,
         _ => &CAT_FRAMES,
     }
 }
@@ -301,17 +336,19 @@ pub(crate) fn set_system_panel_expanded(
     expansion_side: Option<&str>,
     previous_expansion_side: Option<&str>,
     summary_pinned: bool,
+    learning_panel: bool,
 ) -> Result<(), String> {
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| "main window is unavailable".to_string())?;
     let scale = window.scale_factor().map_err(|error| error.to_string())?;
     let monitor = window.current_monitor().ok().flatten();
-    let current_size = window.outer_size().map_err(|error| error.to_string())?;
     let current_position = window.outer_position().map_err(|error| error.to_string())?;
-    let target_width = (main_window_width(expanded, summary_pinned) * scale).round() as u32;
+    let previous_width = LAYOUT_WIDTH.load(Ordering::Relaxed);
+    let target_width =
+        (main_window_width(expanded, summary_pinned, learning_panel) * scale).round() as u32;
     LAYOUT_WIDTH.store(
-        main_window_width(expanded, summary_pinned) as u32,
+        main_window_width(expanded, summary_pinned, learning_panel) as u32,
         Ordering::Relaxed,
     );
     let target_height = desired_main_window_height(
@@ -320,24 +357,27 @@ pub(crate) fn set_system_panel_expanded(
             .as_ref()
             .map(|monitor| monitor.work_area().size.height),
     );
-    let compact_width = (COMPACT_WIDTH * scale).round() as u32;
-    let current_left_inset = if previous_expansion_side == Some("left") {
-        current_size.width.saturating_sub(compact_width)
-    } else {
-        0
-    };
-    let target_left_inset = if expanded && expansion_side == Some("left") {
-        target_width.saturating_sub(compact_width)
-    } else {
-        0
-    };
+    // Outer sizes can include native frame/shadow margins. Use the selected
+    // logical layout to locate the visible main panel at every DPI.
+    let current_left_inset = left_panel_inset(
+        previous_width,
+        scale,
+        previous_expansion_side == Some("left"),
+    );
+    let target_left_inset = left_panel_inset(
+        main_window_width(expanded, summary_pinned, learning_panel) as u32,
+        scale,
+        expanded && expansion_side == Some("left"),
+    );
     let inferred_main_x = current_position
         .x
         .saturating_add(i32::try_from(current_left_inset).unwrap_or(i32::MAX));
     let anchor = COMPACT_MAIN_X.get_or_init(|| Mutex::new(None));
     let main_x = {
         let mut saved = anchor.lock().map_err(|error| error.to_string())?;
-        if expanded && saved.is_none() {
+        // A right panel may have been clamped by the screen edge. Learning
+        // anchors to the main panel's current position, not the older origin.
+        if learning_panel || (expanded && saved.is_none()) {
             *saved = Some(inferred_main_x);
         }
         saved.unwrap_or(inferred_main_x)
@@ -378,13 +418,23 @@ pub(crate) fn set_system_panel_expanded(
     Ok(())
 }
 
-fn main_window_width(expanded: bool, summary_pinned: bool) -> f64 {
-    if expanded {
+fn main_window_width(expanded: bool, summary_pinned: bool, learning_panel: bool) -> f64 {
+    if learning_panel {
+        COMPACT_WIDTH + 320.0
+    } else if expanded {
         EXPANDED_WIDTH
     } else if summary_pinned {
         COMPACT_WIDTH + PINNED_SUMMARY_WIDTH
     } else {
         COMPACT_WIDTH
+    }
+}
+
+fn left_panel_inset(logical_width: u32, scale: f64, left: bool) -> u32 {
+    if left {
+        (f64::from(logical_width.saturating_sub(COMPACT_WIDTH as u32)) * scale).round() as u32
+    } else {
+        0
     }
 }
 
@@ -559,15 +609,36 @@ fn position_near_tray(app: &tauri::AppHandle, window: &tauri::WebviewWindow, tra
 #[cfg(test)]
 mod tests {
     use super::{
-        fitted_main_window_height, layout_size, main_window_width, preferred_main_window_height,
+        fitted_main_window_height, layout_size, left_panel_inset, main_window_width,
+        preferred_main_window_height,
     };
+
+    #[test]
+    fn learning_uses_the_visible_main_position_without_native_shadow_margins() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let main_x = 1200;
+            for old_width in [320, 372, 492, 640] {
+                for old_left in [false, true] {
+                    let previous_inset = left_panel_inset(old_width, scale, old_left) as i32;
+                    let window_x = main_x - previous_inset;
+                    let inferred_main_x = window_x + previous_inset;
+                    let learning_inset = left_panel_inset(640, scale, true) as i32;
+                    let learning_window_x = inferred_main_x - learning_inset;
+                    assert_eq!(learning_window_x + learning_inset, main_x);
+                }
+            }
+        }
+        assert_eq!(left_panel_inset(492, 1.25, true), 215);
+        assert_eq!(left_panel_inset(640, 1.25, true), 400);
+        assert_eq!(left_panel_inset(492, 1.25, false), 0);
+    }
 
     #[test]
     fn content_height_updates_keep_the_collapsed_pinned_width_at_each_dpi() {
         for scale in [1.0, 1.25, 1.5, 2.0] {
             // The OS may still report the old 492px expanded window after
             // collapse. Content-height changes must use the chosen layout.
-            let width = main_window_width(false, true) as u32;
+            let width = main_window_width(false, true, false) as u32;
             for height in [446, 460, 446] {
                 let target =
                     layout_size(scale, width, fitted_main_window_height(scale, None, height));
@@ -587,10 +658,19 @@ mod tests {
 
     #[test]
     fn preserves_space_for_pinned_summary_when_details_close() {
-        assert_eq!(main_window_width(false, false), 320.0);
-        assert_eq!(main_window_width(false, true), 372.0);
-        assert_eq!(main_window_width(true, true), 492.0);
-        assert_eq!(main_window_width(true, false), 492.0);
+        assert_eq!(main_window_width(false, false, false), 320.0);
+        assert_eq!(main_window_width(false, true, false), 372.0);
+        assert_eq!(main_window_width(true, true, false), 492.0);
+        assert_eq!(main_window_width(true, false, false), 492.0);
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let width = main_window_width(true, true, true) as u32;
+            for height in [400, 446, 520] {
+                let target =
+                    layout_size(scale, width, fitted_main_window_height(scale, None, height));
+                assert_eq!(target.width, (640.0 * scale).round() as u32);
+                assert_eq!(target.height, (f64::from(height) * scale).ceil() as u32);
+            }
+        }
     }
 
     #[test]

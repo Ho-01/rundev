@@ -130,3 +130,11 @@ npm.cmd run version:set -- X.Y.Z
 
 버전 정책, CHANGELOG 형식 또는 릴리스 절차 변경은
 `docs/releases/versioning.md`와 `CHANGELOG.md`를 함께 확인한다.
+
+## 캐릭터 작업실
+
+Forge 도구는 CPU 전용 개발 도구다. 기존 Codex 내장 이미지 도구 외에 유료 API·키 기반 생성·GPU·기본 auto 라우팅을 실행하지 않는다. 환경의 API 키는 사용 동의가 아니다. `npm.cmd run sprites:audit`, `npm.cmd run sprites:preview`와 `scripts/build-sprite-workbench.py`의 오프라인 허용 목록만 사용한다. 설치·재현 방법과 한계는 `docs/product/sprite-workbench.md` 및 ADR 0061을 따른다. 일반 빌드에서 Python/Forge를 자동 설치하거나 실행하지 않는다.
+
+포즈 수정 원화는 내장 image_gen을 사용한다. `scripts/prepare-runner-retouches.py`는 검토한 원화의 셀 추출·패널 등록, `scripts/verify-runner-sprites.py`는 출력 검증만 CPU에서 수행한다. 원본 master는 보존하고 retouched 및 retouch-sources의 프롬프트·해시를 함께 갱신한다. runner-motion.json을 앱·미리보기·내보내기의 공통 재생 기준으로 사용한다(ADR 0062).
+
+`npm.cmd run runners:ui`(일반 빌드 prebuild 포함)는 normalized에서 128px UI와 투명 32px 트레이 프레임을 함께 파생한다. 승인된 스킨만 런타임 목록에 추가하고, 의상 시안은 concepts 및 runner-skin-concepts.json으로 작업실에만 게시한다.

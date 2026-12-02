@@ -154,8 +154,7 @@ pub fn calculate(settings: &Settings, now: NaiveDateTime) -> Result<Snapshot, St
         WorkStatus::Working
     };
     let working = matches!(work_status, WorkStatus::Working);
-    let seconds_until_end =
-        (workday && second < settings.end_minute * 60).then(|| settings.end_minute * 60 - second);
+    let seconds_until_end = working.then(|| settings.end_minute * 60 - second);
     Ok(Snapshot {
         cycle_start: start.to_string(),
         next_payday: end.to_string(),
@@ -225,16 +224,18 @@ mod tests {
         let s = settings();
         let before = calculate(&s, at("2026-11-17 08:59:59")).unwrap();
         assert!(matches!(before.work_status, WorkStatus::BeforeWork));
-        assert_eq!(before.seconds_until_end, Some(9 * 3600 + 1));
+        assert_eq!(before.seconds_until_end, None);
         let started = calculate(&s, at("2026-11-17 09:00:00")).unwrap();
         assert!(matches!(started.work_status, WorkStatus::Working));
         assert!(started.working);
+        assert_eq!(started.seconds_until_end, Some(9 * 3600));
         let lunch = calculate(&s, at("2026-11-17 12:00:00")).unwrap();
         assert!(matches!(lunch.work_status, WorkStatus::Lunch));
         assert!(!lunch.working);
-        assert_eq!(lunch.seconds_until_end, Some(6 * 3600));
+        assert_eq!(lunch.seconds_until_end, None);
         let resumed = calculate(&s, at("2026-11-17 13:00:00")).unwrap();
         assert!(matches!(resumed.work_status, WorkStatus::Working));
+        assert_eq!(resumed.seconds_until_end, Some(5 * 3600));
         let last = calculate(&s, at("2026-11-17 17:59:59")).unwrap();
         assert_eq!(last.seconds_until_end, Some(1));
         let finished = calculate(&s, at("2026-11-17 18:00:00")).unwrap();

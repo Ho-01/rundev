@@ -1,0 +1,1077 @@
+{
+  "fields": [
+    {
+      "id": "network",
+      "name": "네트워크",
+      "description": "연결과 데이터 전송"
+    },
+    {
+      "id": "os",
+      "name": "운영체제",
+      "description": "프로세스와 자원 관리"
+    },
+    {
+      "id": "db",
+      "name": "데이터베이스",
+      "description": "저장과 조회의 원리"
+    },
+    {
+      "id": "algo",
+      "name": "자료구조·알고리즘",
+      "description": "구조와 문제 해결"
+    },
+    {
+      "id": "arch",
+      "name": "컴퓨터 구조",
+      "description": "데이터 표현과 하드웨어"
+    },
+    {
+      "id": "runtime",
+      "name": "언어·런타임",
+      "description": "코드가 실행되는 방식"
+    },
+    {
+      "id": "design",
+      "name": "소프트웨어 설계",
+      "description": "책임과 인터페이스"
+    },
+    {
+      "id": "security",
+      "name": "보안",
+      "description": "인증과 권한"
+    },
+    {
+      "id": "practice",
+      "name": "개발 도구·테스트",
+      "description": "변경 관리와 동작 검증"
+    },
+    {
+      "id": "math",
+      "name": "수학·통계",
+      "description": "데이터와 수치의 해석"
+    },
+    {
+      "id": "distributed",
+      "name": "동시성·분산 시스템",
+      "description": "여러 작업과 실패 처리"
+    },
+    {
+      "id": "hci",
+      "name": "사용자 경험·접근성",
+      "description": "누구나 사용할 수 있는 화면"
+    },
+    {
+      "id": "ai",
+      "name": "AI·데이터 기초",
+      "description": "모델 결과와 평가의 이해"
+    },
+    {
+      "id": "ethics",
+      "name": "개인정보·개발 윤리",
+      "description": "필요한 데이터와 책임"
+    },
+    {
+      "id": "graphics",
+      "name": "그래픽스",
+      "description": "화면 표현과 이미지 합성"
+    },
+    {
+      "id": "platform",
+      "name": "플랫폼·모바일",
+      "description": "실행 환경과 권한 처리"
+    }
+  ],
+  "questions": [
+    {
+      "id": "tcp.v2.stream.0",
+      "field": "network",
+      "topic": "바이트 스트림",
+      "title": "바이트 스트림과 메시지 경계",
+      "prompt": "데이터를 두 번 나눠 보내면, 받는 앱도 반드시 두 번 나눠 읽는다.",
+      "answer": 1,
+      "explanation": "TCP(Transmission Control Protocol, 전송 제어 프로토콜)는 데이터의 순서를 지키지만, 보낼 때의 구분까지 지켜 주지는 않아요.",
+      "example": "채팅 두 개를 따로 보내도 한 번에 읽힐 수 있어요. 앱이 메시지를 나누는 규칙을 정해야 해요.",
+      "source": {
+        "title": "RFC 9293 · 2.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      },
+      "termIds": [
+        "term.network.tcp",
+        "term.network.stream"
+      ]
+    },
+    {
+      "id": "tcp.v2.rules.0",
+      "field": "network",
+      "topic": "순서 보장",
+      "title": "순서 보장과 앞 구간 대기",
+      "prompt": "앞 구간이 빠지면, 뒤 구간이 도착해도 앱으로의 순서 있는 전달이 지연될 수 있다.",
+      "answer": 0,
+      "explanation": "TCP는 빠진 구간을 건너뛰어 앱에 전달하지 않습니다. 뒤 데이터가 기다리는 현상을 Head-of-Line Blocking이라고 합니다.",
+      "example": "A와 C가 먼저 도착해도 B가 빠져 있다면, C는 B를 기다려요.",
+      "source": {
+        "title": "RFC 9293 · 2.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      },
+      "termIds": [
+        "term.network.tcp",
+        "term.network.hol"
+      ]
+    },
+    {
+      "id": "tcp.v2.rules.1",
+      "field": "network",
+      "topic": "재전송",
+      "title": "재전송과 중복 제거",
+      "prompt": "재전송으로 같은 바이트가 두 번 도착하면 앱도 같은 바이트를 두 번 받는다.",
+      "answer": 1,
+      "explanation": "TCP는 SEQ(Sequence Number, 순서 번호)로 중복을 처리해요. TCP 재전송과 앱이 요청을 새로 보내 생기는 업무 중복은 별개예요.",
+      "example": "수신 확인이 사라져 같은 내용이 재전송돼도, 앱은 그 데이터를 한 번만 읽어요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      },
+      "termIds": [
+        "term.network.seq",
+        "term.network.ack"
+      ]
+    },
+    {
+      "id": "tcp.v2.rules.2",
+      "field": "network",
+      "topic": "시퀀스 번호",
+      "title": "SYN·FIN과 시퀀스 번호",
+      "prompt": "연결 시작·종료 표시인 SYN과 FIN도 TCP의 순서 번호를 사용한다.",
+      "answer": 0,
+      "explanation": "SYN은 Synchronize(동기화), FIN은 Finish(종료)를 줄인 이름이에요. 시작·끝 표시에도 순서 번호를 써서 상대의 수신을 확인할 수 있어요.",
+      "example": "편지 내용뿐 아니라 시작과 끝 표시에도 확인할 자리를 남기는 셈이에요. 번호 계산은 필요 없어요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      },
+      "termIds": [
+        "term.network.syn",
+        "term.network.fin",
+        "term.network.seq"
+      ]
+    },
+    {
+      "id": "tcp.v2.rules.3",
+      "field": "network",
+      "topic": "누적 확인 응답",
+      "title": "누적 ACK는 ‘다음에 필요한 번호’",
+      "prompt": "중간 구간이 빠져도, 누적 ACK는 도착한 가장 뒤쪽 데이터 다음 번호로 전진한다.",
+      "answer": 1,
+      "explanation": "ACK(Acknowledgment, 수신 확인)는 연속해서 받은 구간 다음의 기대 번호를 알려줘요. SACK(Selective Acknowledgment, 선택적 수신 확인)는 뒤에 따로 받은 구간도 알려줘요.",
+      "example": "A와 C만 받았다면 B도 받았다고 할 수 없어요. B가 도착할 때까지 연속 수신 확인은 기다려요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      },
+      "termIds": [
+        "term.network.ack",
+        "term.network.sack"
+      ]
+    },
+    {
+      "id": "tcp.v2.rules.4",
+      "field": "network",
+      "topic": "PSH 플래그",
+      "title": "PSH는 메시지 끝 표시가 아니다",
+      "prompt": "PSH 플래그만으로 애플리케이션 메시지의 끝을 항상 구별할 수 있다.",
+      "answer": 1,
+      "explanation": "PSH는 Push(밀어 보내기)를 줄인 플래그 이름이에요. 앱 쪽으로 데이터를 전달하도록 하는 표시이며, 메시지 끝을 구분하려면 별도 규칙이 필요해요.",
+      "example": "채팅 메시지를 나누려면 길이나 구분자 같은 별도 규칙이 필요해요.",
+      "source": {
+        "title": "RFC 9293 · 3.9.1.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.9.1.2"
+      },
+      "termIds": [
+        "term.network.psh",
+        "term.network.stream"
+      ]
+    },
+    {
+      "id": "tcp.v2.delivery.0",
+      "field": "network",
+      "topic": "전달 보장",
+      "title": "TCP 수신 확인과 업무 완료",
+      "prompt": "주문 요청의 TCP ACK를 받았다면, 서버의 주문 처리가 끝났다는 뜻이다.",
+      "answer": 1,
+      "explanation": "ACK(Acknowledgment, 수신 확인)는 상대 TCP가 데이터를 받았다는 뜻이에요. 앱의 처리 완료까지 보장하지 않아요.",
+      "example": "주문 요청이 도착했어도 결제와 저장은 아직 진행 중일 수 있어요. 주문 완료 응답을 따로 확인해야 해요.",
+      "source": {
+        "title": "RFC 9293 · 2.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      },
+      "termIds": [
+        "term.network.tcp",
+        "term.network.ack"
+      ]
+    },
+    {
+      "id": "tcp.v2.flow.0",
+      "field": "network",
+      "topic": "흐름 제어",
+      "title": "수신 윈도우와 흐름 제어",
+      "prompt": "상대의 수신 윈도우가 0이면, 받는 앱이 데이터를 읽지 못하고 있는지 확인할 필요가 있다.",
+      "answer": 0,
+      "explanation": "rwnd(Receive Window, 수신 윈도우)는 데이터를 더 받을 여유예요. 0이라고 연결이 끊겼다는 뜻은 아니에요.",
+      "example": "앱이 데이터를 읽지 않아 임시 보관 공간이 가득 찼을 수 있어요. 공간이 생기면 전송을 이어갈 수 있어요.",
+      "source": {
+        "title": "RFC 9293 · 3.8.6.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.8.6.1"
+      },
+      "termIds": [
+        "term.network.window"
+      ]
+    },
+    {
+      "id": "tcp.v2.close.0",
+      "field": "network",
+      "topic": "연결 종료",
+      "title": "Half-close: 한쪽 방향만 닫기",
+      "prompt": "내가 보내는 방향만 닫아도, 상대가 보내는 응답은 계속 받을 수 있다.",
+      "answer": 0,
+      "explanation": "TCP는 보내는 방향과 받는 방향을 따로 닫을 수 있어요. FIN은 Finish(종료)를 줄인 이름으로, 보낸 쪽이 더는 데이터를 보내지 않는다는 표시예요.",
+      "example": "요청을 다 보냈다고 FIN으로 알린 뒤에도, 열려 있는 수신 방향으로 서버 응답을 받을 수 있어요.",
+      "source": {
+        "title": "RFC 9293 · 3.6.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6.1"
+      },
+      "termIds": [
+        "term.network.fin",
+        "term.network.half-close"
+      ]
+    },
+    {
+      "id": "tcp.v2.terms.0",
+      "field": "network",
+      "topic": "재전송 타이머",
+      "title": "RTT와 RTO는 다르다",
+      "prompt": "RTT는 왕복 시간이고, RTO는 재전송을 기다리는 타이머의 기준 시간이다.",
+      "answer": 0,
+      "explanation": "RTT(Round-Trip Time)는 왕복 시간이에요. RTO(Retransmission Timeout)는 재전송 대기 기준으로, RTT의 추정치와 변동을 반영해 정해요. 둘은 같은 값이 아니에요.",
+      "example": "답장이 오가는 데 걸린 시간과 답장이 없을 때 다시 보낼 때까지 기다리는 시간은 달라요.",
+      "source": {
+        "title": "RFC 9293 · 3.8.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.8.1"
+      },
+      "termIds": [
+        "term.network.rtt",
+        "term.network.rto"
+      ]
+    },
+    {
+      "id": "tcp.v2.terms.1",
+      "field": "network",
+      "topic": "전송 크기",
+      "title": "MSS와 MTU가 나타내는 크기",
+      "prompt": "MSS는 TCP·IP 헤더를 포함한 패킷 전체 크기의 상한이다.",
+      "answer": 1,
+      "explanation": "MSS(Maximum Segment Size, 최대 세그먼트 크기)는 TCP 데이터 크기의 상한이에요. TCP·IP(Internet Protocol, 인터넷 프로토콜) 헤더는 제외해요. MTU(Maximum Transmission Unit, 최대 전송 단위)와 구분해야 해요.",
+      "example": "택배 상자로 비유하면, 포장까지 합친 크기가 아니라 안에 담는 내용물 쪽의 제한이에요.",
+      "source": {
+        "title": "RFC 9293 · 3.7.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.1"
+      },
+      "termIds": [
+        "term.network.mss",
+        "term.network.mtu"
+      ]
+    },
+    {
+      "id": "tcp.v2.terms.2",
+      "field": "network",
+      "topic": "전송 최적화",
+      "title": "작은 전송을 모으는 Nagle",
+      "prompt": "Nagle 알고리즘은 작은 쓰기를 모아 보낼 수 있어 전송 시점에 영향을 준다.",
+      "answer": 0,
+      "explanation": "ACK(Acknowledgment, 수신 확인)를 기다리는 동안 작은 데이터를 모아 패킷 수를 줄일 수 있어요. 수신 확인을 늦추는 지연 ACK와 함께 전송이 늦어질 수도 있어요. 이 기능을 꺼도 메시지 경계가 생기지는 않아요.",
+      "example": "아직 수신 확인을 기다리는 동안에는 짧은 데이터를 쓸 때마다 따로 보내기보다 모아둘 수 있어요.",
+      "source": {
+        "title": "RFC 9293 · 3.7.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.4"
+      },
+      "termIds": [
+        "term.network.nagle",
+        "term.network.ack"
+      ]
+    },
+    {
+      "id": "tcp.v2.terms.3",
+      "field": "network",
+      "topic": "연결 상태 확인",
+      "title": "Keepalive와 앱의 건강 상태",
+      "prompt": "TCP Keepalive 응답이 오면 상대 앱의 업무 처리도 정상임이 보장된다.",
+      "answer": 1,
+      "explanation": "Keepalive(연결 생존 확인)는 사용하지 않는 연결에서 상대 TCP의 응답을 확인해요. 앱의 업무 처리가 정상인지는 앱 수준의 상태 점검으로 따로 확인해야 해요.",
+      "example": "연결은 살아 있어도 주문 처리 기능은 멈춰 있을 수 있어요. 앱의 상태는 따로 점검해야 해요.",
+      "source": {
+        "title": "RFC 9293 · 3.8.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.8.4"
+      },
+      "termIds": [
+        "term.network.keepalive"
+      ]
+    },
+    {
+      "id": "tcp.v2.terms.4",
+      "field": "network",
+      "topic": "연결 종료",
+      "title": "FIN과 RST: 정상 종료와 중단",
+      "prompt": "RST는 FIN처럼 정상적인 종료 절차로 남은 데이터 전달을 보장한다.",
+      "answer": 1,
+      "explanation": "RST는 Reset(재설정), FIN은 Finish(종료)를 줄인 플래그 이름이에요. RST는 연결을 중단하고 상태를 폐기해요. 정상 종료와 다르며 중단의 근본 원인까지 알려주지는 않아요.",
+      "example": "통화가 갑자기 끊긴 것과 비슷해요. 하려던 말을 상대가 끝까지 들었다고 단정할 수 없어요.",
+      "source": {
+        "title": "RFC 9293 · 3.6",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6"
+      },
+      "termIds": [
+        "term.network.rst",
+        "term.network.fin"
+      ]
+    },
+    {
+      "id": "cs.v1.os.threads",
+      "field": "os",
+      "topic": "프로세스·스레드",
+      "title": "스레드와 공유 메모리",
+      "prompt": "같은 프로세스의 여러 스레드는 메모리 공간을 공유할 수 있다.",
+      "answer": 0,
+      "explanation": "스레드는 한 프로세스 안에서 실행되는 흐름이에요. 공유한 데이터를 동시에 바꾸면 충돌할 수 있어서 잠금 같은 동기화가 필요해요.",
+      "example": "두 스레드가 같은 장바구니 목록을 수정한다면, 서로의 변경이 겹치지 않도록 조정해야 해요.",
+      "source": {
+        "title": "Python · threading",
+        "url": "https://docs.python.org/3/library/threading.html"
+      },
+      "termIds": [
+        "term.os.process",
+        "term.os.thread",
+        "term.os.synchronization"
+      ]
+    },
+    {
+      "id": "cs.v1.db.index",
+      "field": "db",
+      "topic": "인덱스",
+      "title": "조회 속도와 쓰기 비용",
+      "prompt": "인덱스를 추가하면 조회뿐 아니라 데이터 추가·수정도 항상 빨라진다.",
+      "answer": 1,
+      "explanation": "회원 이름에 인덱스를 만들면, 데이터베이스는 이름 값과 해당 회원 데이터를 찾아갈 정보를 따로 저장해요. 이름으로 검색할 때는 이것을 이용해 살펴볼 회원 수를 줄일 수 있어요. 하지만 새 회원을 추가하면 인덱스에도 항목을 넣어야 하고, 회원 이름을 바꾸면 인덱스의 이름 정보도 바꿔야 해요. 원본 외에 처리할 작업이 생기므로 추가·수정이 항상 빨라지는 것은 아니에요.",
+      "example": "이름으로 회원 찾기: 이름 인덱스에서 ‘민수’ 찾기 → 해당 회원 데이터 확인하기\n새 회원 추가하기: 원본에 회원 저장하기 → 이름 인덱스에도 항목 추가하기\n회원 이름 바꾸기: 원본 이름 변경하기 → 인덱스의 이름 정보도 변경하기\n인덱스는 검색을 도울 수 있지만, 데이터를 추가·변경할 때 해야 할 일을 늘리기도 해요. 이 추가 작업은 데이터베이스가 자동으로 해요.",
+      "source": {
+        "title": "PostgreSQL · Indexes",
+        "url": "https://www.postgresql.org/docs/current/indexes.html"
+      },
+      "termIds": [
+        "term.db.index"
+      ]
+    },
+    {
+      "id": "cs.v1.algo.binary-search",
+      "field": "algo",
+      "topic": "탐색",
+      "title": "이진 탐색의 전제",
+      "prompt": "정렬되지 않은 배열에도 일반적인 이진 탐색을 그대로 적용하면 원하는 값을 확실히 찾는다.",
+      "answer": 1,
+      "explanation": "이진 탐색은 값의 순서를 기준으로 탐색 범위를 절반씩 줄여요. 그 순서가 정렬되어 있어야 버릴 쪽을 올바르게 판단할 수 있어요.",
+      "example": "책장이 가나다순이면 중간 책을 보고 어느 쪽을 찾을지 정할 수 있지만, 뒤섞여 있으면 그 판단을 할 수 없어요.",
+      "source": {
+        "title": "Python · bisect",
+        "url": "https://docs.python.org/3/library/bisect.html"
+      },
+      "termIds": [
+        "term.algo.binary-search"
+      ]
+    },
+    {
+      "id": "cs.v1.arch.floating-point",
+      "field": "arch",
+      "topic": "데이터 표현",
+      "title": "부동소수점의 표현 한계",
+      "prompt": "컴퓨터의 고정된 비트 수로 표현하는 부동소수점은 모든 실수를 오차 없이 저장할 수 있다.",
+      "answer": 1,
+      "explanation": "유한한 비트로 표현할 수 있는 값에는 한계가 있어요. 일부 소수는 가장 가까운 표현 가능한 값으로 저장되어 계산 결과에 작은 오차가 생길 수 있어요.",
+      "example": "자바스크립트에서 0.1 + 0.2를 계산하면 0.3과 아주 조금 다른 값이 나올 수 있어요.",
+      "source": {
+        "title": "ECMAScript · Number Type",
+        "url": "https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html#sec-ecmascript-language-types-number-type"
+      },
+      "termIds": [
+        "term.arch.float"
+      ]
+    },
+    {
+      "id": "cs.v1.runtime.async",
+      "field": "runtime",
+      "topic": "비동기",
+      "title": "비동기와 병렬의 차이",
+      "prompt": "함수에 async를 붙이면 그 함수의 모든 코드가 자동으로 별도 스레드에서 병렬 실행된다.",
+      "answer": 1,
+      "explanation": "자바스크립트의 async(Asynchronous, 비동기) 함수는 Promise(나중에 완료될 결과를 나타내는 객체)로 결과를 돌려주는 비동기 함수예요. async라는 표시만으로 별도 스레드가 만들어지지는 않아요. await는 결과를 기다리는 동안 실행을 잠시 멈추고 나중에 이어가게 해요.",
+      "example": "파일을 기다리는 동안 다른 일을 할 수 있어도, 무거운 계산이 저절로 여러 작업자에게 나뉘지는 않아요.",
+      "source": {
+        "title": "ECMAScript · Async Functions",
+        "url": "https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-async-functions-abstract-operations"
+      },
+      "termIds": [
+        "term.runtime.async",
+        "term.runtime.promise",
+        "term.runtime.await"
+      ]
+    },
+    {
+      "id": "cs.v1.design.encapsulation",
+      "field": "design",
+      "topic": "모듈화",
+      "title": "인터페이스와 내부 구현",
+      "prompt": "공개 인터페이스와 약속한 동작을 유지하면 내부 구현 변경의 영향을 줄일 수 있다.",
+      "answer": 0,
+      "explanation": "다른 코드가 내부 구조 대신 공개된 사용 방법에 의존하면, 구현을 바꿔도 호출하는 쪽을 덜 고칠 수 있어요. 단, 반환값이나 실패 방식 같은 약속도 유지해야 해요.",
+      "example": "저장하기 기능의 사용법과 결과가 같다면, 내부 저장 방식을 바꿔도 모든 화면을 함께 수정할 필요는 없어요.",
+      "source": {
+        "title": "Oracle · Objects and Encapsulation",
+        "url": "https://docs.oracle.com/javase/tutorial/java/concepts/object.html"
+      },
+      "termIds": [
+        "term.design.encapsulation",
+        "term.design.interface"
+      ]
+    },
+    {
+      "id": "cs.v1.security.authorization",
+      "field": "security",
+      "topic": "인증·인가",
+      "title": "로그인과 접근 권한",
+      "prompt": "로그인에 성공한 사용자는 다른 사용자의 데이터에도 자동으로 접근할 권한이 생긴다.",
+      "answer": 1,
+      "explanation": "인증은 누구인지 확인하는 일이고, 인가는 무엇을 할 수 있는지 확인하는 일이에요. 로그인 뒤에도 요청한 데이터와 작업에 대한 권한을 따로 검사해야 해요.",
+      "example": "내 계정으로 로그인했더라도 다른 사람의 주문 번호를 넣어 주문 내용을 볼 수 있으면 안 돼요.",
+      "source": {
+        "title": "OWASP · Access Control",
+        "url": "https://owasp.org/www-community/Access_Control"
+      },
+      "termIds": [
+        "term.security.authentication",
+        "term.security.authorization"
+      ]
+    },
+    {
+      "id": "cs.v1.practice.gitignore",
+      "field": "practice",
+      "topic": "버전 관리",
+      "title": "gitignore와 추적 중인 파일",
+      "prompt": ".gitignore에 파일 이름을 추가하면 이미 커밋한 파일도 자동으로 추적과 과거 기록에서 사라진다.",
+      "answer": 1,
+      "explanation": ".gitignore는 주로 아직 추적하지 않는 파일을 무시하는 규칙이에요. 이미 추적 중인 파일이나 과거 커밋을 자동으로 없애지는 않아요.",
+      "example": "비밀 키를 실수로 커밋했다면 무시 목록에 넣는 것만으로 끝나지 않아요. 키 교체와 기록 정리 같은 별도 대응이 필요해요.",
+      "source": {
+        "title": "Git · gitignore",
+        "url": "https://git-scm.com/docs/gitignore"
+      },
+      "termIds": [
+        "term.practice.gitignore",
+        "term.practice.tracked"
+      ]
+    },
+    {
+      "id": "cs.v1.math.mean",
+      "field": "math",
+      "topic": "기술 통계",
+      "title": "평균과 극단값",
+      "prompt": "대부분의 응답이 빨라도 일부 매우 느린 응답 때문에 평균 응답 시간이 크게 늘어날 수 있다.",
+      "answer": 0,
+      "explanation": "산술평균은 모든 값을 합쳐 개수로 나눈 값이라 아주 큰 값의 영향을 받아요. 중앙값이나 느린 구간의 분포도 함께 보면 사용자의 경험을 더 잘 이해할 수 있어요.",
+      "example": "대부분의 손님이 금방 주문해도 한 사람이 아주 오래 기다리면 전체 평균 대기 시간이 길어질 수 있어요.",
+      "source": {
+        "title": "NIST · Measures of Location",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm"
+      },
+      "termIds": [
+        "term.math.mean",
+        "term.math.median"
+      ]
+    },
+    {
+      "id": "cs.v1.distributed.timeout",
+      "field": "distributed",
+      "topic": "실패와 재시도",
+      "title": "타임아웃과 처리 여부",
+      "prompt": "서버 응답이 시간 초과되었다면 서버가 요청을 전혀 처리하지 않았다고 단정할 수 있다.",
+      "answer": 1,
+      "explanation": "시간 초과는 정해진 시간 안에 응답을 받지 못했다는 뜻이에요. 서버에서 처리는 끝났지만 응답이 늦거나 유실됐을 수도 있어요. 재시도 시 중복 처리를 막는 설계가 필요해요.",
+      "example": "결제 응답이 없다고 다시 결제하면 두 번 처리될 수 있어요. 같은 요청을 구별하는 키나 상태 조회로 확인해야 해요.",
+      "source": {
+        "title": "AWS · Timeouts and Retries",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      },
+      "termIds": [
+        "term.distributed.timeout",
+        "term.distributed.idempotency"
+      ]
+    },
+    {
+      "id": "cs.v1.hci.color",
+      "field": "hci",
+      "topic": "접근성",
+      "title": "색만으로 전달하지 않기",
+      "prompt": "성공과 실패를 색으로 표시하더라도 글자나 아이콘으로 함께 구분하는 것이 좋다.",
+      "answer": 0,
+      "explanation": "모든 사용자가 색을 똑같이 구별할 수 있는 것은 아니에요. 색 외에 글자나 모양으로도 뜻을 전달하면 더 많은 사람이 상태를 이해할 수 있어요.",
+      "example": "초록 점과 빨간 점만 두는 대신 완료·오류 문구와 체크·느낌표를 함께 표시해요.",
+      "source": {
+        "title": "W3C · Use of Color",
+        "url": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+      },
+      "termIds": [
+        "term.hci.accessibility"
+      ]
+    },
+    {
+      "id": "cs.v1.ai.accuracy",
+      "field": "ai",
+      "topic": "모델 평가",
+      "title": "정확도만으로 충분할까",
+      "prompt": "분류 모델의 전체 정확도가 높으면 드물게 발생하는 오류 사례도 항상 잘 찾아낸다고 볼 수 있다.",
+      "answer": 1,
+      "explanation": "AI(Artificial Intelligence, 인공지능) 분류 모델도 평가 기준에 따라 다르게 보일 수 있어요. 한 종류가 압도적으로 많은 데이터에서는 그 종류만 고르는 모델도 정확도가 높을 수 있어요. 드문 사례를 얼마나 놓치는지 등 목적에 맞는 평가도 함께 확인해야 해요.",
+      "example": "대부분 정상인 장비 데이터에서 늘 정상이라고 답하는 모델은 전체 정확도가 높아도 실제 고장을 놓칠 수 있어요.",
+      "source": {
+        "title": "Google · Classification Metrics",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      },
+      "termIds": [
+        "term.ai.accuracy",
+        "term.ai.recall"
+      ]
+    },
+    {
+      "id": "cs.v1.ethics.minimization",
+      "field": "ethics",
+      "topic": "개인정보",
+      "title": "필요한 정보만 수집하기",
+      "prompt": "지금 기능에 필요하지 않은 개인정보도 나중에 쓸 수 있으니 가능한 한 많이 수집하는 것이 바람직하다.",
+      "answer": 1,
+      "explanation": "개인정보는 정당한 목적에 필요한 범위로 수집하고 보관 기간과 접근을 관리해야 해요. 막연히 쓸 수도 있다는 이유만으로 수집 범위를 넓히면 노출과 오용 위험도 커져요.",
+      "example": "집중 시간만 보여주는 앱이라면 사용자가 입력한 문장 전체를 저장할 필요는 없어요.",
+      "source": {
+        "title": "ACM · Code of Ethics 1.6",
+        "url": "https://www.acm.org/code-of-ethics"
+      },
+      "termIds": [
+        "term.ethics.minimization"
+      ]
+    },
+    {
+      "id": "cs.v1.graphics.alpha",
+      "field": "graphics",
+      "topic": "이미지 합성",
+      "title": "알파와 투명도",
+      "prompt": "일반적인 알파 합성에서 알파 값이 0인 픽셀은 완전히 불투명하다.",
+      "answer": 1,
+      "explanation": "알파는 불투명도를 나타내요. 일반적인 알파 합성에서 0은 완전 투명, 1은 완전 불투명이에요. 중간 값은 앞뒤 색이 함께 결과에 영향을 주게 해요.",
+      "example": "캐릭터 이미지의 빈 배경을 알파 0으로 두면 뒤의 앱 화면이 그대로 보여요.",
+      "source": {
+        "title": "W3C · Alpha Compositing",
+        "url": "https://www.w3.org/TR/compositing-1/#simplealphacompositing"
+      },
+      "termIds": [
+        "term.graphics.alpha"
+      ]
+    },
+    {
+      "id": "cs.v1.platform.permissions",
+      "field": "platform",
+      "topic": "앱 권한",
+      "title": "권한 거부도 정상 흐름",
+      "prompt": "앱의 권한 요청을 사용자가 거부할 수 있으므로 거부했을 때의 화면과 동작도 준비해야 한다.",
+      "answer": 0,
+      "explanation": "앱은 권한이 항상 허용된다고 가정하면 안 돼요. 권한이 필요한 기능을 제한하거나 다른 방법을 제공하고, 어떤 기능을 사용할 수 없는지 알려줘야 해요.",
+      "example": "카메라 권한을 거부했다고 앱 전체가 멈추는 대신 사진 선택 기능 등 가능한 경로를 안내해요.",
+      "source": {
+        "title": "Android · Runtime Permissions",
+        "url": "https://developer.android.com/training/permissions/requesting"
+      },
+      "termIds": [
+        "term.platform.permission"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "id": "term.network.tcp",
+      "field": "network",
+      "name": "TCP",
+      "expanded": "Transmission Control Protocol · 전송 제어 프로토콜",
+      "definition": "순서 있는 바이트 흐름을 신뢰성 있게 전달해요. 메시지 구분과 앱의 업무 완료까지 보장하지는 않아요.",
+      "source": {
+        "title": "RFC 9293 · 2.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      }
+    },
+    {
+      "id": "term.network.stream",
+      "field": "network",
+      "name": "바이트 스트림",
+      "expanded": "Byte Stream · 이어진 바이트 흐름",
+      "definition": "데이터를 연속된 바이트로 다뤄요. 보낼 때 나눈 단위가 읽을 때 그대로 유지되지는 않아요.",
+      "source": {
+        "title": "RFC 9293 · 2.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      }
+    },
+    {
+      "id": "term.network.seq",
+      "field": "network",
+      "name": "SEQ",
+      "expanded": "Sequence Number · 순서 번호",
+      "definition": "TCP 흐름에서 데이터 위치를 구별하는 번호예요. 중복 처리와 순서 복원에 사용해요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      }
+    },
+    {
+      "id": "term.network.ack",
+      "field": "network",
+      "name": "ACK",
+      "expanded": "Acknowledgment · 수신 확인",
+      "definition": "빠짐없이 받은 데이터 다음에 기대하는 번호를 알려줘요. 업무 처리 완료라는 뜻은 아니에요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      }
+    },
+    {
+      "id": "term.network.sack",
+      "field": "network",
+      "name": "SACK",
+      "expanded": "Selective Acknowledgment · 선택적 수신 확인",
+      "definition": "연속 구간 뒤에 따로 받은 구간도 송신자에게 알려주는 기능이에요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      }
+    },
+    {
+      "id": "term.network.syn",
+      "field": "network",
+      "name": "SYN",
+      "expanded": "Synchronize · 동기화",
+      "definition": "연결을 시작하며 순서 번호를 맞추는 플래그예요. 순서 번호 공간 한 자리를 사용해요.",
+      "source": {
+        "title": "RFC 9293 · 3.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4"
+      }
+    },
+    {
+      "id": "term.network.fin",
+      "field": "network",
+      "name": "FIN",
+      "expanded": "Finish · 종료",
+      "definition": "이쪽에서 더 보낼 데이터가 없음을 표시해요. 상대 방향의 송신은 계속될 수 있어요.",
+      "source": {
+        "title": "RFC 9293 · 3.6",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6"
+      }
+    },
+    {
+      "id": "term.network.psh",
+      "field": "network",
+      "name": "PSH",
+      "expanded": "Push · 밀어 보내기",
+      "definition": "수신 TCP의 신속한 전달을 위한 표시예요. 앱 메시지의 끝을 보장하지는 않아요.",
+      "source": {
+        "title": "RFC 9293 · 3.9.1.2",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.9.1.2"
+      }
+    },
+    {
+      "id": "term.network.window",
+      "field": "network",
+      "name": "수신 윈도우",
+      "expanded": "Receive Window · 수신 가능 범위",
+      "definition": "수신자가 더 받을 수 있는 데이터 범위예요. 0이라고 연결 단절이 확정되지는 않아요.",
+      "source": {
+        "title": "RFC 9293 · 3.8.6.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.8.6.1"
+      }
+    },
+    {
+      "id": "term.network.half-close",
+      "field": "network",
+      "name": "Half-close",
+      "expanded": "한쪽 방향 송신 종료",
+      "definition": "한쪽 송신만 끝난 상태예요. 반대 방향의 데이터를 계속 받을 수 있어요.",
+      "source": {
+        "title": "RFC 9293 · 3.6.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6.1"
+      }
+    },
+    {
+      "id": "term.network.rtt",
+      "field": "network",
+      "name": "RTT",
+      "expanded": "Round-Trip Time · 왕복 시간",
+      "definition": "데이터를 보내고 수신 확인이 돌아오기까지 걸리는 시간이에요.",
+      "source": {
+        "title": "RFC 6298 · Retransmission Timer",
+        "url": "https://www.rfc-editor.org/rfc/rfc6298.html#section-2"
+      }
+    },
+    {
+      "id": "term.network.rto",
+      "field": "network",
+      "name": "RTO",
+      "expanded": "Retransmission Timeout · 재전송 타임아웃",
+      "definition": "수신 확인을 기다리다 재전송할 기준 시간이에요. 왕복 시간 추정과 변동 등을 반영해요.",
+      "source": {
+        "title": "RFC 6298 · Retransmission Timer",
+        "url": "https://www.rfc-editor.org/rfc/rfc6298.html#section-2"
+      }
+    },
+    {
+      "id": "term.network.mss",
+      "field": "network",
+      "name": "MSS",
+      "expanded": "Maximum Segment Size · 최대 세그먼트 크기",
+      "definition": "TCP 데이터 크기의 상한이에요. TCP와 인터넷 프로토콜의 헤더는 제외해요.",
+      "source": {
+        "title": "RFC 9293 · 3.7.1",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.1"
+      }
+    },
+    {
+      "id": "term.network.mtu",
+      "field": "network",
+      "name": "MTU",
+      "expanded": "Maximum Transmission Unit · 최대 전송 단위",
+      "definition": "링크에서 전달할 수 있는 패킷 크기의 상한이에요. TCP 데이터만의 크기와는 달라요.",
+      "source": {
+        "title": "RFC 1191 · Path MTU Discovery",
+        "url": "https://www.rfc-editor.org/rfc/rfc1191.html"
+      }
+    },
+    {
+      "id": "term.network.nagle",
+      "field": "network",
+      "name": "Nagle 알고리즘",
+      "expanded": "Nagle’s algorithm · 제안자 John Nagle의 이름",
+      "definition": "작은 데이터를 모아 보내 전송 횟수를 줄이는 알고리즘이에요. 아직 확인되지 않은 데이터가 있으면 작은 쓰기의 전송을 기다릴 수 있어요. Nagle은 약어가 아니에요.",
+      "source": {
+        "title": "RFC 896 · Nagle의 제안",
+        "url": "https://www.rfc-editor.org/rfc/rfc896.html"
+      }
+    },
+    {
+      "id": "term.network.keepalive",
+      "field": "network",
+      "name": "TCP Keepalive",
+      "expanded": "유휴 연결 생존 확인",
+      "definition": "사용하지 않는 연결에서 상대 TCP의 응답을 확인해요. 업무 기능의 정상 동작까지 보장하지는 않아요.",
+      "source": {
+        "title": "RFC 9293 · 3.8.4",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.8.4"
+      }
+    },
+    {
+      "id": "term.network.rst",
+      "field": "network",
+      "name": "RST",
+      "expanded": "Reset · 재설정",
+      "definition": "연결을 중단하고 상태를 폐기하는 플래그예요. 남은 데이터 전달을 보장하는 정상 종료와 달라요.",
+      "source": {
+        "title": "RFC 9293 · 3.6",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6"
+      }
+    },
+    {
+      "id": "term.network.hol",
+      "field": "network",
+      "name": "Head-of-Line Blocking",
+      "expanded": "앞 구간 때문에 뒤 구간도 기다리는 현상",
+      "definition": "TCP에서 앞 데이터가 빠지면 이미 도착한 뒤 데이터도 앱 전달을 기다릴 수 있어요.",
+      "source": {
+        "title": "RFC 9113 · TCP Head-of-Line Blocking",
+        "url": "https://www.rfc-editor.org/rfc/rfc9113.html#section-2"
+      }
+    },
+    {
+      "id": "term.os.process",
+      "field": "os",
+      "name": "프로세스",
+      "expanded": "Process · 실행 중인 프로그램의 단위",
+      "definition": "실행 중인 프로그램이 자원과 주소 공간을 관리받는 단위예요. 한 프로세스 안에 여러 스레드가 있을 수 있어요.",
+      "source": {
+        "title": "Python · threading",
+        "url": "https://docs.python.org/3/library/threading.html"
+      }
+    },
+    {
+      "id": "term.os.thread",
+      "field": "os",
+      "name": "스레드",
+      "expanded": "Thread · 프로세스 안의 실행 흐름",
+      "definition": "같은 프로세스의 다른 스레드와 메모리를 공유할 수 있어요. 공유한 값을 동시에 바꿀 때는 조정이 필요해요.",
+      "source": {
+        "title": "Python · threading",
+        "url": "https://docs.python.org/3/library/threading.html"
+      }
+    },
+    {
+      "id": "term.os.synchronization",
+      "field": "os",
+      "name": "동기화",
+      "expanded": "Synchronization · 작업 사이의 순서와 접근 조정",
+      "definition": "여러 실행 흐름이 공유 자원을 안전하게 사용하도록 순서나 접근을 맞추는 일이에요. 잠금은 그 방법 중 하나예요.",
+      "source": {
+        "title": "Python · threading",
+        "url": "https://docs.python.org/3/library/threading.html"
+      }
+    },
+    {
+      "id": "term.db.index",
+      "field": "db",
+      "name": "인덱스",
+      "expanded": "Index · 데이터 검색을 돕는 별도 검색 자료",
+      "definition": "이름 인덱스를 단순화하면 ‘민수 → 민수의 회원 데이터를 찾아갈 정보’ 같은 항목을 모아 놓은 모습이에요. 검색할 때는 이 항목을 이용해 확인할 데이터를 좁힐 수 있어요. 회원을 추가하면 데이터베이스가 인덱스 항목도 추가하고, 인덱스 대상 이름이 바뀌면 이름 정보도 바꿔요. 개발자가 매번 직접 고치는 것은 아니지만, 데이터베이스가 할 일이 늘어나고 인덱스를 저장할 공간도 필요해요. 실제 항목의 저장 방식은 인덱스 종류에 따라 달라요.",
+      "source": {
+        "title": "PostgreSQL · Indexes",
+        "url": "https://www.postgresql.org/docs/current/indexes.html"
+      }
+    },
+    {
+      "id": "term.algo.binary-search",
+      "field": "algo",
+      "name": "이진 탐색",
+      "expanded": "Binary Search · 탐색 범위를 절반씩 줄이기",
+      "definition": "정렬된 값의 중간을 비교해 찾을 범위를 줄여요. 정렬 순서가 있어야 버릴 쪽을 판단할 수 있어요.",
+      "source": {
+        "title": "Python · bisect",
+        "url": "https://docs.python.org/3/library/bisect.html"
+      }
+    },
+    {
+      "id": "term.arch.float",
+      "field": "arch",
+      "name": "부동소수점",
+      "expanded": "Floating Point · 유한한 비트로 표현하는 수",
+      "definition": "가수와 지수를 이용해 넓은 수 범위를 표현해요. 모든 실수를 정확히 담을 수는 없어 반올림 오차가 생길 수 있어요.",
+      "source": {
+        "title": "ECMAScript · Number Type",
+        "url": "https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html#sec-ecmascript-language-types-number-type"
+      }
+    },
+    {
+      "id": "term.runtime.async",
+      "field": "runtime",
+      "name": "async",
+      "expanded": "Asynchronous · 비동기",
+      "definition": "자바스크립트에서 결과를 Promise로 돌려주는 함수를 선언하는 키워드예요. 별도 스레드를 자동으로 만드는 표시는 아니에요.",
+      "source": {
+        "title": "ECMAScript · Async Functions",
+        "url": "https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-async-functions-abstract-operations"
+      }
+    },
+    {
+      "id": "term.runtime.promise",
+      "field": "runtime",
+      "name": "Promise",
+      "expanded": "나중에 완료될 결과를 나타내는 객체",
+      "definition": "비동기 작업의 대기·성공·실패 상태와 결과를 다뤄요. Promise 자체가 병렬 실행을 보장하는 것은 아니에요.",
+      "source": {
+        "title": "ECMAScript · Async Functions",
+        "url": "https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-async-functions-abstract-operations"
+      }
+    },
+    {
+      "id": "term.runtime.await",
+      "field": "runtime",
+      "name": "await",
+      "expanded": "비동기 결과 기다리기",
+      "definition": "비동기 함수의 실행을 잠시 멈추고 결과가 준비되면 이어가게 해요. 프로그램 전체를 모두 멈춘다는 뜻은 아니에요.",
+      "source": {
+        "title": "ECMAScript · Async Functions",
+        "url": "https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-async-functions-abstract-operations"
+      }
+    },
+    {
+      "id": "term.design.encapsulation",
+      "field": "design",
+      "name": "캡슐화",
+      "expanded": "Encapsulation · 내부 상태와 구현 숨기기",
+      "definition": "다른 코드가 내부 구현을 직접 다루기보다 공개된 사용 방법을 거치도록 경계를 두는 설계예요.",
+      "source": {
+        "title": "Oracle · Objects and Encapsulation",
+        "url": "https://docs.oracle.com/javase/tutorial/java/concepts/object.html"
+      }
+    },
+    {
+      "id": "term.design.interface",
+      "field": "design",
+      "name": "인터페이스",
+      "expanded": "Interface · 외부에 제공하는 사용 방법과 계약",
+      "definition": "무엇을 입력받고 어떤 결과와 동작을 제공하는지 정한 경계예요. 내부 구현과 구분하며 오류나 부작용도 계약에 포함될 수 있어요.",
+      "source": {
+        "title": "Oracle · Interfaces",
+        "url": "https://docs.oracle.com/javase/tutorial/java/concepts/interface.html"
+      }
+    },
+    {
+      "id": "term.security.authentication",
+      "field": "security",
+      "name": "인증",
+      "expanded": "Authentication · 신원 확인",
+      "definition": "사용자가 누구인지 확인하는 일이에요. 신원을 확인했다고 모든 데이터에 접근할 권한이 생기지는 않아요.",
+      "source": {
+        "title": "OWASP · Access Control",
+        "url": "https://owasp.org/www-community/Access_Control"
+      }
+    },
+    {
+      "id": "term.security.authorization",
+      "field": "security",
+      "name": "인가",
+      "expanded": "Authorization · 접근 권한 확인",
+      "definition": "확인된 사용자가 특정 데이터나 작업에 접근해도 되는지 판단하는 일이에요. 로그인 뒤에도 요청마다 필요한 검사가 있어요.",
+      "source": {
+        "title": "OWASP · Access Control",
+        "url": "https://owasp.org/www-community/Access_Control"
+      }
+    },
+    {
+      "id": "term.practice.gitignore",
+      "field": "practice",
+      "name": ".gitignore",
+      "expanded": "Git의 미추적 파일 무시 규칙",
+      "definition": "아직 추적하지 않는 파일 중 무시할 패턴을 적어요. 이미 추적된 파일이나 과거 커밋은 자동 삭제하지 않아요.",
+      "source": {
+        "title": "Git · gitignore",
+        "url": "https://git-scm.com/docs/gitignore"
+      }
+    },
+    {
+      "id": "term.practice.tracked",
+      "field": "practice",
+      "name": "추적 중인 파일",
+      "expanded": "Tracked File · Git이 관리하는 파일",
+      "definition": "Git의 인덱스에 등록되어 변경을 관리하는 파일이에요. 무시 규칙에 이름을 넣는 것만으로 추적 상태가 사라지지 않아요.",
+      "source": {
+        "title": "Git · gitignore",
+        "url": "https://git-scm.com/docs/gitignore"
+      }
+    },
+    {
+      "id": "term.math.mean",
+      "field": "math",
+      "name": "산술평균",
+      "expanded": "Arithmetic Mean · 합을 개수로 나눈 값",
+      "definition": "모든 값을 합쳐 개수로 나눈 값이에요. 일부 매우 크거나 작은 값의 영향을 받을 수 있어요.",
+      "source": {
+        "title": "NIST · Measures of Location",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm"
+      }
+    },
+    {
+      "id": "term.math.median",
+      "field": "math",
+      "name": "중앙값",
+      "expanded": "Median · 정렬한 값의 가운데 위치",
+      "definition": "값을 순서대로 놓았을 때 가운데의 값이에요. 개수가 짝수면 가운데 두 값의 평균을 사용하며 극단값의 크기에 평균보다 덜 민감해요.",
+      "source": {
+        "title": "NIST · Measures of Location",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda351.htm"
+      }
+    },
+    {
+      "id": "term.distributed.timeout",
+      "field": "distributed",
+      "name": "타임아웃",
+      "expanded": "Timeout · 기다림의 제한 시간 초과",
+      "definition": "정한 시간 안에 응답을 받지 못한 상태예요. 상대가 작업을 아예 하지 않았는지까지 알려주지는 않아요.",
+      "source": {
+        "title": "AWS · Timeouts and Retries",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    },
+    {
+      "id": "term.distributed.idempotency",
+      "field": "distributed",
+      "name": "멱등성",
+      "expanded": "Idempotency · 반복해도 같은 효과",
+      "definition": "같은 요청을 여러 번 적용해도 한 번 적용한 것과 같은 효과를 갖는 성질이에요. 재시도에 따른 중복 처리를 막는 데 활용해요.",
+      "source": {
+        "title": "AWS · Timeouts and Retries",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    },
+    {
+      "id": "term.hci.accessibility",
+      "field": "hci",
+      "name": "접근성",
+      "expanded": "Accessibility · 다양한 사용자가 이용할 수 있게 하기",
+      "definition": "색 인지나 감각·동작 방식이 다른 사용자도 정보를 이해하고 기능을 사용할 수 있게 설계하는 일이에요.",
+      "source": {
+        "title": "W3C · Use of Color",
+        "url": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+      }
+    },
+    {
+      "id": "term.ai.accuracy",
+      "field": "ai",
+      "name": "정확도",
+      "expanded": "Accuracy · 전체 예측 중 맞춘 비율",
+      "definition": "전체 예측에서 정답인 비율이에요. 한 종류가 압도적으로 많으면 드문 사례를 잘 못 찾아도 높게 나올 수 있어요.",
+      "source": {
+        "title": "Google · Classification Metrics",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "term.ai.recall",
+      "field": "ai",
+      "name": "재현율",
+      "expanded": "Recall · 실제 대상 중 찾아낸 비율",
+      "definition": "실제 찾으려던 대상 중 모델이 찾아낸 비율이에요. 놓친 고장이나 누락된 탐지 대상을 살펴볼 때 유용해요.",
+      "source": {
+        "title": "Google · Classification Metrics",
+        "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"
+      }
+    },
+    {
+      "id": "term.ethics.minimization",
+      "field": "ethics",
+      "name": "데이터 최소화",
+      "expanded": "Data Minimization · 필요한 범위로 제한",
+      "definition": "정당한 목적에 필요한 개인정보만 수집·보관하도록 범위를 줄이는 원칙이에요. 목적 없는 수집은 노출과 오용 위험을 키워요.",
+      "source": {
+        "title": "ACM · Code of Ethics 1.6",
+        "url": "https://www.acm.org/code-of-ethics"
+      }
+    },
+    {
+      "id": "term.graphics.alpha",
+      "field": "graphics",
+      "name": "알파",
+      "expanded": "Alpha · 불투명도",
+      "definition": "이미지를 합성할 때 앞 색이 얼마나 불투명한지 나타내요. 일반적인 합성에서 0은 완전 투명, 1은 완전 불투명이에요.",
+      "source": {
+        "title": "W3C · Alpha Compositing",
+        "url": "https://www.w3.org/TR/compositing-1/#simplealphacompositing"
+      }
+    },
+    {
+      "id": "term.platform.permission",
+      "field": "platform",
+      "name": "앱 권한",
+      "expanded": "Permission · 보호된 자원 사용 허용",
+      "definition": "카메라나 위치 같은 보호된 자원에 접근할 수 있는 허용이에요. 사용자가 거부하거나 나중에 취소할 수 있어요.",
+      "source": {
+        "title": "Android · Runtime Permissions",
+        "url": "https://developer.android.com/training/permissions/requesting"
+      }
+    }
+  ]
+}

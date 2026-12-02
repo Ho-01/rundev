@@ -4,11 +4,14 @@ mod appearance;
 mod character_salary;
 mod character_window;
 mod commands;
+mod daily_learning;
 mod database;
 mod diagnostics;
 mod file_drop;
 mod host_metrics;
 mod keyboard;
+mod learning;
+mod learning_window;
 mod progression;
 mod runner_skins;
 mod salary;
@@ -145,11 +148,27 @@ pub fn run() {
                 }
             }
             tauri::WindowEvent::Focused(false) if window.label() == "main" => {
-                window_lifecycle::hide_main(window.app_handle());
+                window_lifecycle::main_blurred(window.app_handle());
             }
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            commands::get_activity_apps,
+            commands::set_activity_app,
+            commands::reset_activity_apps,
+            commands::discover_activity_apps,
+            learning_window::open_learning,
+            commands::open_learning_practice,
+            commands::answer_learning_practice,
+            commands::next_learning_practice,
+            commands::get_daily_learning,
+            commands::answer_daily_learning,
+            commands::next_daily_learning,
+            learning_window::take_learning_request,
+            commands::get_learning_completions,
+            commands::get_learning_stats,
+            commands::record_learning_completions,
+            learning_window::open_learning_reference,
             commands::get_accent_theme,
             commands::set_accent_theme,
             commands::get_salary_settings,
@@ -185,6 +204,7 @@ pub fn run() {
             commands::equip_runner_skin,
             character_window::get_state,
             character_window::set_visible,
+            character_window::set_pointer_following,
             character_window::save_position,
             character_window::show_context_menu,
             character_window::begin_character_drag,

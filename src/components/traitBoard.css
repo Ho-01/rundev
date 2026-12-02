@@ -4,7 +4,7 @@
 .trait-board-header > div:first-child { min-width: 0; }
 .trait-board-header strong { font-size: 12px; font-weight: 600; }
 .trait-board-header > div:first-child > span { display: none; }
-.trait-board-points { display: flex; align-items: baseline; gap: 5px; margin-left: auto; padding: 3px 7px; color: var(--rundev-accent); background: color-mix(in srgb, var(--rundev-accent) 10%, #1c1d21); border-radius: 5px; white-space: nowrap; }
+.trait-board-points { display: flex; align-items: baseline; gap: 5px; margin-left: auto; padding: 3px 7px; color: var(--rundev-attention); background: color-mix(in srgb, var(--rundev-attention) 12%, transparent); border: 1px solid color-mix(in srgb, var(--rundev-attention) 30%, transparent); border-radius: 5px; white-space: nowrap; }
 .trait-board-points span { font-size: 10px; }
 .trait-board-points b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .trait-board-header > button { display: grid; place-items: center; flex: 0 0 25px; height: 25px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #a0a5b4; cursor: pointer; }

@@ -90,4 +90,4 @@ for (let frame = 1; frame <= 4; frame += 1) {
     .toFile(path.join(trayRoot, fileName));
 }
 
-console.log(`Built 하찮은 뚱냥이 master frames in ${path.relative(root, masterRoot)}`);
+console.log(`Built 뚱냥이 master frames in ${path.relative(root, masterRoot)}`);

@@ -1,0 +1,5 @@
+# Isolated development tooling only; no GPU or hosted-generation client.
+Pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
+imageio-ffmpeg==0.8.2

@@ -1,0 +1,36 @@
+/* Generated from src/content/runner-motion.json. */
+.character-window.typing-motion-1 > img, .effect-typing-1 { transform: translateY(-1px) rotate(-1deg); }
+.character-window.typing-motion-2 > img, .effect-typing-2 { transform: none; }
+.character-window.typing-motion-3 > img, .effect-typing-3 { transform: translateY(-1px) rotate(1deg); }
+.character-window.whip-pulse-1 > img, .effect-whip-a { animation: character-whip-a 820ms cubic-bezier(0.2,0.72,0.2,1); }
+.character-window.whip-pulse-2 > img, .effect-whip-b { animation: character-whip-b 820ms cubic-bezier(0.2,0.72,0.2,1); }
+.effect-whip-loop { animation: character-whip-loop 1800ms cubic-bezier(0.2,0.72,0.2,1) infinite; }
+@keyframes character-whip-a {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  20% { transform: translate(1.2px, -0.6px) rotate(3.6deg); }
+  36% { transform: translate(3px, 0.6px) rotate(6deg); }
+  61% { transform: translate(-3.6px, -1.2px) rotate(-5.4deg); }
+  78% { transform: translate(-1.8px, 0px) rotate(-2.4deg); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+@keyframes character-whip-b {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  20% { transform: translate(-1.2px, -0.6px) rotate(-3.6deg); }
+  36% { transform: translate(-3px, 0.6px) rotate(-6deg); }
+  61% { transform: translate(3.6px, -1.2px) rotate(5.4deg); }
+  78% { transform: translate(1.8px, 0px) rotate(2.4deg); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+@keyframes character-whip-loop {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  9.111111% { transform: translate(1.2px, -0.6px) rotate(3.6deg); }
+  16.4% { transform: translate(3px, 0.6px) rotate(6deg); }
+  27.788889% { transform: translate(-3.6px, -1.2px) rotate(-5.4deg); }
+  35.533333% { transform: translate(-1.8px, 0px) rotate(-2.4deg); }
+  45.555556% { transform: translate(0px, 0px) rotate(0deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .character-window[class*="typing-motion-"] > img, .character-window[class*="whip-pulse-"] > img,
+  [class*="effect-typing-"], [class*="effect-whip-"] { animation: none; transform: none; }
+}

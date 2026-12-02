@@ -8,6 +8,114 @@ use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
+pub async fn get_activity_apps(
+    state: State<'_, AppState>,
+) -> Result<Vec<activity::settings::AppRule>, String> {
+    activity::settings::load(&state.pool).await
+}
+#[tauri::command]
+pub async fn set_activity_app(
+    state: State<'_, AppState>,
+    identifier: String,
+    name: String,
+    enabled: bool,
+) -> Result<Vec<activity::settings::AppRule>, String> {
+    activity::settings::change(&state.pool, &identifier, &name, enabled).await
+}
+#[tauri::command]
+pub async fn reset_activity_apps(
+    state: State<'_, AppState>,
+) -> Result<Vec<activity::settings::AppRule>, String> {
+    activity::settings::reset(&state.pool).await
+}
+#[tauri::command]
+pub async fn discover_activity_apps(
+    source: String,
+) -> Result<Vec<activity::settings::AppRule>, String> {
+    activity::discovery::discover(&source).await
+}
+
+#[tauri::command]
+pub async fn open_learning_practice(
+    state: State<'_, AppState>,
+    question_id: Option<String>,
+    field_id: Option<String>,
+) -> Result<crate::daily_learning::Session, String> {
+    match field_id.as_deref() {
+        Some(field) => {
+            crate::daily_learning::open_practice_in_field(
+                &state.pool,
+                question_id.as_deref(),
+                Some(field),
+            )
+            .await
+        }
+        None => crate::daily_learning::open_practice(&state.pool, question_id.as_deref()).await,
+    }
+}
+#[tauri::command]
+pub async fn answer_learning_practice(
+    state: State<'_, AppState>,
+    question_id: String,
+    answer: i8,
+) -> Result<crate::daily_learning::Session, String> {
+    crate::daily_learning::answer_practice(&state.pool, &question_id, answer).await
+}
+#[tauri::command]
+pub async fn next_learning_practice(
+    state: State<'_, AppState>,
+    question_id: String,
+) -> Result<crate::daily_learning::Session, String> {
+    crate::daily_learning::next_practice(&state.pool, &question_id).await
+}
+
+#[tauri::command]
+pub async fn get_daily_learning(
+    state: State<'_, AppState>,
+) -> Result<crate::daily_learning::Session, String> {
+    crate::daily_learning::load(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn answer_daily_learning(
+    state: State<'_, AppState>,
+    date: String,
+    question_id: String,
+    answer: i8,
+) -> Result<crate::daily_learning::Session, String> {
+    crate::daily_learning::answer(&state.pool, &date, &question_id, answer).await
+}
+
+#[tauri::command]
+pub async fn next_daily_learning(
+    state: State<'_, AppState>,
+    date: String,
+    question_id: String,
+) -> Result<crate::daily_learning::Session, String> {
+    crate::daily_learning::next(&state.pool, &date, &question_id).await
+}
+
+#[tauri::command]
+pub async fn get_learning_stats(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::learning::QuestionStats>, String> {
+    crate::learning::statistics(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn get_learning_completions(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    crate::learning::completed(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn record_learning_completions(
+    state: State<'_, AppState>,
+    question_ids: Vec<String>,
+) -> Result<Vec<String>, String> {
+    crate::learning::record(&state.pool, &question_ids).await
+}
+
+#[tauri::command]
 pub async fn get_accent_theme(state: State<'_, AppState>) -> Result<String, String> {
     crate::appearance::load(&state.pool).await
 }
@@ -270,6 +378,7 @@ pub fn set_system_panel_expanded(
     expansion_side: Option<String>,
     previous_expansion_side: Option<String>,
     summary_pinned: Option<bool>,
+    learning_panel: Option<bool>,
 ) -> Result<(), String> {
     tray::set_system_panel_expanded(
         &app,
@@ -277,6 +386,7 @@ pub fn set_system_panel_expanded(
         expansion_side.as_deref(),
         previous_expansion_side.as_deref(),
         summary_pinned.unwrap_or(false),
+        learning_panel.unwrap_or(false),
     )
 }
 
@@ -347,11 +457,13 @@ mod tests {
     #[test]
     fn accepts_only_packaged_runner_ids() {
         assert!(is_supported_runner("coding-cat"));
-        assert!(is_supported_runner("coding-fish"));
-        assert!(is_supported_runner("coding-orange-cat"));
+        assert!(is_supported_runner("coding-chubby-cat"));
+        assert!(!is_supported_runner("coding-fish"));
+        assert!(!is_supported_runner("coding-orange-cat"));
         assert!(is_supported_runner("coding-shrimp"));
         assert!(is_supported_runner("coding-vtuber"));
         assert!(is_supported_runner("coding-chubby-cat"));
+        assert!(is_supported_runner("coding-hacker"));
         assert!(!is_supported_runner("../custom"));
     }
 

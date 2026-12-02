@@ -1,0 +1,1148 @@
+[
+  {
+    "variant": "coding-cat",
+    "kind": "feeding",
+    "hostImageSha256": "9f22f296813e7866a1e91c489c2737a00979acd6ffdb33cdcd654ab03f04abe3",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.4463157894736842,
+    "panels": [
+      {
+        "panelBox": [
+          25,
+          108,
+          134,
+          203
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "sourceFile": "coding-cat-feeding.png",
+    "prompt": "Edit this four-frame sprite strip. Output EXACTLY FOUR equal columns, ONE row, wide 4:1 strip on true transparency. Keep the same character identity, colors, costume, outline and pixel style. Repair the unintentional camera/root jitter. The gray laptop must be pixel-identical in size, angle AND LOCATION within every cell, its bottom edge on exactly the same baseline. Use first cell as the reference for character and laptop scale, do not enlarge or shrink the character or laptop between cells. Character remains seated in same place. Only mouth/cheeks and hands animate: cell1 mouth open waiting for a file, cell2 bite, cell3 modest puffed cheek chew, cell4 satisfied swallow returning to neutral. Keep face identity stable, clean solid pixel clusters, remove stray isolated pixels, no altered extra anatomy, no extra props, no ground shadow, no labels or grid. Preserve the silhouette, artistic manner and character design; target a small app sprite, not an illustration.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-shrimp",
+    "kind": "feeding",
+    "hostImageSha256": "ffa777a49fd821171d1a47310be3fad179590edcf5afff01323da9da9ce62c5e",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.358974358974359,
+    "panels": [
+      {
+        "panelBox": [
+          74,
+          137,
+          119,
+          185
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            28,
+            0
+          ],
+          [
+            27,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "sourceFile": "coding-shrimp-feeding.png",
+    "prompt": "Edit this four-frame sprite strip. Output EXACTLY FOUR equal columns, ONE row, wide 4:1 strip on true transparency. Keep the same character identity, colors, costume, outline and pixel style. Repair the unintentional camera/root jitter. The gray laptop must be pixel-identical in size, angle AND LOCATION within every cell, its bottom edge on exactly the same baseline. Use first cell as the reference for character and laptop scale, do not enlarge or shrink the character or laptop between cells. Character remains seated in same place. Only mouth/cheeks and hands animate: cell1 mouth open waiting for a file, cell2 bite, cell3 modest puffed cheek chew, cell4 satisfied swallow returning to neutral. Keep face identity stable, clean solid pixel clusters, remove stray isolated pixels, no altered extra anatomy, no extra props, no ground shadow, no labels or grid. Preserve the silhouette, artistic manner and character design; target a small app sprite, not an illustration.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-vtuber",
+    "kind": "feeding",
+    "hostImageSha256": "6b77b8484abec11902c7953b3ad5a9b20c8f306e12be942c12befa405cb18394",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.39361702127659576,
+    "panels": [
+      {
+        "panelBox": [
+          55,
+          165,
+          141,
+          224
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            18,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "seatedCamera": {
+      "scale": 1.176,
+      "shift": [
+        8,
+        -11
+      ],
+      "reference": "idle hair width and lower edge; one transform for the whole action"
+    },
+    "sourceFile": "coding-vtuber-feeding.png",
+    "prompt": "Edit this four-frame sprite strip. Output EXACTLY FOUR equal columns, ONE row, wide 4:1 strip on true transparency. Keep the same character identity, colors, costume, outline and pixel style. Repair the unintentional camera/root jitter. The gray laptop must be pixel-identical in size, angle AND LOCATION within every cell, its bottom edge on exactly the same baseline. Use first cell as the reference for character and laptop scale, do not enlarge or shrink the character or laptop between cells. Character remains seated in same place. Only mouth/cheeks and hands animate: cell1 mouth open waiting for a file, cell2 bite, cell3 modest puffed cheek chew, cell4 satisfied swallow returning to neutral. Keep face identity stable, clean solid pixel clusters, remove stray isolated pixels, no altered extra anatomy, no extra props, no ground shadow, no labels or grid. Preserve the silhouette, artistic manner and character design; target a small app sprite, not an illustration.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-chubby-cat",
+    "kind": "idle",
+    "hostImageSha256": "b83cb1a010cbbc715c0a0c05773d9b8818684bca0e69bd47504242a21ffb1bc7",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.4666666666666667,
+    "panels": [
+      {
+        "panelBox": [
+          15,
+          158,
+          131,
+          244
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            -12,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -1,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "sourceFile": "coding-chubby-cat-idle.png",
+    "prompt": "Repair this RunDev cream chubby cat idle sprite strip, preserving the EXACT same charming hand-drawn doodle/crayon style, cream fur, charcoal irregular outline, tiny dot eyes, ears, small laptop and character identity. Do NOT convert it into anime or pixel-art. FOUR equal cells in ONE horizontal row on a true transparent background, 4:1 strip, no labels or grid. Fix the third frame's unintentional body inflation and laptop movement: ALL four frames have the same body silhouette, same head size, same body center and bottom baseline, and EXACT same fixed laptop at the same angle/size/location. Only little hands alternate gently typing and tiny facial expression changes; third frame may briefly blink but does not inflate, zoom, stretch or translate the whole cat. The tail may flex gently without jumping to a new size. Remove isolated stray edge flecks while preserving the intentional crayon texture and soft edge style. Keep ample transparent cell gutters.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-vtuber/pool-party",
+    "kind": "atlas",
+    "hostImageSha256": "7fa1566181832ba88fb4f90270b2fc263c4fe4ab4d12b2820e0a3029c44202f4",
+    "sourceSize": [
+      1254,
+      1254
+    ],
+    "scale": 0.8165869218500797,
+    "panels": [
+      {
+        "panelBox": [
+          65,
+          143,
+          151,
+          199
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            -1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          31,
+          162,
+          136,
+          231
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            -1,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "glideRepair": "Rigid board/feet, canonical-pose balance loop, 0/+2/0/-2 source pixels; no video generation",
+    "seatedCamera": {
+      "scale": 0.8163265306122449,
+      "shift": [
+        14,
+        -8
+      ],
+      "reference": "idle hair width and lower edge; one transform for the whole action"
+    },
+    "sourceFile": "coding-vtuber--pool-party-atlas.png",
+    "prompt": "Edit the supplied RunDev Pool Party pixel character sprite sheet, not a poster. OUTPUT a square transparent PNG, exact 4 columns by 4 rows grid of equal square cells, keeping the supplied action layout with generous per-cell gutters. Preserve this same pink-haired adult female anime chibi character, turquoise two-piece swimsuit, turquoise surfboard in moving poses and dark laptop in seated poses. MAIN DESIGN CHANGE IN EVERY CELL: remove ALL sunglasses, goggles, ALL headset, headphone ear cups, microphone and headband. Hair is now pink tied back in a clearly visible high ponytail, with loose front bangs; absolutely no hair accessories resembling goggles or headset. Beautiful appealing adult character drawn in coherent sharp limited-palette pixel-art clusters, no antialiasing/no isolated dirty pixels. REPAIR MOTION: constant head size and face identity in all 15 cells, constant full-body proportions, constant ponytail attachment, natural arms and hands. Row1: four seated laptop idle/typing frames, last one blink, SAME fixed laptop location and shape in every cell. Row2: four successive gentle balanced surfboard-glide phases; same fixed board angle, length and contact plane across the four cells, coherent board top and underside, subtle leg bend, not a random different body each frame. Row3: three hanging/held full-body frames with tiny coherent leg/ponytail sway, SAME head/body size; fourth cell empty transparent. Row4: four seated file-eating poses: open mouth, bite, puffed-cheek chew, happy swallow. Laptop is EXACTLY fixed at same pixel position, size and angle in ALL row1/row4 cells, seated body root fixed, only facial expression and hands change, not zoom or camera movement. No text, no labels, no grid lines, no duplicate characters inside cells, no glow/particles/shadows, true transparent background. Every pose stays inside its own cell. This is original sprite art for an app; retain character identity and existing costume while fixing the defects.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-hacker",
+    "kind": "atlas",
+    "hostImageSha256": "5d7998254bfd7e7df007fe6690d849adfd4c92f568aa42bfd13078e20b5af24d",
+    "sourceSize": [
+      1254,
+      1254
+    ],
+    "scale": 0.8165869218500797,
+    "panels": [
+      {
+        "panelBox": [
+          36,
+          169,
+          136,
+          232
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          36,
+          170,
+          136,
+          233
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "seatedCamera": {
+      "scale": 1.0,
+      "shift": [
+        0,
+        -1
+      ],
+      "reference": "idle hair width and lower edge; one transform for the whole action"
+    },
+    "sourceFile": "coding-hacker-atlas.png",
+    "prompt": "Make a MINIMAL GEOMETRY-ONLY edit to image1, the ORIGINAL high-quality blue-haired hacker sprite atlas. Image2, the pink vtuber atlas, is a BODY PROPORTIONS / SEATED CROP reference ONLY, not an art-style or face reference. The user strongly prefers image1's original quality. PRESERVE image1's beautiful violet-eyed face, exact eye shapes, expression, rich cobalt hair highlights, dark shaded hoodie with teal inner lining and piping, zipper, small cyan diamond hair clip, matching shoes, laptop emblem, crisp detailed shading and polished pixel clusters. Do NOT simplify the face, clothes or shading, do NOT change to a plain sweater, do NOT redesign hair or accessories, do NOT flatten or cartoonify the rendering. Change ONLY two things: (A) row1 idle/typing and row4 file-eating are now UPPER-BODY ONLY behind the laptop like image2. Remove the visible crossed legs, thighs, knees and feet below/alongside the laptop; show head, shoulders, torso, forearms/hands and laptop. Keep the original head and laptop design/angle. No chair/seat/base. Laptop remains at EXACT same local position/size in all eight seated frames. (B) row2 walking and row3 standing/held: keep the original head and face size/identity unchanged, shorten ONLY the torso and limbs below the neck to match image2's compact chibi head-to-body proportions and short legs; retain original clothing design and detailed folds, no costume simplification. Preserve the four alternating walking phases with near/far legs and opposite arms, facing LEFT. Held poses remain the three original subtle sway phases with coherent head size. Exact same 4 columns x4 rows equal-square-cell layout, fifteen sprites, row3 cell4 empty transparent. Every sprite comfortably fits within its cell and has gutters. Last idle frame blinks. Eating row goes open mouth, bite, puffed cheek chew, satisfied swallow; retain original small white document motif, no cookie. Sharp clean native transparent background, no text/labels/grid lines. This is the original design with only body proportions and seated lower-body visibility corrected.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-hacker",
+    "kind": "feeding8",
+    "sourceFile": "coding-hacker-feeding8.png",
+    "hostImageSha256": "ceb0e0df9bfbcbef974c1134f96324f4a775eed11835734e23d9a3935a417d62",
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "scale": 0.570446735395189,
+    "shift": [
+      3,
+      1
+    ],
+    "panels": [
+      {
+        "panelBox": [
+          39,
+          168,
+          137,
+          231
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "prompt": "Create ONLY an improved 8-frame FILE-EATING animation of the exact accepted blue-haired hacker in the supplied RunDev atlas. Preserve her beautiful violet-eyed face, cobalt bob, cyan diamond clip, shaded hoodie with teal lining/piping and current compact upper-body-only laptop framing EXACTLY. No visible thighs, knees or feet. OUTPUT square true-transparent PNG in exact 4 columns by 2 rows, eight equal square cells, row-major order. Same head size, torso placement, laptop size/angle and pixel position in ALL cells. Keep the laptop a single stationary matte dark laptop with cyan diamond emblem; no camera or body translation. Eight small successive poses: 0 ready with slightly open mouth and hand near laptop; 1 hand gently brings a small white folded-corner document towards mouth; 2 bites the document; 3 document disappears, mouth closes gently with hand lowering; 4 small puffed cheek chew; 5 softer cheek mid-chew with tiny jaw change; 6 satisfied swallow with a very small nod, eyelids briefly softer; 7 EXACT return to the first normal idle/typing pose in the reference: eyes open, relaxed closed mouth, both hands at laptop. Small continuous facial/hand changes between adjacent frames, no abrupt huge mouth/cheek jumps, no frozen end pose. The rest frame7 must match the reference's first idle pose so it transitions into normal idle without a pop. No food or cookie, no headset, no costume redesign or shading simplification, no whole-head resizing or drifting laptop, no text/grid lines, no extra fingers or props, no opaque background. Real clean transparency and crisp coherent pixel clusters with generous per-cell gutters.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-vtuber",
+    "kind": "walk4",
+    "sourceFile": "coding-vtuber-walk4.png",
+    "hostImageSha256": "5c645a143e9d4243877e9a4cca33cbd038bb29aeb1e7bbaaa9907f4d843dba54",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.4536082474226804,
+    "shift": [
+      56,
+      18
+    ],
+    "panels": [],
+    "prompt": "Edit reference sprite character ONLY. Use case identity-preserve. Make a transparent horizontal sprite strip of FOUR equally sized square cells, no labels or borders. Character is EXACT reference pink-haired chibi VTuber: short pink hair, black headset microphone, red eyes, navy hoodie with pink strings, dark pants, red/white sneakers. Preserve crisp chunky low-resolution pixel art, simple colors and reference proportions. All cells same fixed side-facing left camera, head size, head shape, face pixels, hoodie length and neutral hip height. Four-frame WALK (not running): left-foot forward contact; passing with feet nearly under hips; right-foot forward contact, opposite arm; passing opposite leg. Feet/arms genuinely different, no repeated poses. BOTH FEET remain below body, NO deep knee crouch, no squashing, no stretched torso. One common floor line across four cells. One or two logical pixels of natural vertical movement at most. Head/torso do not flatten or change width; consistent near foot ground contact. Full body entire shoes safely inside each cell with transparent margins. No shadow, floor, text or decorations. No laptop in walk poses.\nRefinement: Edit ONLY the THIRD sprite (cell number 3 counting from 1) in this four-cell transparent strip. It currently duplicates cell 1. Reverse its ARM SWING so the visible near arm swings backward toward the RIGHT with hand near right hip, and far arm is forward to LEFT. Reverse the overlapping legs so the NEAR leg reaches back RIGHT and far leg reaches forward LEFT; shade far trouser leg darker. It is the opposite contact pose from cell 1, not a copy. Keep identical head/face/headset/hair, hoodie shape, height, floor line, pose scale, pixel art and positions of ALL four cells. Do not change cells 1,2,4. No artifacts around silhouettes, alpha background remains transparent. Crisp pixel art, no red fringe. No camera or body-size change.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-vtuber/santa",
+    "kind": "atlas",
+    "hostImageSha256": "aa3720941228ba5ebfc689d406847a6df98def0b9332ffd697af9259109677b5",
+    "sourceSize": [
+      1230,
+      1278
+    ],
+    "scale": 0.832520325203252,
+    "panels": [
+      {
+        "panelBox": [
+          37,
+          167,
+          144,
+          230
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          33,
+          176,
+          145,
+          240
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            26,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "seatedCamera": {
+      "scale": 0.9759036144578314,
+      "shift": [
+        -1,
+        -6
+      ],
+      "reference": "idle hair width and lower edge; one transform for the whole action"
+    },
+    "sourceFile": "coding-vtuber--santa-atlas.png",
+    "prompt": "Use case identity-preserve. Create a Christmas Santa outfit SKIN of the exact pink-haired pixel-art chibi VTuber in the reference. Preserve pink short bob, red eyes, friendly face, black headset/microphone, same head-to-body proportions, chunky low-res pixel art and same view. Outfit: tasteful red Santa cap with white fur brim and pompom, cozy red jacket with white fur cuffs/hem, black belt with a small gold buckle, dark leggings and red winter boots. Cute winter mascot, not revealing. Transparent background. A FOUR by FOUR evenly spaced square-cell sprite atlas. Each cell fixed camera and matching scale, whole poses completely within cell with generous alpha margins. No labels, no grid lines. Row 1 four seated laptop poses: upper body only, neutral typing; small hand typing shift; neutral smile; very brief closed-eye blink. Laptop is same stationary charcoal laptop in all seated/feeding frames, one subtle snowflake sticker, identical position and pixels. Absolutely no lower legs visible in laptop rows. Row 2 FOUR normal walking poses facing left, opposing feet and arm swing with constant head/body size and floor line, no crouch or squash. Row 3 three held-by-cursor poses full body dangling with left/neutral/right small arm/leg shifts; fourth cell empty transparent. Row 4 FOUR seated laptop file-eating poses: open mouth ready; small white file at mouth bite; cheeks softly chewing; satisfied swallow eyes closed. Keep laptop fixed. Preserve identity all fifteen sprites and consistent outfit across all poses. No scenery or floor shadows. Keep face and hat shape stable frame to frame. Match reference pixel art, not smooth vector or painterly HD.\nRefinement: Edit this 4x4 Santa VTuber sprite atlas. Remove ONLY all THREE white mouse cursor arrows hovering above the third-row held poses; replace them with fully transparent background, restore complete Santa caps with no pointer attached. Remove the floating gold star/sparkle beside the first and last feeding poses in bottom row. Also clean scattered red/gray fringe and speckle pixels outside character silhouettes, keeping crisp pixel-art outlines. Preserve every pose, cell placement, proportions, face, headset, Santa clothing, laptop and all animation expressions exactly. Same four-by-four grid and empty cell row3 column4. True transparent background, no drawn cursor, no extra symbols.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-vtuber/santa",
+    "kind": "align-walk",
+    "sourceFile": "coding-vtuber--santa-atlas.png",
+    "panels": [],
+    "route": "offline_translation",
+    "paidApiRoute": false,
+    "prompt": "Keep all four approved Santa walking poses pixel-identical; register x by upper head silhouette so the last-to-first seam has no horizontal jump.",
+    "root": "upper head silhouette, independent of foot extension",
+    "shifts": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        20,
+        0
+      ],
+      [
+        30,
+        0
+      ]
+    ],
+    "sourcePixelChanges": false
+  },
+  {
+    "variant": "coding-vtuber/santa",
+    "kind": "held3",
+    "sourceFile": "coding-vtuber--santa-held3.png",
+    "hostImageSha256": "e8c11d90fceee3e25c924c495e23588a21822d3bf7dbaf0c52e5190e26ca02ce",
+    "scale": 0.32653061224489793,
+    "panels": [],
+    "prompt": "Use case identity-preserve, precise sprite reskin. Reference IMAGE 1 is the EXACT POSE, CHIBI ANATOMY and THREE FRAME MOTION template; IMAGE 2 is ONLY the target character's face/outfit identity. Create a transparent horizontal strip of THREE equal SQUARE cells. Copy the body silhouette proportions and all three subtle held poses of image1: OVERSIZED head, VERY SHORT torso, TINY SHORT LEGS, hands just below sleeves at hoodie hem. Head occupies about 60% of the total height, torso about25%, the entire legs AND shoes together only15%. Compact held chibi, not long-legged standing doll. Keep feet tucked closely below the hem; no long shins, no long hanging pants. Pose1 neutral held; pose2 subtle coordinated shoulder/arm/hair reaction with one knee slightly relaxed; pose3 opposite tiny response. All three need nearly identical head dimensions, torso length, leg length, and identical head center anchor. Motion in shoulders/arms/whole pose together like image1; not a frozen upper body with moving legs. No extreme lean, no squash/stretch. Keep the original pixel-art feel, minimal subtle changes. Character is being gently lifted, no floor. No cursor, no strings, no hands grabbing, no text, no shadows, fully transparent background. Absolute priority: copy image1 compact silhouette ratio and pose dynamics, DO NOT copy image2 standing proportions. Target skin: exact pink bob and red eyes, black headset microphone and red Santa cap from image2, cozy RED SANTA JACKET white fur cuffs/hem, black belt golden buckle, tiny dark leg section and red winter boots tucked just beneath hem. Keep festive costume and pink character identity.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "reference": "basic pink vtuber three held poses; one shared scale, head-origin translation only",
+    "shifts": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        -1
+      ]
+    ]
+  },
+  {
+    "variant": "coding-hacker",
+    "kind": "held3",
+    "sourceFile": "coding-hacker-held3.png",
+    "hostImageSha256": "a627cbd84652fd28bf7a780b9f2340d7a1ca5b78d2250508e6f29535e004dba8",
+    "scale": 0.3404255319148936,
+    "panels": [],
+    "prompt": "Use case identity-preserve, precise sprite reskin. Reference IMAGE 1 is the EXACT POSE, CHIBI ANATOMY and THREE FRAME MOTION template; IMAGE 2 is ONLY the target character's face/outfit identity. Create a transparent horizontal strip of THREE equal SQUARE cells. Copy the body silhouette proportions and all three subtle held poses of image1: OVERSIZED head, VERY SHORT torso, TINY SHORT LEGS, hands just below sleeves at hoodie hem. Head occupies about 60% of the total height, torso about25%, the entire legs AND shoes together only15%. Compact held chibi, not long-legged standing doll. Keep feet tucked closely below the hem; no long shins, no long hanging pants. Pose1 neutral held; pose2 subtle coordinated shoulder/arm/hair reaction with one knee slightly relaxed; pose3 opposite tiny response. All three need nearly identical head dimensions, torso length, leg length, and identical head center anchor. Motion in shoulders/arms/whole pose together like image1; not a frozen upper body with moving legs. No extreme lean, no squash/stretch. Keep the original pixel-art feel, minimal subtle changes. Character is being gently lifted, no floor. No cursor, no strings, no hands grabbing, no text, no shadows, fully transparent background. Absolute priority: copy image1 compact silhouette ratio and pose dynamics, DO NOT copy image2 standing proportions. Target character: exact rich BLUE BOB with CYAN DIAMOND clip and PURPLE eyes of image2. Black hoodie with cyan lining and gray zipper, tiny charcoal pants section, black shoes cyan soles. BOTH eyes visible, front three-quarter face. Preserve all rich hair and clothing details while adopting image1 tiny compact torso and legs.\nRefinement: Precise clothing detail edit ONLY. This compact THREE-frame hacker held sprite strip is otherwise correct. Preserve EXACTLY the three poses, tiny short legs, head and face dimensions, hands, pink-VTuber-like compact silhouette, blue bob and cyan diamond clip, all positions and transparent background. In ALL three frames, restore the character's original black ZIP-UP hoodie: remove the two long white drawstrings hanging on chest, add one slim light-gray central vertical zipper from collar to hem, small gray pocket zipper accents, cyan inner collar. Keep the jacket black with cyan sleeve accents; do not turn into a pullover. No other changes, no extra accessories, no text, crisp pixel edges. Keep image identical size and three-cell layout.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "reference": "basic pink vtuber three held poses; one shared scale, head-origin translation only",
+    "shifts": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        -1
+      ]
+    ]
+  },
+  {
+    "variant": "coding-hacker",
+    "kind": "walk8",
+    "sourceFile": "coding-hacker-walk8.png",
+    "hostImageSha256": "00c89296d218639bb5ef5ff59a319d61698e3a79f95930e38ea7ee8df1017180",
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "scale": 0.5692695214105793,
+    "shift": [
+      62,
+      14
+    ],
+    "panels": [],
+    "prompt": "Use case identity-preserve animation correction. IMAGE 1 is an EXACT EIGHT-FRAME WALK POSE GUIDE, four columns by two rows. Its blue limbs are the NEAR arm/leg; orange limbs are the FAR arm/leg. Follow their joint/foot positions frame-by-frame precisely, including REVERSED ARM SWING in frames4-7. The planted foot in frames0-3 moves steadily from left/front to right/back while staying on the same ground line; the other foot lifts and passes. Frames4-7 swap the legs. This is a real WEIGHT-BEARING WALK, not sliding or swinging the same pair of feet. Render the character from IMAGE 2 over this motion geometry: same blue bob, cyan diamond clip, BOTH purple eyes, black zip hoodie with cyan lining, gray zipper, charcoal pants, cyan-soled black shoes. Preserve rich original hacker identity and front-three-quarter camera, not full side profile. Head and torso gently settle downward in DOWN frames and lift in LIFT frames, with constant proportions, no squash. Only small chibi body bob. Keep the planted shoe flat, swing shoe lifted; hips over supporting leg on passing frames. Near and far legs have distinct shading and alternate which is in front. Each pose must match the corresponding guide geometry; do not duplicate first four poses as second half. Output clean TRANSPARENT FOUR BY TWO sprite atlas with equal square cells and safety margins, entire shoes visible. Do not include the guide's text, gray body, circles, lines, blue/orange marker colors, floor or shadows. No laptop or accessories beyond existing outfit. This is a correction of an unnatural walk: visibly grounded contact, body weight transfer and opposite arms are essential.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "poseGuide": "coding-hacker-walk-contact-guide.svg",
+    "measuredStridePx": 112,
+    "rawStanceFootX": [
+      [
+        103,
+        113,
+        130,
+        150
+      ],
+      [
+        97.5,
+        116.5,
+        127.5,
+        151.5
+      ]
+    ]
+  },
+  {
+    "variant": "coding-chubby-cat/teddy-hoodie",
+    "kind": "atlas",
+    "hostImageSha256": "3bc6687222277c15132041ae31012f8bf8d461b70419da21fabafdf3e9528895",
+    "sourceSize": [
+      1254,
+      1254
+    ],
+    "scale": 0.8165869218500797,
+    "panels": [
+      {
+        "panelBox": [
+          32,
+          175,
+          134,
+          230
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "sourceFile": "coding-chubby-cat--teddy-hoodie-atlas.png",
+    "prompt": "Use case identity-preserve. Turn the APPROVED TEDDY HOODIE FAT CAT skin in IMAGE1 into a complete transparent FOUR-COLUMN by FOUR-ROW sprite atlas using IMAGE2 as the EXACT action/pose and fat-body proportion template. Preserve cream chubby cat face, tiny dot eyes and mouth, enormous round bean body, very short paws, curling cream tail. Wear the same soft caramel bear hood with round ears and little bear face, cream chest panel and small wooden toggle as IMAGE1. Preserve hand-drawn CRAYON/PASTEL paper grain and warm irregular dark-brown outlines, NOT pixel art, not shiny anime. ONE identical character/body mass/hood size across all fifteen poses; no body shrinking or stretching. Equal square cells, fixed camera, generous transparent padding. ROW1: four laptop coding poses (neutral typing, tiny paw motion, brief closed-eye blink, neutral), same charcoal laptop/paw sticker fixed in position and shape across all four. ROW2: four short gentle waddling steps facing LEFT, matching the round side-view fat cat in IMAGE2; alternate tiny feet and slight tail motion, constant head/body height, body bob maximum 1-2 logical pixels, no sliding camera shift. ROW3: THREE lifted/dangling poses matching IMAGE2: oval but still fat body, tiny curled paws, short tiny feet, tail gently changing direction, small coordinated arm/body response, no long limbs, no cursor, no human anatomy. Fourth cell EMPTY transparent. ROW4: four FULL BODY FILE-EATING poses with NO LAPTOP, just like IMAGE2 bottom row: tiny open mouth/file-ready, white document at mouth bite, soft puffed-cheek chew, satisfied swallow with short closed eyes. Hands/paws participate together. Do not inflate the body on chewing. Skin outfit consistent every row. No labels, no grid, no floor, no cast shadows, no extra objects beyond laptop/file in appropriate rows, no drawn cursor. Transparent background, preserve soft edges and authentic crayon texture.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "importOptions": {
+      "alphaThreshold": 64,
+      "feedingHasLaptop": false
+    },
+    "reference": "coding-chubby-cat--teddy-hoodie-motion-reference.png"
+  },
+  {
+    "variant": "coding-cat/space-cat",
+    "kind": "atlas",
+    "hostImageSha256": "97693152c8dba9220d04b364a5fd5e9a434c2f2256766fa5a14deca7d29812c4",
+    "sourceSize": [
+      1247,
+      1261
+    ],
+    "scale": 0.7390537289494787,
+    "panels": [
+      {
+        "panelBox": [
+          37,
+          118,
+          143,
+          218
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            15,
+            -1
+          ],
+          [
+            18,
+            1
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          35,
+          132,
+          144,
+          234
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            14,
+            -1
+          ],
+          [
+            18,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "importOptions": {
+      "seatedCamera": "laptop",
+      "rowEdges": [
+        0,
+        306,
+        599,
+        901,
+        1261
+      ],
+      "rootLockRows": [
+        1,
+        2
+      ],
+      "sheetScale": 0.9,
+      "laptopMinValue": 18
+    },
+    "rootLocks": [
+      {
+        "row": 1,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -4,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            16,
+            0
+          ]
+        ]
+      },
+      {
+        "row": 2,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -18,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            18,
+            0
+          ]
+        ]
+      }
+    ],
+    "seatedCamera": {
+      "shift": [
+        0,
+        -16
+      ],
+      "reference": "idle laptop origin and rigid panel; no head-color inference"
+    },
+    "sourceFile": "coding-cat--space-cat-atlas.png",
+    "prompt": "Use case identity-preserve. Expand the APPROVED skin in the reference into a production character pose atlas with exactly FOUR COLUMNS and FOUR ROWS of equal square cells, fixed orthographic camera, generous transparent margins, no grid lines or labels. FIFTEEN poses: row1 four coding poses, row2 four walking phases, row3 THREE dangling poses then EMPTY cell, row4 four file-eating poses. Preserve exact character identity, proportions, outfit colors, rich pixel-art shading and dark outlines of the reference. Same head/body/helmet/shell mass across all poses. No scaled heads, no long limbs, no camera travel. Each cell complete, no parts touch cell edges. True transparent background. No floor, shadows, extra props or written text. BLACK WHITE CAT SPACE SUIT: identical black face patches, white muzzle and paws, clear bubble helmet with ivory rim and restrained cyan panels, compact ivory spacesuit, tiny backpack, curved black tail. The character stays a compact quadrupedal CAT, never a human. ROW1: four familiar seated coding poses facing LEFT at the same SILVER laptop: neutral, tiny alternate paw taps, brief eyes closed blink, neutral tiny paw change. Helmet allows face readable. Laptop same size, position and hinge in all coding cells. ROW2: four evenly spaced ground WALK phases facing LEFT three-quarter, natural compact four-pawed cat gait, opposite near/far legs alternate: near forepaw planted forward / under body / planted backward with opposite forepaw forward / recovery; short paws clearly visible outside cuffs. Consistent helmet/head origin, tiny body bob, tail changes gently, do not translate full character sideways across cells. ROW3: THREE lifted compact-cat poses, no laptop, four short paws tucked/dangling naturally, tail gently arcs center / one side / other side; only subtle whole body response, no long humanoid legs. Helmet identical size, body not stretched, fourth cell transparent empty. ROW4: four seated coding-camera poses WITH the SAME SILVER LAPTOP exactly fixed as row1, visor front gently OPEN/LIFTED to permit eating: looks at a small WHITE document / brings document to muzzle and bites / chewing, document almost gone / content swallow, no document. Forepaws hold file, head and body stable. Clear helmet shell stays same shape; openvisor remains open across row4. Keep suit and tiny backpack. No keyboard growing, no floating ghost limbs.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-shrimp/crispy-shrimp",
+    "kind": "atlas",
+    "hostImageSha256": "f679ec98d376ec4f064dcbbf1770ae8f1ba2f9d379fef043f5cb2320475b5438",
+    "sourceSize": [
+      1246,
+      1263
+    ],
+    "scale": 0.7396468699839487,
+    "panels": [
+      {
+        "panelBox": [
+          45,
+          147,
+          140,
+          217
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            23,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          45,
+          122,
+          143,
+          192
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            24,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "importOptions": {
+      "seatedCamera": "laptop",
+      "rootLockRows": [
+        1,
+        2
+      ],
+      "sheetScale": 0.9,
+      "laptopMinValue": 18
+    },
+    "rootLocks": [
+      {
+        "row": 1,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -10,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            11,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ]
+      },
+      {
+        "row": 2,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -9,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            9,
+            0
+          ]
+        ]
+      }
+    ],
+    "seatedCamera": {
+      "shift": [
+        -2,
+        25
+      ],
+      "reference": "idle laptop origin and rigid panel; no head-color inference"
+    },
+    "sourceFile": "coding-shrimp--crispy-shrimp-atlas.png",
+    "prompt": "Use case identity-preserve. Expand the APPROVED skin in the reference into a production character pose atlas with exactly FOUR COLUMNS and FOUR ROWS of equal square cells, fixed orthographic camera, generous transparent margins, no grid lines or labels. FIFTEEN poses: row1 four coding poses, row2 four walking phases, row3 THREE dangling poses then EMPTY cell, row4 four file-eating poses. Preserve exact character identity, proportions, outfit colors, rich pixel-art shading and dark outlines of the reference. Same head/body/helmet/shell mass across all poses. No scaled heads, no long limbs, no camera travel. Each cell complete, no parts touch cell edges. True transparent background. No floor, shadows, extra props or written text. CRISPY SHRIMP: identical orange shrimp face and tail fan, two antennae, black eye with pale-blue pooled TEARS glistening on lower eyelid and one tiny hanging teardrop, tiny orange arms and feet, curled compact GOLDEN PANKO FRIED coating on torso. Same crispy outline and crumb cluster distribution, no pieces falling off, no body turning into a different food. Tearful expression is essential EVERY ROW, including dangling, walking, and chewing. ROW1: four coding poses facing LEFT at exactly same CHARCOAL laptop, neutral / tiny left-arm tap / small tearful half-blink with watery lower lid still visible / alternate arm tap. Laptop exact same size/position/hinge across all cells. ROW2: four evenly spaced WALK phases facing LEFT threequarter, small orange feet alternate contact and recovery under the curled body, antennas gently flex, tail has a tiny counter-motion, body does not lean dramatically. Keep head/body center in same location and constant shell volume, modest 1pixel bob, no camera travel. ROW3: THREE gently dangling poses, NO laptop: tiny arms and feet respond together, center / slight curled feet to one side / opposite, tail curls gently. Body round compact, never stretched, never long legs. Tears pooled in black eye, fourth cell transparent empty. ROW4: four file-eating poses seated at SAME CHARCOAL laptop in the SAME camera as row1: ready looking at small WHITE document / tiny arms raise document to mouth, bite / chew with file almost gone / swallow, arms relax. Do not shed coating, do not inflate cheeks/body. Laptop rigid and stationary, antennas entirely inside each cell. Keep the watery eye glint/teardrop all four frames, even happy swallow. No chef hat, plates, scenery or humanoid fingers.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-shrimp/crispy-shrimp",
+    "kind": "float-held4",
+    "sourceFile": "coding-shrimp--crispy-shrimp-float-held4.png",
+    "hostImageSha256": "6801e2660f8e3688883077c9d009d69cff6328fd5ac83c626c9ac0ec2acd2390",
+    "scale": 0.41409691629955947,
+    "panels": [],
+    "prompt": "Use case identity-preserve. Create a compact FOUR-EQUAL-SQUARE-CELL horizontal strip on transparent background. Exactly FOUR complete poses of ONE same approved pixel character, every pose fully within own cell with generous padding, NO text/grid/floor/shadow/laptop. CELL1 one canonical FLOATING travel pose, CELL2/3/4 three extremely subtle variants of the same dangling HELD pose. Identity/body mass/face/size fixed across cells2-4. Use crisp detailed pixel art, exact reference outfit and species. No walking feet, no leg pumping, no exaggerated waving or body squash. IMAGE1 is exact approved TEARY CRISPY SHRIMP skin identity. IMAGE2 is original shrimp floating/swimming travel pose reference, IMAGE3 original shrimp HELD anatomical curl reference, NOT skin/color references. Orange face/tail and golden panko shell, large black eye with clearly pooled pale BLUE TEARS and tiny hanging teardrop in ALL FOUR poses, same exact eye/face. CELL1: swim in air facing RIGHT just like IMAGE2: nearly horizontal arched shrimp body, head at upper-right and tail at lower-left, small bent shrimp arms/paddles tucked below, antennae curve above head. NO shoes, NO mammal feet, not standing. CELL2/3/4: natural shrimp hanging vertically facing LEFT just like IMAGE3, body is one consistent gentle C-curve, tail curls underneath behind body, tiny arms hang relaxed just below head, no human legs. Frame2 neutral; frame3 antenna tips and one little arm curl ONLY a tiny amount; frame4 opposite antenna-tip change and both arms slightly relaxed. Entire orange head, golden torso segments and tail ROOT unchanged in size/orientation/position across these3 frames; shape NEVER stretches or flattens, no swinging entire body. Keep nice golden crispy coating and watery eye in every frame. These3 held poses should be near-identical except tiny appendage response, not three different silhouettes.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "reference": "one fixed-limb floating pose; three compact held poses on one scale and registered head origin",
+    "shifts": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        -3
+      ],
+      [
+        0,
+        4
+      ]
+    ]
+  },
+  {
+    "variant": "coding-cat/space-cat",
+    "kind": "float-held4",
+    "sourceFile": "coding-cat--space-cat-float-held4.png",
+    "hostImageSha256": "e3f5f2e8bbe3bf4721fa4a02c4e13062ac2aebd18d73c375b8a0fc869404941c",
+    "scale": 0.38289205702647655,
+    "panels": [],
+    "prompt": "Use case identity-preserve. Create a compact FOUR-EQUAL-SQUARE-CELL horizontal strip on transparent background. Exactly FOUR complete poses of ONE same approved pixel character, every pose fully within own cell with generous padding, NO text/grid/floor/shadow/laptop. CELL1 one canonical FLOATING travel pose, CELL2/3/4 three extremely subtle variants of the same dangling HELD pose. Identity/body mass/face/size fixed across cells2-4. Use crisp detailed pixel art, exact reference outfit and species. No walking feet, no leg pumping, no exaggerated waving or body squash. IMAGE1 approved SPACE CAT identity and outfit: black-white cat, clear closed bubble helmet, ivory compact spacesuit, cyan shoulder patch, tiny backpack, curved black tail. IMAGE2 only current HELD pose identity reference; its stiff front paws must be improved. Keep CAT quadruped anatomy, not humanoid. CELL1 canonical ZERO-G SPACE FLOATING travel pose facing LEFT three-quarter: body gently reclined almost horizontal behind the big helmet, both front paws bent loosely in front of chest and hind paws softly tucked, tail arcing behind, weightless relaxed astronaut kitty, NO stepping/standing/running, no propulsion flames. Helmet circular and clear, face fully readable. CELL2/3/4 HELD poses: compact upright cat suspended naturally as if lifted by invisible support at BACK OF SUIT collar, back slightly rounded, hind paws dangle SHORT below body, front paws bend gently inward in front of chest, tail droops with a relaxed curl. No hand, no cursor, no harness drawn. Frame2 neutral; frame3 tiny forepaw flex with very small tail-tip reaction; frame4 relaxed forepaws and opposite very small tail-tip curl. SAME identical circular helmet/head/torso dimensions and position across these3 heldframes. Do not rotate or stretch whole body, do not splay legs or turn into sitting on invisible floor. Rich approved suit shading and pixel outline preserved. No laptop in any cell.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "reference": "one fixed-limb floating pose; three compact held poses on one scale and registered head origin",
+    "shifts": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        2
+      ]
+    ]
+  },
+  {
+    "variant": "coding-hacker/pool-party",
+    "kind": "atlas",
+    "hostImageSha256": "30596f3e677e56014772cc4cdf2aeb3e110c6d908dcbf5a4d2e5ffa6582a3946",
+    "sourceSize": [
+      1247,
+      1261
+    ],
+    "scale": 0.6979951884522855,
+    "panels": [
+      {
+        "panelBox": [
+          48,
+          171,
+          132,
+          225
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      },
+      {
+        "panelBox": [
+          48,
+          165,
+          131,
+          219
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "importOptions": {
+      "seatedCamera": "laptop",
+      "rootLockRows": [
+        1,
+        2
+      ],
+      "sheetScale": 0.85,
+      "laptopWarm": true
+    },
+    "rootLocks": [
+      {
+        "row": 1,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -4,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "row": 2,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            -4,
+            0
+          ],
+          [
+            -4,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    ],
+    "seatedCamera": {
+      "shift": [
+        0,
+        6
+      ],
+      "reference": "idle laptop origin and rigid panel; no head-color inference"
+    },
+    "sourceFile": "coding-hacker--pool-party-atlas.png",
+    "prompt": "Identity-preserving full sprite pose atlas. The exact APPROVED Blue Hacker SUMMER skin from IMAGE1: blue high messy bun with face-framing wisps, ONE small ivory seashell hair clip, violet eyes, ivory tied short sleeve shirt over peach top, SHORT FITTED CORAL SWIM SHORTS with little cream drawstring/ivory hem, coral-cream sandals. Shorts are SHORT and follow each thigh, never wide/flared or skirt-like. Cream/ivory laptop with small peach seashell sticker. NO black/navy/neon/cyan clothing or accessories. Blue hair remains blue; dark pixel outlines okay. Exact face and short chibi body proportions of approved image, head including bun about half standing height. No long legs, no giant bobblehead. Detailed crisp PIXEL ART with dark colored pixel outlines matching approved image, no smooth vector/3D repaint. True transparent background, no labels/grid lines/divider/floor/shadows/scenery. Generous transparent margins in each complete cell. Output exactly FOUR COLUMNS by FOUR ROWS of equal cells, fixed orthographic camera. IMAGE2 is only HELD motion/anatomy reference, do not copy its dark outfit or bob hair. 15 poses total. ROW1 four UPPER BODY laptop coding poses: neutral smile, tiny alternating fingertip taps, brief closed-eye blink, neutral other hand tap. Same cream laptop exactly fixed in position/size/hinge, no knees or lower legs visible below laptop. ROW2 four compact standing WALK cycle phases facing LEFT front-threequarter with BOTH EYES visible: opposite arm/leg alternation, short natural stride in sandals, no complete side view, head/bun remains same size and center and feet share baseline. ROW3 THREE compact HELD/DANGLING poses, fourth cell empty: like IMAGE2 short torso/limbs, invisible lift at back of collar, relaxed bent arms and tiny dangling legs, neutral / tiny wrist-and-foot response / opposite small response. DO NOT swing or stretch entire body or vary head/torso proportions; shell clip, hair bun, fitted shorts and sandals stay consistent. No cursor/human support hand. ROW4 four UPPER BODY FILE-EATING poses with same fixed cream laptop and camera as ROW1: ready looking at a small white document / hands raise to mouth and bite / tiny chew with document nearly gone / satisfied swallow with no document. Face remains same size and place, hands participate naturally, no puffed body or giant cheeks, no whole body/legs below laptop. Keep original warm outfit/skin palette and blue-bun identity in every cell.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-hacker/pool-party",
+    "kind": "walk8",
+    "sourceFile": "coding-hacker--pool-party-walk8.png",
+    "hostImageSha256": "3c7eca032c21687733c959bd3d9787d4876d3721c1473c6eae8bef5787063be9",
+    "sourceSize": [
+      1774,
+      887
+    ],
+    "scale": 0.5454545454545454,
+    "shift": [
+      74,
+      25
+    ],
+    "headShiftsX": [
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      -2
+    ],
+    "panels": [],
+    "prompt": "Precise skin-swap EDIT of IMAGE1, the existing approved RunDev Blue Hacker base WALK cycle. IMAGE1 is the PRIMARY MOTION TEMPLATE: keep its exact TWO ROWS by FOUR COLUMNS layout, same eight poses in same order, same head orientation, shoulder/hip/knee/ankle positions, near/far leg identity, foot contact locations and arm swing. DO NOT invent a new walk or change the timing/stance sequence. In particular preserve knees BENT during recovery and planted foot moving from front to rear through each four-frame half cycle; no stiff straight-leg marching or legs sliding in one shape. IMAGE2 provides ONLY the approved SUMMER SKIN appearance: blue high messy bun, single ivory seashell clip, violet eyes, ivory short-sleeve tied shirt over peach top, SHORT FITTED coral shorts with small ivory cord and hem, coral-cream sandals. Replace IMAGE1's dark hoodie/pants/cyan pin/shoes with this summer design while preserving its underlying limb poses and proportions as closely as possible. No dark/navy/neon/cyan fabric. Face remains original Blue Hacker. Keep the same subtle torso rotation, coordinated opposite arm/leg swing, threequarter view with both eyes visible from IMAGE1. One shared body scale and same ground line, stable head center, NO per-frame changes in leg length/head size. Bun may extend above head but body joints and feet stay at the template positions. Generous transparent cell margins, all bun tips and feet inside cells. True transparent background, no grid, text, floor/shadow, extra accessories or laptop. Crisp detailed pixel art. All8 distinct phases must loop naturally from frame8 back to frame1, following IMAGE1 exactly. This is clothing/hair restyling of an existing successful animation, not generation of a new movement.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "referenceFile": "C:/Users/USER/Desktop/rundev/src/assets/runners/master/coding-hacker/pool-party/roam.png",
+    "motionProfile": {
+      "walkFiles": [
+        "roam.png",
+        "roam-02.png",
+        "roam-03.png",
+        "roam-04.png",
+        "roam-05.png",
+        "roam-06.png",
+        "roam-07.png",
+        "roam-08.png"
+      ]
+    }
+  }
+]
