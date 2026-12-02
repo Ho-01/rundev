@@ -87,13 +87,15 @@ SQLite 데이터나 계정 정보는 문서 이미지 생성에 사용하지 않
 
 캐릭터 전체 동작 비교·PNG/GIF/시트 내보내기는 [로컬 캐릭터 작업실](docs/product/sprite-workbench.md)을 참고하세요. 결과 생성 후 `npm.cmd run sprites:preview`로 `http://127.0.0.1:1421`을 엽니다. 기본 앱 빌드에는 Forge나 Python이 필요하지 않습니다.
 
-| 코딩 고양이 | 코딩 새우 | 뚱냥이 | 핑크 버튜버 |
-| --- | --- | --- | --- |
-| <img src="docs/assets/readme/coding-cat.gif" width="96" height="96" alt="노트북하는 코딩 고양이 애니메이션"> | <img src="docs/assets/readme/coding-shrimp.gif" width="96" height="96" alt="노트북하는 코딩 새우 애니메이션"> | <img src="docs/assets/readme/coding-chubby-cat.gif" width="96" height="96" alt="노트북하는 뚱냥이 애니메이션"> | <img src="docs/assets/readme/coding-vtuber.gif" width="96" height="96" alt="노트북하는 분홍머리 버튜버 애니메이션"> |
+| 코딩 고양이 | 코딩 새우 | 뚱냥이 | 핑크 버튜버 | 블루 해커 |
+| --- | --- | --- | --- | --- |
+| <img src="docs/assets/readme/coding-cat.gif" width="96" height="96" alt="노트북하는 코딩 고양이 애니메이션"> | <img src="docs/assets/readme/coding-shrimp.gif" width="96" height="96" alt="노트북하는 코딩 새우 애니메이션"> | <img src="docs/assets/readme/coding-chubby-cat.gif" width="96" height="96" alt="노트북하는 뚱냥이 애니메이션"> | <img src="docs/assets/readme/coding-vtuber.gif" width="96" height="96" alt="노트북하는 분홍머리 버튜버 애니메이션"> | <img src="docs/assets/readme/coding-hacker.gif" width="96" height="96" alt="블루 해커 애니메이션"> |
 
 앱 메뉴의 **개발자 컬렉션**에서 캐릭터를 고르면 해당 캐릭터의 스킨을 볼 수 있습니다. 검색과 보유·잠김 필터로 외형을 찾고, 잠긴 스킨의 해금 조건과 남은 시간을 확인할 수 있습니다. 미리보기만으로는 바뀌지 않으며 **장착하기**를 누르면 캐릭터와 스킨이 헤더와 네이티브 트레이에 함께 적용됩니다.
 
 컬렉션 하단에서 **화면에 캐릭터 띄우기**와 **마우스 따라다니기**를 켜고 끌 수 있습니다. 따라다니기를 켜면 숨겨진 캐릭터도 표시되며, 두 토글을 조작해도 트레이는 열린 상태를 유지합니다. 바깥 캐릭터의 우클릭 메뉴에서는 이동 방식과 숨기기를 설정합니다.
+
+현재 기본 캐릭터는 코딩 고양이·코딩 새우·뚱냥이·핑크 버튜버·블루 해커입니다. 우주냥·바삭새우·곰돌이 후드·산타·블루 해커 수영장 파티는 바로 장착할 수 있으며, 핑크 버튜버 수영장 파티는 누적 개발 활동 5시간에 해금됩니다.
 
 ## 개발
 

@@ -7,7 +7,8 @@ import * as learningService from "./services/learning";
 
 async function openLearningHub() {
   fireEvent.click(await screen.findByRole("button", { name: "학습 열기" }));
-  await screen.findByRole("heading", { name: "어떤 분야를 볼까요?" });
+  // The learning chunk is lazy-loaded; allow a cold transform under parallel CI load.
+  await screen.findByRole("heading", { name: "어떤 분야를 볼까요?" }, { timeout: 3000 });
 }
 
 describe("App", () => {

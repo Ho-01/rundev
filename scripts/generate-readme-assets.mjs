@@ -13,7 +13,9 @@ const outputDir = path.join(root, "docs", "assets", "readme");
 const runners = [
   { id: "coding-cat" },
   { id: "coding-shrimp" },
-  { id: "coding-vtuber" }
+  { id: "coding-chubby-cat" },
+  { id: "coding-vtuber" },
+  { id: "coding-hacker" }
 ];
 
 await fs.mkdir(outputDir, { recursive: true });

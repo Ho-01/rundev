@@ -414,9 +414,15 @@ pub fn start_pointer_follower(app: AppHandle) {
                 if now >= next_roam_at {
                     let pool = app.state::<AppState>().pool.clone();
                     let selection = crate::runner_skins::selection(&pool).await.ok();
-                    let runner_id = selection.as_ref().map(|item| item.runner_id.as_str()).unwrap_or("coding-cat");
-                    let motion_key = selection.as_ref().filter(|item| item.skin_id != "default")
-                        .map(|item| format!("{}/{}", item.runner_id, item.skin_id)).unwrap_or_else(|| runner_id.to_string());
+                    let runner_id = selection
+                        .as_ref()
+                        .map(|item| item.runner_id.as_str())
+                        .unwrap_or("coding-cat");
+                    let motion_key = selection
+                        .as_ref()
+                        .filter(|item| item.skin_id != "default")
+                        .map(|item| format!("{}/{}", item.runner_id, item.skin_id))
+                        .unwrap_or_else(|| runner_id.to_string());
                     if let Some(next) = next_roam_segment(&window, &mut random_state, &motion_key) {
                         let direction = if next.to.x >= next.from.x { 1 } else { -1 };
                         emit_motion(&app, true, direction);
@@ -476,22 +482,53 @@ fn next_roam_speed(random_state: &mut u64) -> f64 {
 
 fn walk_speed_for_runner(runner_id: &str, physical_size: f64) -> Option<f64> {
     static MOTION: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
-    let motion = MOTION.get_or_init(|| serde_json::from_str(include_str!("../../src/content/runner-motion.json")).expect("packaged runner motion"));
+    let motion = MOTION.get_or_init(|| {
+        serde_json::from_str(include_str!("../../src/content/runner-motion.json"))
+            .expect("packaged runner motion")
+    });
     let profile = motion.get("runners")?.get(runner_id)?;
-    if let Some(speed) = profile.get("floating").and_then(|value| value.get("travelPxPerSecond")).and_then(|value| value.as_f64()) {
-        return if physical_size > 0.0 && speed > 0.0 { Some(speed * physical_size / 48.0) } else { None };
+    if let Some(speed) = profile
+        .get("floating")
+        .and_then(|value| value.get("travelPxPerSecond"))
+        .and_then(|value| value.as_f64())
+    {
+        return if physical_size > 0.0 && speed > 0.0 {
+            Some(speed * physical_size / 48.0)
+        } else {
+            None
+        };
     }
     let stride = profile.get("walkStridePx")?.as_f64()?;
-    let frames = profile.get("walkFiles").and_then(|files| files.as_array()).map_or(4.0, |files| files.len() as f64);
+    let frames = profile
+        .get("walkFiles")
+        .and_then(|files| files.as_array())
+        .map_or(4.0, |files| files.len() as f64);
     let frame_ms = profile.get("walkMs")?.as_f64()?;
-    if physical_size <= 0.0 || stride <= 0.0 || frames <= 0.0 || frame_ms <= 0.0 { return None; }
-    let cycle_ms = profile.get("walking").and_then(|clip| clip.get("durations")).and_then(|durations| durations.as_array())
-        .map(|durations| durations.iter().filter_map(|duration| duration.as_f64()).sum::<f64>()).unwrap_or(frames * frame_ms);
-    if cycle_ms <= 0.0 { return None; }
+    if physical_size <= 0.0 || stride <= 0.0 || frames <= 0.0 || frame_ms <= 0.0 {
+        return None;
+    }
+    let cycle_ms = profile
+        .get("walking")
+        .and_then(|clip| clip.get("durations"))
+        .and_then(|durations| durations.as_array())
+        .map(|durations| {
+            durations
+                .iter()
+                .filter_map(|duration| duration.as_f64())
+                .sum::<f64>()
+        })
+        .unwrap_or(frames * frame_ms);
+    if cycle_ms <= 0.0 {
+        return None;
+    }
     Some(stride / 256.0 * physical_size / (cycle_ms / 1000.0))
 }
 
-fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64, runner_id: &str) -> Option<RoamSegment> {
+fn next_roam_segment(
+    window: &tauri::WebviewWindow,
+    random_state: &mut u64,
+    runner_id: &str,
+) -> Option<RoamSegment> {
     let monitor = window.current_monitor().ok().flatten()?;
     let work = monitor.work_area();
     let size = window.outer_size().ok()?;
@@ -550,8 +587,12 @@ fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64, runn
         );
         distance = (((to.x - from.x) as f64).powi(2) + ((to.y - from.y) as f64).powi(2)).sqrt();
     }
-    if distance < 1.0 { return None; }
-    let duration = Duration::from_secs_f64((distance / speed).clamp(if grounded_walk { 0.18 } else { 0.9 }, 8.0));
+    if distance < 1.0 {
+        return None;
+    }
+    let duration = Duration::from_secs_f64(
+        (distance / speed).clamp(if grounded_walk { 0.18 } else { 0.9 }, 8.0),
+    );
     let requested_arc = (distance / 12.0).clamp(18.0, 60.0);
     let top_clearance = f64::from(bounded_from.y.min(to.y) - min_y);
     let bottom_clearance = f64::from(max_y - bounded_from.y.max(to.y));
@@ -1011,7 +1052,10 @@ mod tests {
         let speed = walk_speed_for_runner("coding-hacker", 48.0).unwrap();
         let cycle_seconds = 8.0 * 0.09;
         assert!((speed * cycle_seconds - 112.0 / 256.0 * 48.0).abs() < 1e-9);
-        assert_eq!(walk_speed_for_runner("coding-hacker", 96.0), Some(speed * 2.0));
+        assert_eq!(
+            walk_speed_for_runner("coding-hacker", 96.0),
+            Some(speed * 2.0)
+        );
         assert_eq!(walk_speed_for_runner("coding-hacker", 0.0), None);
         assert_eq!(walk_speed_for_runner("coding-fish", 48.0), None);
     }
@@ -1025,7 +1069,10 @@ mod tests {
 
     #[test]
     fn approved_floating_skins_match_preview_speed_at_each_size() {
-        for (runner, speed) in [("coding-cat/space-cat", 24.0), ("coding-shrimp/crispy-shrimp", 36.0)] {
+        for (runner, speed) in [
+            ("coding-cat/space-cat", 24.0),
+            ("coding-shrimp/crispy-shrimp", 36.0),
+        ] {
             assert_eq!(walk_speed_for_runner(runner, 48.0), Some(speed));
             assert_eq!(walk_speed_for_runner(runner, 96.0), Some(speed * 2.0));
             assert_eq!(walk_speed_for_runner(runner, 0.0), None);
