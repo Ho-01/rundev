@@ -1,0 +1,165 @@
+[
+  {
+    "runnerId": "coding-cat",
+    "runnerName": "코딩 고양이",
+    "skinId": "starlight-wizard",
+    "name": "별빛 마법사",
+    "description": "남색 망토와 작은 달 장식으로 차분하게 코딩하는 마법사 고양이.",
+    "prompt": "Use case identity-preserve. Make ONE SKIN CONCEPT SHEET of the exact reference RunDev desktop companion, TWO equally sized square panels side by side on a true transparent background. LEFT: the familiar seated coding pose with the same laptop, outfit clearly visible, upper body framing consistent with reference. RIGHT: the same skinned character in a neutral full-body pose, with the species/anatomy/head-to-body proportions of the reference, no long limbs. One outfit design across both panels. Clean generous alpha margins, complete subject and antennae/hat/feet inside cells. No written labels, no scenery, no UI, no floor or cast shadow, no additional character. Preserve identity and rendering style of the reference: this is clothing/accessory design, not a redesigned character. Polished, coherent color scheme, legible at small desktop-pet size. BLACK-AND-WHITE CODING CAT, preserve exact black face patch, white chest/paws, cat muzzle, natural cat anatomy. Skin concept STARLIGHT WIZARD: midnight navy short cape with muted gold lining, small indigo wizard hat with a simple crescent pin, just a few star details. Cozy dignified coding familiar. Both ears remain recognizable. Laptop stays silver, one small crescent sticker. Pixel art matching reference, no smooth vector repaint. Full-body is a compact CAT with paws, not a human body.",
+    "sourceFile": "src/assets/runners/concepts/coding-cat/starlight-wizard/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-cat/starlight-wizard/source.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "not-selected"
+  },
+  {
+    "runnerId": "coding-shrimp",
+    "runnerName": "코딩 새우",
+    "skinId": "sushi-chef",
+    "name": "초밥 장인",
+    "description": "흰 머리띠와 남색 작업복을 입은 새우. 몸통과 꼬리 실루엣을 유지합니다.",
+    "prompt": "Use case identity-preserve. Make ONE SKIN CONCEPT SHEET of the exact reference RunDev desktop companion, TWO equally sized square panels side by side on a true transparent background. LEFT: the familiar seated coding pose with the same laptop, outfit clearly visible, upper body framing consistent with reference. RIGHT: the same skinned character in a neutral full-body pose, with the species/anatomy/head-to-body proportions of the reference, no long limbs. One outfit design across both panels. Clean generous alpha margins, complete subject and antennae/hat/feet inside cells. No written labels, no scenery, no UI, no floor or cast shadow, no additional character. Preserve identity and rendering style of the reference: this is clothing/accessory design, not a redesigned character. Polished, coherent color scheme, legible at small desktop-pet size. ORANGE CODING SHRIMP, preserve curled segmented shrimp body, tail, antennae and large dark eyes. Skin SUSHI CHEF: a tidy white hachimaki headband with a small navy knot, short deep navy chef vest/apron fitting the shrimp torso, simple cream trim. Tiny original shrimp arms use the laptop, no human hands, no human legs. Keep orange shell visible and curved tail unobstructed. Laptop remains charcoal with a tiny rice-grain sticker. Warm charming pixel art matching original.",
+    "sourceFile": "src/assets/runners/concepts/coding-shrimp/sushi-chef/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-shrimp/sushi-chef/source.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "not-selected"
+  },
+  {
+    "runnerId": "coding-chubby-cat",
+    "runnerName": "뚱냥이",
+    "skinId": "teddy-hoodie",
+    "name": "곰돌이 후드",
+    "description": "포근한 갈색 곰 후드. 둥근 몸과 크레용 질감을 살렸습니다.",
+    "prompt": "Use case identity-preserve. Make ONE SKIN CONCEPT SHEET of the exact reference RunDev desktop companion, TWO equally sized square panels side by side on a true transparent background. LEFT: the familiar seated coding pose with the same laptop, outfit clearly visible, upper body framing consistent with reference. RIGHT: the same skinned character in a neutral full-body pose, with the species/anatomy/head-to-body proportions of the reference, no long limbs. One outfit design across both panels. Clean generous alpha margins, complete subject and antennae/hat/feet inside cells. No written labels, no scenery, no UI, no floor or cast shadow, no additional character. Preserve identity and rendering style of the reference: this is clothing/accessory design, not a redesigned character. Polished, coherent color scheme, legible at small desktop-pet size. VERY FAT CREAM CAT, preserve round pear/blob silhouette, tiny dot eyes and mouth, little ears, short simple paws and curling tail. Skin TEDDY HOODIE: soft warm caramel-brown bear hood with two round ears, cozy short hoodie with cream chest panel and one small wooden toggle. The original cream cat face remains fully visible inside hood. Do not slim the body, do not add long arms or legs, do not turn into an actual bear. Keep hand-drawn crayon/pastel grain and imperfect charming outlines from reference; NOT pixel art or glossy anime. Laptop charcoal with one small cream paw sticker. Muted warm cozy colors.",
+    "sourceFile": "src/assets/runners/concepts/coding-chubby-cat/teddy-hoodie/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-chubby-cat/teddy-hoodie/source.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "applied",
+    "motionVariant": "coding-chubby-cat/teddy-hoodie"
+  },
+  {
+    "runnerId": "coding-hacker",
+    "runnerName": "블루 해커",
+    "skinId": "white-hat",
+    "name": "화이트 햇",
+    "description": "아이보리 재킷과 절제된 청록 포인트의 깔끔한 화이트 햇 룩.",
+    "prompt": "Use case identity-preserve. Make ONE SKIN CONCEPT SHEET of the exact reference RunDev desktop companion, TWO equally sized square panels side by side on a true transparent background. LEFT: the familiar seated coding pose with the same laptop, outfit clearly visible, upper body framing consistent with reference. RIGHT: the same skinned character in a neutral full-body pose, with the species/anatomy/head-to-body proportions of the reference, no long limbs. One outfit design across both panels. Clean generous alpha margins, complete subject and antennae/hat/feet inside cells. No written labels, no scenery, no UI, no floor or cast shadow, no additional character. Preserve identity and rendering style of the reference: this is clothing/accessory design, not a redesigned character. Polished, coherent color scheme, legible at small desktop-pet size. BLUE-HAIRED HACKER TRAINEE girl, preserve blue bob, cyan diamond hair clip, purple eyes and friendly face. Skin WHITE HAT: calm ivory zip-up tech jacket with restrained cyan inner collar, slate navy shirt/trousers, light gray sneakers with a tiny cyan sole accent. No actual hat, no headphones, no extra hair ornaments, no gadgets or neon armor. Original original rich pixel-art hair shading and black outline style preserved. Laptop light silver with a small cyan shield sticker. Front three-quarter full body with both eyes visible and compact chibi proportions, head about 60% full height. Tasteful clean alternate outfit.",
+    "sourceFile": "src/assets/runners/concepts/coding-hacker/white-hat/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-hacker/white-hat/source.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "not-selected"
+  },
+  {
+    "runnerId": "coding-cat",
+    "runnerName": "코딩 고양이",
+    "skinId": "space-cat",
+    "name": "우주냥",
+    "description": "투명한 둥근 헬멧과 작은 아이보리 우주복을 입은 코딩 고양이.",
+    "prompt": "Use case identity-preserve. Reference image is the exact existing RunDev character. Produce ONE alternate skin CONCEPT sheet with TWO equal square panels side by side, true transparent background. LEFT: existing familiar laptop coding pose. RIGHT: neutral standing full body front threequarter pose. Same outfit and identity in both. Preserve reference pixel art technique with crisp pixel clusters and dark pixel outlines; no smooth vector painting or glossy 3D. Refined charming professional game asset legible at48px. Complete helmet/antennae/feet within margins. No text, labels, UI, scenery, shadow or floor. BLACK AND WHITE CAT: exact face patch white muzzle chest and paws. SPACE CAT skin: compact ivory spacesuit with slate seams and restrained cyan panels, round clear bubble helmet framing the ears and face, tiny life support backpack. Natural cat anatomy and very short paws, no humanoid legs. Silver laptop. Helmet is truly clear with just a few rim highlight pixels, not foggy, face fully readable. No stars/background.",
+    "sourceFile": "src/assets/runners/concepts/coding-cat/space-cat/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-cat/space-cat/concept.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "applied",
+    "motionVariant": "coding-cat/space-cat"
+  },
+  {
+    "runnerId": "coding-shrimp",
+    "runnerName": "코딩 새우",
+    "skinId": "crispy-shrimp",
+    "name": "바삭새우",
+    "description": "주황빛 얼굴과 꼬리, 황금빛 튀김옷에 눈물이 그렁그렁 맺힌 바삭새우.",
+    "prompt": "Use case identity-preserve. Reference image is the exact existing RunDev character. Produce ONE alternate skin CONCEPT sheet with TWO equal square panels side by side, true transparent background. LEFT: existing familiar laptop coding pose. RIGHT: neutral standing full body front threequarter pose. Same outfit and identity in both. Preserve reference pixel art technique with crisp pixel clusters and dark pixel outlines; no smooth vector painting or glossy 3D. Refined charming professional game asset legible at48px. Complete helmet/antennae/feet within margins. No text, labels, UI, scenery, shadow or floor. ORANGE SHRIMP: exact big dark eyes, two long antennae, curled compact segmented body, tiny shrimp arms. CRISPY SHRIMP skin: playful golden panko fried-shrimp coating around lower body/torso ONLY, face, upper head, antennae and orange tail fan clearly visible. Craggy crunchy golden pixel clusters, darker amber crust edges, appetizing warm palette. No human costume, no chef hat, no plate, no sauce, no realistic food photograph. Tiny original shrimp hands using original charcoal laptop.",
+    "sourceFile": "src/assets/runners/concepts/coding-shrimp/crispy-shrimp/concept-teary.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-shrimp/crispy-shrimp/concept.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "applied",
+    "edits": [
+      {
+        "referenceFile": "src/assets/runners/concepts/coding-shrimp/crispy-shrimp/concept.png",
+        "prompt": "Edit target: the attached exact TWO-panel pixel-art crispy shrimp skin sheet. Preserve EVERYTHING: exact body poses, proportions, laptop, golden panko coating, orange face and tail, transparent background, crisp pixel-art style and layout. ONLY change the visible black eye in BOTH panels: add a very cute watery teary-eyed glistening look, a pool of translucent pale blue water bulging along the LOWER eyelid and two small bright white reflected glints. Eyes remain predominantly black and original size, tears visible and legible even at small pet scale. On the outer lower corner a single tiny round droplet hanging, NOT streaming down the whole cheek. Expression is endearingly on the verge of crying, '눈물이 그렁그렁', a little pitiful fried shrimp. Do not redraw anything else, no text no scenery no shadows.\n",
+        "sourceFile": "src/assets/runners/concepts/coding-shrimp/crispy-shrimp/concept-teary.png",
+        "route": "built-in image_gen",
+        "paidApiRoute": false
+      }
+    ],
+    "motionVariant": "coding-shrimp/crispy-shrimp"
+  },
+  {
+    "runnerId": "coding-hacker",
+    "runnerName": "블루 해커",
+    "skinId": "rainy-day",
+    "name": "비 오는 날",
+    "description": "파란 단발머리와 노란 우비, 작은 장화가 어울리는 비 오는 날 해커.",
+    "prompt": "Use case identity-preserve. Reference image is the exact existing RunDev character. Produce ONE alternate skin CONCEPT sheet with TWO equal square panels side by side, true transparent background. LEFT: existing familiar laptop coding pose. RIGHT: neutral standing full body front threequarter pose. Same outfit and identity in both. Preserve reference pixel art technique with crisp pixel clusters and dark pixel outlines; no smooth vector painting or glossy 3D. Refined charming professional game asset legible at48px. Complete helmet/antennae/feet within margins. No text, labels, UI, scenery, shadow or floor. BLUE BOB HAIRED GIRL: keep original violet eyes, blue hair shading, cyan single diamond clip and compact chibi anatomy head about60percent total body height. RAINY DAY skin: muted warm yellow raincoat with simple dark buttons, hood resting behind neck (blue hair fully visible), navy shorts/leggings and tiny yellow rain boots. Calm clean clothes no added ornaments no umbrella no headphones. Laptop original charcoal with cyan diamond. Laptop pose shows upper body ONLY, no knees/legs sticking in front; standing front three-quarter both eyes visible, no long legs.",
+    "sourceFile": "src/assets/runners/concepts/coding-hacker/rainy-day/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-hacker/rainy-day/concept.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "not-selected"
+  },
+  {
+    "runnerId": "coding-hacker",
+    "runnerName": "블루 해커",
+    "skinId": "night-coder",
+    "name": "밤샘 코더",
+    "description": "라벤더 잠옷과 크림 슬리퍼를 신은 포근한 밤샘 코더. 짧은 팔다리와 기존 얼굴을 유지합니다.",
+    "prompt": "Use case identity-preserve. Create ONE alternate SKIN CONCEPT sheet, TWO equal square panels side by side on true transparent background. Reference is exact RunDev blue bob haired hacker trainee girl, preserve blue hair detailed pixel clusters, violet eyes, face and small single cyan diamond clip. LEFT: familiar coding pose behind original charcoal laptop with tiny cyan diamond, UPPER BODY ONLY visible, no lower legs or knees. RIGHT: neutral full body three-quarter front both eyes visible, head about60percent total height, short chibi limbs matching reference. NIGHT CODER / COZY LAVENDER PAJAMAS skin: loose soft muted lavender pajama shirt with darker plum piping, two simple pearly buttons and slightly oversized sleeves ending at hands, matching compact pajama shorts, fluffy cream slippers. Hair slightly tousled with ONE small loose tuft, same blue bob length. Friendly softly sleepy eyes, gentle little smile. No eye bags, no dark tired face, no lingerie, no exposed cleavage or midriff, no adult body proportions, no hats or giant ornaments, no animal onesie, no robe, no mug or other props, no scenery. Polished charming detailed PIXEL ART faithful to reference, dark pixel outline, no smooth vector illustration or glossy3D. Transparent generous margins, no text, UI, floor or shadows. Same outfit/face/head size identity in both panels. Cozy appealing desktop companion with calm lavender palette.",
+    "sourceFile": "src/assets/runners/concepts/coding-hacker/night-coder/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-hacker/night-coder/source.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "design-preview",
+    "edits": [
+      {
+        "prompt": "Edit target the two-panel NIGHT CODER lavender pajama character sheet. Keep LEFT laptop pose and all identity, pixel-art detail, violet eyes, blue hair, lavender pajama design exactly unchanged. ONLY correct RIGHT standing panel body proportions: make compact chibi, enlarge head relative to body so head is roughly55-60percent of whole height, very short legs and arms, short pajama shorts, tiny cream slippers, match original RunDev hacker and pink vtuber compact proportions. Do NOT make adult long bare legs. Keep head face/hair design same, no extra ornaments. Also completely REMOVE the vertical WHITE DIVIDER / white stripe between panels, leave that strip genuinely transparent like rest of background. No text/grid/shadow. Preserve both subjects intact with generous transparency margins. This is precise proportion correction, not a costume redesign.",
+        "sourceFile": "src/assets/runners/concepts/coding-hacker/night-coder/proportion-draft.png"
+      },
+      {
+        "prompt": "Precise edit. IMAGE1 is the two-panel lavender pajamas skin sheet to edit. IMAGE2 is existing approved hacker sprite, ONLY the exact body/head proportion reference. Keep IMAGE1 LEFT laptop panel unchanged. Correct IMAGE1 RIGHT standing panel: its head is now much too large and body too tiny. Match IMAGE2 head-to-total-height ratio and shoulder/torso/leg proportions closely: a compact chibi with a real short torso and short legs, NOT a bobblehead with vestigial body. Head including hair about half of total height, as IMAGE2. Keep neutral standing three-quarter both eyes visible, not IMAGE2 walk pose. Keep lavender pajama shirt/plum trim, matching shorts, cream fluffy slippers, slightly tousled blue bob and cyan single diamond clip. Same face identity. Transparent background, no divider line, no text/shadow/props. Preserve crisp pixel art. Do not change pose/framing of LEFT panel.",
+        "referenceFile": "src/assets/runners/master/coding-hacker/roam.png",
+        "sourceFile": "src/assets/runners/concepts/coding-hacker/night-coder/concept.png"
+      }
+    ]
+  },
+  {
+    "runnerId": "coding-hacker",
+    "runnerName": "블루 해커",
+    "skinId": "pool-party",
+    "name": "수영장 파티",
+    "description": "높게 묶은 파란 번 헤어와 흰 조개핀, 살구·아이보리 상의와 짧은 슬림핏 코랄 수영 반바지의 여름 시안.",
+    "prompt": "Use case identity-preserve. Make ONE alternate SKIN CONCEPT sheet for the exact RunDev BLUE HACKER character, TWO equal square panels side by side on true transparent background. Reference1 is exact base coding pose and face/style identity. Reference2 is approved full body proportion and short chibi limb reference ONLY. Reference3 is layout and front-threequarter pose framing reference ONLY, not pajamas design. LEFT: familiar coding pose behind original charcoal laptop with cyan diamond emblem; UPPER BODY ONLY, no knees/legs visible. RIGHT: neutral full body front threequarter with both violet eyes visible; match reference2 head-to-body proportions, head including bob hair about HALF total height, short compact torso/limbs, no tall adult proportions and no gigantic bobblehead. Skin POOL PARTY BLUE HACKER: a tasteful sporty navy one-piece swimsuit with restrained cyan side panels and one small simple white geometric chest seam; a short opaque white lightweight shirt tied casually at waist for a breezy summer silhouette, tiny mint-aqua pool sandals. Relaxed friendly smile. Keep original rich shaded blue bob haircut with slightly damp separated tips, original small single cyan diamond hair clip, violet eyes and face identity exactly recognizable. No sunglasses, no headset, no hat, no giant ribbons, no extra hair ornaments, no floats, umbrellas, glasses of drinks, pool background, water/floor/shadow, text or divider line. NOT sexualized: relaxed neutral desktop-pet presentation, no emphasis on chest/hips, no revealing cutouts, no exaggerated anatomy. Calm clean outfit, few well chosen details visible at48px. Preserve crisp detailed pixel art and dark pixel outlines of original, no smooth vector or glossy3D. Generous transparent margins; complete hair and feet within each panel, same outfit identity in both. Shirt is tied AT WAIST, not blocking sporty swimsuit upper-body design at laptop.",
+    "sourceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v4-fitted-shorts.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "applied",
+    "edits": [
+      {
+        "prompt": "Precise outfit/hair redesign of the attached TWO-PANEL Blue Hacker pool-party concept. Keep exact character face identity, purple eyes, friendly expression, crisp detailed pixel art, chibi body proportions and BOTH existing panel poses/framing. LEFT laptop upper-body only; RIGHT neutral front-threequarter full body, head about half total height. True transparent background, no divider or scenery. REQUESTED SUMMER MOOD CHANGE: completely REPLACE blue bob hairstyle with blue hair tied into ONE HIGH MESSY BUN / topknot suitable for swimming, soft side bangs and two short wisps framing face, clearly visible compact round bun on top. Blue hair color remains recognizable. REPLACE the cyan diamond hair clip with a SMALL IVORY WHITE SEASHELL-shaped clip beside bangs; no neon or geometric tech ornament. Outfit: warm soft APRICOT/PEACH sporty one-piece swimsuit with simple creamy ivory trim, a light ivory opaque short-sleeve shirt casually tied at WAIST, subtle muted coral accent at tie, CORAL AND CREAM pool sandals. Calm sunny vacation palette. Absolutely NO BLACK, NAVY, CYAN, TEAL or NEON colored clothes, footwear or accessories. Colored dark outlines/shading for pixel art may stay understated, but fabric is all soft peach/ivory/coral. Also change LEFT laptop from black/charcoal with neon logo into a CREAM/IVORY laptop with a tiny muted peach seashell sticker, so no black-neon object dominates this vacation skin. Keep same laptop shape and position. Nonsexual neutral cute desktop-companion concept, no exaggerated anatomy/revealing cutouts; keep original modest onepiece silhouette. Both panels show same high-bun hairstyle, seashell clip, summer outfit and warm palette. No sunglasses, headset, hat, giant hair bow, extra props, water, written labels, floor or shadows. Preserve pixel art, no vector repaint, no shiny3D. Entire bun and feet inside generous alpha margins.",
+        "referenceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept.png",
+        "sourceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v2-warm.png",
+        "route": "built-in image_gen"
+      },
+      {
+        "prompt": "Precise small edit to the attached two-panel Blue Hacker summer pool-party concept. Keep EVERYTHING else exactly unchanged: blue high messy bun and face-framing wisps, ivory seashell hairpin, violet eyes, friendly face, pixel-art detail, short chibi proportions, ivory tied shirt, warm peach/ivory/coral palette, sandals, cream laptop and seashell sticker, transparent background, two panel layout. ONLY replace the swimsuit bottom in RIGHT standing panel with clearly recognizable CORAL PEACH SWIM SHORTS / short board shorts: two distinct loose leg openings reaching upper-to-mid thigh, simple cream drawstring at waist, tiny ivory hem piping. The shorts cover the hips and upper thighs; no high-cut swimsuit leg line visible. Keep same relaxed standing pose, leg length and small sandals. LEFT laptop upper-body panel stays unchanged; if any waistband is visible behind laptop, match the coral shorts discreetly. Do not change hairstyle, shirt, colors, pose, framing or identity. No black/navy/neon/cyan fabric or accessories. No text, divider, floor or shadow. Actual transparent background.",
+        "referenceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v2-warm.png",
+        "sourceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v3-shorts.png",
+        "route": "built-in image_gen"
+      },
+      {
+        "prompt": "Precise localized clothing-fit edit of the attached TWO-PANEL Blue Hacker summer skin sheet. ONLY EDIT the RIGHT panel coral swim shorts. Current shorts are too long, too wide and flared like a skirt. Make them SHORTER by reducing the visible inseam/leg length by roughly HALF, and FITTED against each thigh rather than baggy/flared. Sporty slim swim shorts with two clearly separate short leg hems following the thighs; narrow the outer hip-to-hem silhouette, NO A-line shape, no skirt/loose board shorts. Retain coral peach fabric, small ivory drawstring, subtle ivory hem trim. Still clearly shorts with a straight short leg on each side, not bikini bottoms. Keep exact body anatomy and legs unchanged; only fabric fit/length changes. EVERYTHING ELSE exactly unchanged: whole LEFT laptop panel, face and purple eyes, blue high bun and seashell clip, ivory tied shirt, warm palette, sandals, standing pose, chibi proportions, pixel art and transparent background. Do not resize or reshape character, no other accessories/text/scenery.",
+        "referenceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v3-shorts.png",
+        "sourceFile": "src/assets/runners/concepts/coding-hacker/pool-party/concept-v4-fitted-shorts.png",
+        "route": "built-in image_gen"
+      }
+    ],
+    "motionVariant": "coding-hacker/pool-party",
+    "motionJobsFile": "artifacts/sprite-workbench/blue-hacker-pool-full-jobs.json",
+    "walkCorrectionJobsFile": "artifacts/sprite-workbench/blue-hacker-pool-walk-correction-job.json"
+  }
+]

@@ -169,13 +169,12 @@ export type FocusActivityUpdate = {
 
 export type RunnerId =
   | "coding-cat"
-  | "coding-fish"
-  | "coding-orange-cat"
   | "coding-shrimp"
   | "coding-vtuber"
-  | "coding-chubby-cat";
+  | "coding-chubby-cat"
+  | "coding-hacker";
 
-export type RunnerSkinId = "default" | "pool-party";
+export type RunnerSkinId = "default" | "pool-party" | "santa" | "teddy-hoodie" | "space-cat" | "crispy-shrimp";
 
 export type RunnerSelection = {
   runnerId: RunnerId;

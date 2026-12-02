@@ -1,0 +1,45 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { RunnerSpeech } from "./RunnerSpeech";
+import { SPEECH_CHARACTER_INTERVAL_MS } from "../hooks/useTypewriter";
+import type { DailyLearningSession } from "../services/learning";
+import type { RunnerSpeech as Speech } from "./runnerSpeechMessages";
+
+const session: DailyLearningSession = { date: "2026-11-29", questionIds: ["one", "two", "three"], cursor: 0, answer: null };
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+it("clicks finish the current speech first and advance only once it is complete", () => {
+  const onLearn = vi.fn(), onNext = vi.fn(), onClose = vi.fn();
+  const speech: Speech = { id: "support", kind: "encouragement", tone: "warm", text: "버그를 찾는 것도 분명한 진전이에요." };
+  const props = { speech, session, onLearn, onNext, onClose };
+  const view = render(<RunnerSpeech {...props} />);
+  const visible = () => view.container.querySelector(".runner-speech-message-text")!.textContent;
+  expect(visible()).toBe("");
+  act(() => vi.advanceTimersByTime(SPEECH_CHARACTER_INTERVAL_MS));
+  expect(visible()).toBe("버");
+  fireEvent.click(screen.getByRole("button", { name: "대사 끝까지 보기" }));
+  expect(visible()).toBe(speech.text);
+  expect(onNext).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "다른 한마디 듣기" }));
+  expect(onNext).toHaveBeenCalledOnce();
+  expect(onLearn).not.toHaveBeenCalled();
+  expect(screen.queryByText(/눌러서.*한마디/)).not.toBeInTheDocument();
+  view.rerender(<RunnerSpeech {...props} speech={{ ...speech, id: "learning", kind: "learning", text: "오늘의 뇌 빌드 돌려볼까요?" }} />);
+  expect(visible()).toBe("");
+  expect(screen.queryByRole("button", { name: "학습 열기" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "대사 끝까지 보기" }));
+  expect(screen.getByRole("button", { name: "학습 열기" })).not.toHaveTextContent("학습 열기");
+  fireEvent.click(screen.getByRole("button", { name: "학습 열기" }));
+  expect(onLearn).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "말풍선 닫기" }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+it("allows encouragement after daily completion and labels the separate learning action correctly", () => {
+  const speech: Speech = { id: "support", kind: "encouragement", tone: "warm", text: "오늘의 한 줄도 차곡차곡 쌓이고 있어요." };
+  const props = { speech, session: { ...session, cursor: 3 }, onLearn: vi.fn(), onNext: vi.fn(), onClose: vi.fn() };
+  const view = render(<RunnerSpeech {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "대사 끝까지 보기" }));
+  expect(view.container.querySelector(".runner-speech-message-text")).toHaveTextContent(speech.text);
+  expect(screen.queryByText("오늘의 학습 완료 ✓")).not.toBeInTheDocument();
+  view.rerender(<RunnerSpeech {...props} speech={{ ...speech, kind: "learning" }} />);
+  expect(screen.getByRole("button", { name: "학습 열기" })).toBeEnabled();
+});

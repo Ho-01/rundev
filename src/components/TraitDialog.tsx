@@ -82,7 +82,7 @@ export function TraitDialog({ progress, onUpgrade, onClose }: {
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus({ preventScroll: true }); }
         }
       }}>
-      <header className="trait-board-header"><div><strong>개발자 특성</strong><span>성장 보드</span></div><div className="trait-board-points"><span>사용 가능</span><b>◆ {progress.availablePoints}</b></div><button type="button" aria-label="특성 닫기" disabled={busy} onClick={onClose}><X size={15} /></button></header>
+      <header className="trait-board-header"><div><strong>개발자 특성</strong><span>성장 보드</span></div><div className="trait-board-points"><span>사용 가능</span><b>{progress.availablePoints}P</b></div><button type="button" aria-label="특성 닫기" disabled={busy} onClick={onClose}><X size={15} /></button></header>
       <div ref={viewport} className={`trait-board-viewport${dragging ? " dragging" : ""}`} onPointerDown={pointerDown}
         onPointerMove={event => { if (drag.current) setCamera({ ...drag.current.camera, x: drag.current.camera.x + event.clientX - drag.current.x, y: drag.current.camera.y + event.clientY - drag.current.y }); }}
         onPointerUp={() => { drag.current = null; setDragging(false); }} onPointerCancel={() => { drag.current = null; setDragging(false); }}>
@@ -112,7 +112,7 @@ export function TraitDialog({ progress, onUpgrade, onClose }: {
       <section className="trait-board-detail" aria-label="선택한 특성 상세">
         <header><div><Icon size={18} /><strong>{selected.name}</strong></div><span>{trait ? `Lv. ${trait.level} / ${trait.maxLevel}` : "확장 예정"}</span></header>
         <p>{trait ? selected.description : "새로운 특성이 추가될 공간입니다."}</p>
-        {trait ? <><div className="trait-board-detail-body"><div><span>{atMax ? "현재 효과" : "현재 → 다음 효과"}</span><b>{effect}{!atMax && <> <span className="trait-board-effect-arrow">→</span> <em>{nextEffect}</em></>}</b></div><button type="button" aria-label={`${selected.name} 강화`} disabled={busy || atMax || progress.availablePoints < trait.upgradeCost} onClick={() => void upgrade()}>{busy ? "강화 중…" : atMax ? "최대 레벨" : progress.availablePoints < trait.upgradeCost ? "포인트 부족" : "강화"}{!atMax && <> · ◆ {trait.upgradeCost}</>}</button></div><p className="trait-board-reward"><span>{trait.id === "reload" ? "매일 첫 집중 20분" : "평균 보상 환산"}</span><span>{reward}</span></p></>
+        {trait ? <><div className="trait-board-detail-body"><div><span>{atMax ? "현재 효과" : "현재 → 다음 효과"}</span><b>{effect}{!atMax && <> <span className="trait-board-effect-arrow">→</span> <em>{nextEffect}</em></>}</b></div><button type="button" aria-label={`${selected.name} 강화`} disabled={busy || atMax || progress.availablePoints < trait.upgradeCost} onClick={() => void upgrade()}>{busy ? "강화 중…" : atMax ? "최대 레벨" : progress.availablePoints < trait.upgradeCost ? "포인트 부족" : "강화"}{!atMax && <> · {trait.upgradeCost}P</>}</button></div><p className="trait-board-reward"><span>{trait.id === "reload" ? "매일 첫 집중 20분" : "평균 보상 환산"}</span><span>{reward}</span></p></>
           : <div className="trait-board-coming-soon"><Clock3 size={18} /><div>Coming soon<span>새로운 개발자 특성이 준비되면 이곳에서 확인할 수 있어요.</span></div></div>}
         {error && <p role="alert" className="trait-board-error">{error}</p>}
       </section>

@@ -29,6 +29,7 @@
         "label": "character",
         "create": false,
         "title": "RunDev Character",
+        "focus": false,
         "width": 48,
         "height": 48,
         "resizable": false,

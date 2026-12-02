@@ -21,6 +21,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SalaryCard", () => {
+  it("opens settings by clicking the amount and returns focus to the whole card", async () => {
+    vi.mocked(getSalarySettings).mockResolvedValue(settings);
+    render(<SalaryCard />);
+    fireEvent.click(await screen.findByText("₩123,456"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByText("예상")).not.toBeInTheDocument();
+    expect(screen.getByText("이번 달")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "급여 설정" })).toHaveFocus();
+  });
   it("reuses the dashboard snapshot without a second salary polling loop", async () => {
     vi.mocked(getSalarySettings).mockResolvedValue(settings);
     render(<SalaryCard snapshot={null} />);
@@ -29,9 +40,9 @@ describe("SalaryCard", () => {
   });
   it.each([
     ["working", "근무 중", 7384, "퇴근까지 02:03:04"],
-    ["lunch", "점심시간", 6 * 3600, "퇴근까지 06:00:00"],
+    ["lunch", "점심시간", 6 * 3600, null],
     ["finished", "퇴근", null, null],
-    ["beforeWork", "출근 전", 9 * 3600, "퇴근까지 09:00:00"],
+    ["beforeWork", "출근 전", 9 * 3600, null],
     ["dayOff", "휴무", null, null]
   ] as const)("displays native %s state and the correct end-of-shift countdown", async (workStatus, label, secondsUntilEnd, countdown) => {
     vi.mocked(getSalarySettings).mockResolvedValue(settings);
@@ -39,7 +50,7 @@ describe("SalaryCard", () => {
       cycleWon: 123456, todayWon: 1234, wonPerSecond: 4.73, working: workStatus === "working",
       workStatus, secondsUntilEnd, workdays: 22 });
     render(<SalaryCard />);
-    expect(await screen.findByText(`● ${label}`)).toHaveClass(workStatus);
+    expect(await screen.findByText(label)).toHaveClass(workStatus);
     if (countdown) expect(screen.getByText("퇴근까지").parentElement).toHaveTextContent(countdown);
     else expect(screen.queryByText(/^퇴근까지/)).not.toBeInTheDocument();
   });

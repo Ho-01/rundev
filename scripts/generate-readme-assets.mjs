@@ -12,9 +12,7 @@ const distDir = path.join(root, "dist");
 const outputDir = path.join(root, "docs", "assets", "readme");
 const runners = [
   { id: "coding-cat" },
-  { id: "coding-orange-cat" },
   { id: "coding-shrimp" },
-  { id: "coding-fish" },
   { id: "coding-vtuber" }
 ];
 
@@ -67,9 +65,9 @@ try {
     { name: "dashboard-disconnected", query: "?preview=disconnected&freezeRunner=1" },
     {
       name: "dashboard-connected",
-      query: "?preview=connected&runner=coding-fish&freezeRunner=1"
+      query: "?preview=connected&runner=coding-chubby-cat&freezeRunner=1"
     },
-    { name: "dashboard-active", query: "?preview=active&runner=coding-fish&freezeRunner=1" },
+    { name: "dashboard-active", query: "?preview=active&runner=coding-chubby-cat&freezeRunner=1" },
     {
       name: "level-progression",
       query: "?preview=active&levelShowcase=1&freezeRunner=1",
@@ -77,7 +75,7 @@ try {
     },
     {
       name: "runner-picker",
-      query: "?preview=disconnected&runner=coding-fish&freezeRunner=1",
+      query: "?preview=disconnected&runner=coding-chubby-cat&freezeRunner=1",
       action: async () => {
         await page.getByRole("button", { name: "앱 메뉴" }).click();
         await page.getByRole("menuitem", { name: "개발자 컬렉션" }).click();

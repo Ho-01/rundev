@@ -2,7 +2,11 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "RunDev desktop permissions",
-  "windows": ["main", "character", "character-salary"],
+  "windows": [
+    "main",
+    "character",
+    "character-salary"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

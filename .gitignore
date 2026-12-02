@@ -8,3 +8,10 @@ src-tauri/gen/
 .DS_Store
 tmp/
 .cargo/config.toml
+.codex-attachments/
+
+# Local sprite review exports; runtime normalized PNGs are tracked.
+artifacts/sprite-workbench/
+scripts/__pycache__/
+artifacts/sprite-archive/
+artifacts/sprite-mobile-preview/

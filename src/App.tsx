@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Clock3,
+  Check,
+  BookOpen,
   Cpu,
   Crown,
   Bug,
@@ -26,6 +28,10 @@ import {
   X
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
+import { subscribeLearningRequests } from "./services/learning";
+import { useDailyLearning } from "./hooks/useDailyLearning";
+import { useRunnerSpeech } from "./hooks/useRunnerSpeech";
+import { RunnerSpeech, type RunnerSpeechHandle } from "./components/RunnerSpeech";
 import { tierEmblemAsset } from "./assets/emblems";
 import {
   openDiagnosticsFolder,
@@ -56,6 +62,7 @@ import {
 import {
   getCharacterWindowState,
   setCharacterWindowVisible,
+  setCharacterPointerFollowing,
   subscribeCharacterWindowState
 } from "./services/characterWindow";
 import {
@@ -74,6 +81,7 @@ import { useUsageLimits } from "./hooks/useUsageLimits";
 import { AiQuotaSummary, AiQuotaDetails } from "./components/AiQuota";
 import type { ProviderLimits } from "./services/usageLimits";
 import { buildActivityStatus } from "./components/activityStatus";
+import "./components/activityApps.css";
 import { PingModeOverlay } from "./components/PingModeOverlay";
 import {
   WhipCrackOverlay,
@@ -93,10 +101,12 @@ import type {
   ,TraitProgress
 } from "./types/activity";
 import { runnerFrames as framesForRunner } from "./assets/runners";
+const DailyLearning = lazy(() => import("./components/DailyLearning").then(module => ({ default: module.DailyLearning })));
 const StatsPanel = lazy(() => import("./components/StatsPanel").then((module) => ({ default: module.StatsPanel })));
 const TraitDialog = lazy(() => import("./components/TraitDialog").then((module) => ({ default: module.TraitDialog })));
 const RunnerCollectionDialog = lazy(() => import("./components/RunnerCollectionDialog").then((module) => ({ default: module.RunnerCollectionDialog })));
 const ThemeDialog = lazy(() => import("./components/ThemeDialog").then((module) => ({ default: module.ThemeDialog })));
+const ActivityAppsDialog = lazy(() => import("./components/ActivityAppsDialog").then(module => ({ default: module.ActivityAppsDialog })));
 import openAiIcon from "./assets/providers/openai.svg";
 
 const KEYBOARD_PERMISSION_REPAIR_PENDING_KEY =
@@ -344,10 +354,9 @@ function GrowthSummary({
         <span>
           <span className="growth-tier-title"><b>Lv. {level}</b><strong>{tier.name}</strong></span>
           <small className="growth-trait-link">
-            특성 보기 ›
-            {availableTraitPoints > 0
-              ? <i className="growth-trait-alert" title={`사용 가능한 특성 포인트 ${availableTraitPoints}개`} aria-hidden="true" />
-              : null}
+            <span>{availableTraitPoints > 0 ? "특성" : "특성 보기"}</span>
+            {availableTraitPoints > 0 && <span className="growth-trait-points" title={`사용 가능한 특성 포인트 ${availableTraitPoints}개`}>{availableTraitPoints}P</span>}
+            <span aria-hidden="true">›</span>
           </small>
         </span>
         <span><b>{xpIntoLevel} / {xpForNextLevel} XP</b><small>다음 레벨까지 {remainingXp} XP</small></span>
@@ -457,6 +466,15 @@ function LevelShowcase() {
 
 export function App() {
   const [mainWindowActive, setMainWindowActive] = useState(isMainWindowActive);
+  const [speechOpen, setSpeechOpen] = useState(false);
+  const speechRef = useRef<RunnerSpeechHandle>(null);
+  const closeSpeech = useCallback(() => setSpeechOpen(false), []);
+  const [learningOpen, setLearningOpen] = useState(() => new URLSearchParams(window.location.search).get("view") === "learning");
+  const learning = useDailyLearning(mainWindowActive);
+  const learningCompleted = !!learning.session && learning.session.cursor === learning.session.questionIds.length;
+  const learningStarted = !!learning.session && (learning.session.cursor > 0 || learning.session.answer !== null);
+  const learningProgress = learning.session ? Math.min(learning.session.cursor + (learning.session.answer === null ? 0 : 1), learning.session.questionIds.length) : 0;
+  const leaveLearning = useCallback(() => setLearningOpen(false), []);
   const usageLimits = useUsageLimits(mainWindowActive);
   const salarySnapshot = useSalarySnapshot(mainWindowActive);
   const todaySalaryLabel = salarySnapshot
@@ -474,7 +492,9 @@ export function App() {
   const [headerFrame, setHeaderFrame] = useState(0);
   const [runnerDialogOpen, setRunnerDialogOpen] = useState(false);
   const [themeDialogOpen, setThemeDialogOpen] = useState(false);
+  const [activityAppsOpen, setActivityAppsOpen] = useState(false);
   const [characterWindowVisible, setCharacterWindowVisibleState] = useState(false);
+  const [characterFollowsPointer, setCharacterFollowsPointer] = useState(false);
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [couponDialogOpen, setCouponDialogOpen] = useState(false);
@@ -510,6 +530,7 @@ export function App() {
   const [statsExpanded, setStatsExpanded] = useState(false);
   const systemSummaryPinnedRef = useRef(systemSummaryPinned);
   const nativeLayoutInitialized = useRef(false);
+  const previousLearningLayout = useRef(learningOpen);
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
   const [traitProgress, setTraitProgress] = useState<TraitProgress | null>(null);
@@ -552,13 +573,28 @@ export function App() {
     disconnectClaude,
     connectCursor,
     disconnectCursor,
-    selectRunner,
     setKeyboardActivity,
     setFocusActivity,
     setSystemStats
   } = useDashboardStore();
   const runnerFrames = framesForRunner(runner?.runnerId ?? "coding-cat", runner?.skinId ?? "default");
 
+  const enterLearning = useCallback(() => {
+    panelTransitionTokenRef.current += 1;
+    setClosingPanelSide(null);
+    setHeaderMenuOpen(false);
+    setExpandedAiProvider(null);
+    setSpeechOpen(false);
+    setLearningOpen(true);
+  }, []);
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void subscribeLearningRequests(enterLearning).then(dispose => {
+      if (disposed) dispose(); else unlisten = dispose;
+    }).catch(() => {});
+    return () => { disposed = true; unlisten?.(); };
+  }, [enterLearning]);
   useEffect(() => subscribeMainWindowActivity(setMainWindowActive), []);
 
   useEffect(() => {
@@ -579,7 +615,7 @@ export function App() {
     observer?.observe(content);
     window.addEventListener("resize", fit);
     return () => { observer?.disconnect(); window.removeEventListener("resize", fit); };
-  }, []);
+  }, [learningOpen]);
 
   useEffect(() => {
     if (!expandedAiProvider) return;
@@ -613,9 +649,10 @@ export function App() {
   }, [mainWindowActive, systemPanelExpanded, systemSummaryPinned]);
 
   useEffect(() => {
-    void getCharacterWindowState().then(({ visible }) => setCharacterWindowVisibleState(visible));
+    const apply = ({ visible, followPointer }: { visible: boolean; followPointer: boolean }) => { setCharacterWindowVisibleState(visible); setCharacterFollowsPointer(followPointer); };
+    void getCharacterWindowState().then(apply).catch(() => {});
     let unlisten = () => {};
-    void subscribeCharacterWindowState(({ visible }) => setCharacterWindowVisibleState(visible)).then((next) => {
+    void subscribeCharacterWindowState(apply).then((next) => {
       unlisten = next;
     });
     return () => unlisten();
@@ -624,6 +661,13 @@ export function App() {
   async function toggleCharacterWindow() {
     const next = await setCharacterWindowVisible(!characterWindowVisible);
     setCharacterWindowVisibleState(next.visible);
+    setCharacterFollowsPointer(next.followPointer);
+  }
+
+  async function toggleCharacterFollowing() {
+    const next = await setCharacterPointerFollowing(!characterFollowsPointer);
+    setCharacterWindowVisibleState(next.visible);
+    setCharacterFollowsPointer(next.followPointer);
   }
 
   function mergeWhipStats(next: WhipStats) {
@@ -845,7 +889,7 @@ export function App() {
       UPDATE_CHECK_INTERVAL_MS
     );
     return () => window.clearInterval(timer);
-  }, [mainWindowActive]);
+  }, [mainWindowActive, learningOpen]);
 
   useEffect(() => {
     if (!infoDialogOpen) return;
@@ -983,11 +1027,14 @@ export function App() {
   useEffect(() => {
     if (!mainWindowActive && nativeLayoutInitialized.current) return;
     nativeLayoutInitialized.current = true;
-    // Reconcile cached/recreated native windows on each open as well as mount.
+    // Learning occupies the left side while the home panel state is retained.
     // In particular, a delayed collapse must not leave an expanded window with
     // only the pinned 52px summary rendered inside it.
-    void resizeSystemPanel(Boolean(renderedPanelSide), renderedPanelSide ?? "right", renderedPanelSide ?? undefined, systemSummaryPinned);
-  }, [mainWindowActive]);
+    const previousSide = previousLearningLayout.current ? "left" : homePanelSide ?? undefined;
+    previousLearningLayout.current = learningOpen;
+    if (learningOpen) void resizeSystemPanel(true, "left", previousSide, false, true);
+    else void resizeSystemPanel(Boolean(homePanelSide), homePanelSide ?? "right", previousSide, systemSummaryPinned);
+  }, [mainWindowActive, learningOpen]);
 
   useEffect(() => {
     if (!mainWindowActive) return;
@@ -1007,7 +1054,7 @@ export function App() {
       170
     );
     return () => window.clearInterval(timer);
-  }, [freezeRunner, mainWindowActive, runnerFrames.length]);
+  }, [freezeRunner, mainWindowActive, learningOpen, runnerFrames.length]);
 
   const focusRewardProgress = ((summary?.activeSeconds ?? 0) % 1_200) / 12;
   const focusRewardRemaining =
@@ -1047,13 +1094,16 @@ export function App() {
     () => buildActivityStatus(currentActivity),
     [currentActivity?.active, currentActivity?.focused, currentActivity?.appName]
   );
+  const { speech: runnerSpeech, nextSpeech } = useRunnerSpeech(mainWindowActive);
+  useEffect(() => { if (!mainWindowActive) setSpeechOpen(false); }, [mainWindowActive]);
   const currentTier = getLevelTier(character?.level ?? 1);
-  const renderedPanelSide = statsExpanded
+  const homePanelSide = statsExpanded
     ? "left"
     : systemPanelExpanded
       ? "right"
       : closingPanelSide;
-  const popoverWidth = renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
+  const renderedPanelSide = learningOpen ? "left" : homePanelSide;
+  const popoverWidth = learningOpen ? 640 : renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
 
   useEffect(() => {
     const updateOverlayHeight = () => {
@@ -1100,12 +1150,15 @@ export function App() {
   }
 
   async function openExpandedPanel(side: ExpandedPanelSide) {
-    const previousSide = statsExpanded
+    const previousSide = learningOpen
+      ? "left"
+      : statsExpanded
       ? "left"
       : systemPanelExpanded
         ? "right"
         : closingPanelSide ?? undefined;
     const token = ++panelTransitionTokenRef.current;
+    setLearningOpen(false);
 
     if (previousSide && previousSide !== side) {
       if (previousSide === "left") setStatsExpanded(false);
@@ -1121,8 +1174,13 @@ export function App() {
       setClosingPanelSide(null);
     }
 
-    if (side === "left") setStatsExpanded(true);
+    if (side === "left") {
+      setStatsExpanded(true);
+      setSystemPanelExpanded(false);
+      localStorage.setItem("rundev.systemPanelExpanded", "false");
+    }
     else {
+      setStatsExpanded(false);
       setSystemPanelExpanded(true);
       localStorage.setItem("rundev.systemPanelExpanded", "true");
     }
@@ -1130,6 +1188,7 @@ export function App() {
   }
 
   function toggleSystemPanel() {
+    if (learningOpen && systemPanelExpanded) { leaveLearning(); return; }
     if (systemPanelExpanded) {
       closeExpandedPanel("right");
       return;
@@ -1147,6 +1206,7 @@ export function App() {
   }
 
   async function toggleStatsPanel() {
+    if (learningOpen && statsExpanded) { leaveLearning(); return; }
     if (statsExpanded) {
       closeExpandedPanel("left");
       return;
@@ -1174,7 +1234,7 @@ export function App() {
   return (
     <main
       ref={shellRef}
-      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}`}
+      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}${learningOpen ? " panel-learning" : ""}`}
     >
       <WhipCrackOverlay
         ref={whipCrackRef}
@@ -1182,7 +1242,8 @@ export function App() {
         height={overlayHeight}
       />
       <PingModeOverlay rootRef={shellRef} onWhip={performWhip} />
-      {(statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
+      {learningOpen && <aside className="learning-side-panel" aria-label="학습 패널"><Suspense fallback={<div className="daily-entry-loading" role="status">문제를 준비하고 있어요…</div>}><DailyLearning learning={learning} onHome={leaveLearning} /></Suspense></aside>}
+      {!learningOpen && (statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
       <div className="popover-main">
       <div className="popover-content" ref={contentRef}>
       <header className="runner-header">
@@ -1194,7 +1255,13 @@ export function App() {
             className={`runner${whipHitClass ? ` ${whipHitClass}` : ""}`}
             aria-label="개발자 캐릭터 채찍질하기"
             title={whipSaveError ? "저장 실패" : todaySalaryLabel}
-            onClick={() => void performWhip()}
+            onClick={() => {
+              void performWhip();
+              if (speechOpen) speechRef.current?.advance();
+              else { nextSpeech(); setSpeechOpen(true); }
+            }}
+            aria-expanded={speechOpen}
+            aria-description="누르면 캐릭터가 한마디를 들려줍니다."
           >
             <i className="runner-tier-glow" aria-hidden="true" />
             <img src={runnerFrames[headerFrame]} alt="" aria-hidden="true" />
@@ -1220,11 +1287,19 @@ export function App() {
               </div>
             </div>
             <div className="header-actions">
+              <button type="button" className={`header-action-button runner-learning-button${learningOpen ? " active" : ""}${!learningCompleted && learningStarted ? " has-progress" : ""}`} onClick={learningOpen ? leaveLearning : enterLearning}
+                aria-label="학습 열기"
+                aria-pressed={learningOpen}
+                data-tooltip={learning.session?.practice ? "학습 · 풀던 문제 있음" : learningCompleted ? "학습 · 오늘 완료" : learningStarted ? `학습 · 오늘 ${learningProgress}/${learning.session?.questionIds.length}` : "학습"}>
+                <BookOpen size={14} />
+                {learningCompleted ? <Check className="learning-completed-mark" size={9} aria-hidden="true" /> : learningStarted ? <span className="learning-progress-badge" aria-hidden="true">{learningProgress}/{learning.session?.questionIds.length}</span> : null}
+              </button>
+
               <button
                 type="button"
-                className={`header-action-button ${statsExpanded ? "active" : ""}`}
+                className={`header-action-button ${statsExpanded && !learningOpen ? "active" : ""}`}
                 aria-label="활동 통계"
-                aria-pressed={statsExpanded}
+                aria-pressed={statsExpanded && !learningOpen}
                 data-tooltip={statsExpanded ? "활동 통계 닫기" : "활동 통계 열기"}
                 onClick={() => void toggleStatsPanel()}
               >
@@ -1232,9 +1307,9 @@ export function App() {
               </button>
               <button
                 type="button"
-                className={`header-action-button ${systemPanelExpanded ? "active" : ""}`}
+                className={`header-action-button ${systemPanelExpanded && !learningOpen ? "active" : ""}`}
                 aria-label="시스템 메트릭"
-                aria-pressed={systemPanelExpanded}
+                aria-pressed={systemPanelExpanded && !learningOpen}
                 data-tooltip={systemPanelExpanded ? "시스템 메트릭 닫기" : "시스템 메트릭 열기"}
                 onClick={toggleSystemPanel}
               >
@@ -1314,14 +1389,17 @@ export function App() {
             </div>
           </div>
           <div className="header-activity-row">
-            <div className="activity-status">
-              <i className={`status-dot ${activityStatus.tone}`} />
+            <div className="activity-status" aria-label="현재 활동 상태">
+              <i className={`status-dot ${activityStatus.tone}`} aria-hidden="true" />
               <span>{activityStatus.appName ? `${activityStatus.appName}에서 ${activityStatus.message}` : activityStatus.message}</span>
             </div>
             {whipSaveError ? <em className="whip-save-error">저장 실패</em> : null}
           </div>
         </div>
+        {speechOpen && <RunnerSpeech ref={speechRef} speech={runnerSpeech} session={learning.session} onLearn={enterLearning} onNext={nextSpeech} onClose={closeSpeech} />}
       </header>
+
+
 
       <div className="divider" />
 
@@ -1339,20 +1417,20 @@ export function App() {
 
       <section className="info-section activity-section">
         <SectionTitle>개발 활동</SectionTitle>
-        <div className="primary-stat">
+        <button type="button" className="activity-app-entry primary-stat" aria-label="활동 인정 앱 설정" onClick={() => setActivityAppsOpen(true)}>
           <div className="primary-label">
             <Clock3 size={14} />
-            <span>개발 도구 노려본 시간</span>
+            <span>개발 도구 노려본 시간</span><span aria-hidden="true">›</span>
           </div>
           <strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong>
-        </div>
+        </button>
         <div className="activity-metrics">
-          <div className="activity-metric">
-            <div className="activity-metric-heading"><span><Clock3 size={13} />개발 시간</span>
+          <button type="button" className="activity-metric activity-app-entry" aria-label="개발 시간 인정 앱 보기" onClick={() => setActivityAppsOpen(true)}>
+            <div className="activity-metric-heading"><span><Clock3 size={13} />개발 시간 <span aria-hidden="true">›</span></span>
               <strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong></div>
             <Meter value={focusRewardProgress} />
             <small>{formatRewardXp(nextFocusRewardXp)}까지 {formatRemainingMinutes(focusRewardRemaining)}</small>
-          </div>
+          </button>
           <div className="activity-metric">
             <div className="activity-metric-heading"><span><Keyboard size={13} />키 입력</span>
               <strong>{formatTokens(keyboard?.pressCount ?? 0)}회</strong></div>
@@ -1653,21 +1731,21 @@ export function App() {
             )}
           </ProviderInlineDetails>
         </details>
-        <SalaryCard active={mainWindowActive} snapshot={salarySnapshot} />
       </section>
+      <SalaryCard active={mainWindowActive} snapshot={salarySnapshot} tier={currentTier.id} />
 
       {loading && <div className="loading-line" />}
       {error && <p className="error-message">{error}</p>}
       </div>
       </div>
-      <SystemStatusStrip
+      {!learningOpen && <SystemStatusStrip
         stats={systemStats}
         expanded={systemPanelExpanded || closingPanelSide === "right"}
         closing={closingPanelSide === "right"}
         pinned={systemSummaryPinned && !statsExpanded && closingPanelSide !== "left"}
         onToggle={toggleSystemPanel}
         onPinnedChange={changeSystemSummaryPinned}
-      />
+      />}
       {traitDialogOpen && traitProgress && <Suspense fallback={null}><TraitDialog progress={traitProgress} onUpgrade={improveTrait} onClose={() => setTraitDialogOpen(false)} /></Suspense>}
       {infoDialogOpen && (
         <div className="dialog-backdrop" role="presentation">
@@ -1808,6 +1886,7 @@ export function App() {
           </section>
         </div>
       )}
+      {activityAppsOpen && <Suspense fallback={null}><ActivityAppsDialog onClose={() => setActivityAppsOpen(false)} /></Suspense>}
       {themeDialogOpen && <Suspense fallback={null}><ThemeDialog onClose={() => {
         setThemeDialogOpen(false); headerMenuRef.current?.querySelector("button")?.focus();
       }} /></Suspense>}
@@ -1816,10 +1895,11 @@ export function App() {
         <RunnerCollectionDialog
           selection={runner}
           characterWindowVisible={characterWindowVisible}
+          characterFollowsPointer={characterFollowsPointer}
           onClose={() => setRunnerDialogOpen(false)}
-          onSelectRunner={selectRunner}
           onSelectionChanged={refresh}
           onToggleCharacterWindow={toggleCharacterWindow}
+          onToggleCharacterFollowing={toggleCharacterFollowing}
         />
         </Suspense>
       )}

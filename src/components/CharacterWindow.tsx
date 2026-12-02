@@ -28,53 +28,20 @@ import {
   trashDroppedFiles
 } from "../services/characterWindow";
 
+import { heldClip, idleClip, runnerFeedClip, runnerMotion, runnerWalkClip, typingClip } from "../domain/runnerAnimation";
+import "./characterEffects.css";
+
 const DRAG_THRESHOLD = 7;
 const DRAG_DELAY_MS = 140;
 const CHARACTER_SIZE_MIN = 36;
 const CHARACTER_SIZE_MAX = 128;
 const DEFAULT_CHARACTER_SIZE = 48;
-const ROAMING_FRAME_INTERVAL_MS = 170;
-const GRABBED_FRAME_INTERVAL_MS = 300;
-const FEED_FRAME_INTERVAL_MS = 200;
-const FEED_SWALLOW_HOLD_MS = 280;
-const FEED_FRAME_SEQUENCE = [1, 2, 1, 2, 3] as const;
+
+
+
+
+
 type FeedPhase = "idle" | "ready" | "processing" | "consuming" | "finishing";
-// Master roaming sprites are authored facing right, except the vtuber run cycle.
-const roamingSourceDirectionByRunner: Record<RunnerId, 1 | -1> = {
-  "coding-cat": 1,
-  "coding-fish": 1,
-  "coding-orange-cat": 1,
-  "coding-shrimp": 1,
-  "coding-vtuber": -1,
-  "coding-chubby-cat": -1
-};
-const roamingVisualScaleByRunner: Record<RunnerId, number> = {
-  "coding-cat": 0.82,
-  "coding-fish": 0.72,
-  "coding-orange-cat": 0.79,
-  "coding-shrimp": 1,
-  "coding-vtuber": 1,
-  "coding-chubby-cat": 0.84
-};
-const grabbedVisualScaleByRunner: Record<RunnerId, number> = {
-  "coding-cat": 1.35,
-  "coding-fish": 1.25,
-  "coding-orange-cat": 1.25,
-  "coding-shrimp": 1.3,
-  // The held sprite's head is 98 px wide versus 145 px in the seated sprite.
-  // Keep the perceived head size consistent while the character is held.
-  "coding-vtuber": 1.5,
-  "coding-chubby-cat": 1.25
-};
-
-function grabbedVisualScale(runnerId: RunnerId, skinId: RunnerSkinId) {
-  // Pool Party held frames use the same normalized canvas, but the standing head is
-  // 16% narrower than the seated pose. Compensate only enough to match head size.
-  return runnerId === "coding-vtuber" && skinId === "pool-party"
-    ? 1.16
-    : grabbedVisualScaleByRunner[runnerId];
-}
-
 export function CharacterWindow() {
   const [runnerId, setRunnerId] = useState<RunnerId>("coding-cat");
   const [skinId, setSkinId] = useState<RunnerSkinId>("default");
@@ -116,27 +83,53 @@ export function CharacterWindow() {
   const feedingFrames = feedingRunnerFrames(runnerId, skinId);
   const grabbedFrames = grabbedRunnerFrames(runnerId, skinId);
   const roamingFrames = roamingRunnerFrames(runnerId, skinId);
-  const roamingFrameInterval = runnerId === "coding-vtuber" && skinId === "pool-party"
-    ? 260
-    : ROAMING_FRAME_INTERVAL_MS;
+  const profile = runnerMotion(runnerId, skinId);
+  const feedClip = runnerFeedClip(runnerId, skinId);
+  const grabbedClip = profile.grabbed ?? heldClip;
+  const walkClip = runnerWalkClip(runnerId, skinId, roamingFrames.length);
+
+  useEffect(() => {
+    // Decode the whole selected set before a walk/drop first needs its next pose.
+    const images = [...frames, ...roamingFrames, ...feedingFrames, ...grabbedFrames].map(src => {
+      const image = new Image();
+      image.src = src;
+      void image.decode().catch(() => {});
+      return image;
+    });
+    return () => { images.length = 0; };
+  }, [runnerId, skinId]);
 
   useEffect(() => {
     setRoamingFrame(0);
-    if (!windowVisible || feedPhase !== "idle" || !roaming || !moving || roamingFrames.length < 2) return;
-    const timer = window.setInterval(() => {
-      setRoamingFrame((current) => (current + 1) % roamingFrames.length);
-    }, roamingFrameInterval);
-    return () => window.clearInterval(timer);
-  }, [feedPhase, moving, roaming, roamingFrameInterval, roamingFrames.length, runnerId, windowVisible]);
+    if (!windowVisible || feedPhase !== "idle" || !roaming || !moving || profile.floating || roamingFrames.length < 2) return;
+    let step = 0;
+    let timer = 0;
+    const advance = () => {
+      timer = window.setTimeout(() => {
+        step = (step + 1) % walkClip.frames.length;
+        setRoamingFrame(walkClip.frames[step]);
+        advance();
+      }, walkClip.durations[step]);
+    };
+    advance();
+    return () => window.clearTimeout(timer);
+  }, [feedPhase, moving, roaming, profile.walkMs, roamingFrames.length, runnerId, skinId, windowVisible]);
 
   useEffect(() => {
     setGrabbedFrame(0);
     if (!windowVisible || feedPhase !== "idle" || !dragVisualActive || grabbedFrames.length < 2) return;
-    const timer = window.setInterval(() => {
-      setGrabbedFrame((current) => (current + 1) % grabbedFrames.length);
-    }, GRABBED_FRAME_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [dragVisualActive, feedPhase, grabbedFrames.length, runnerId, windowVisible]);
+    let step = 0;
+    let timer = 0;
+    const advance = () => {
+      timer = window.setTimeout(() => {
+        step = (step + 1) % grabbedClip.frames.length;
+        setGrabbedFrame(grabbedClip.frames[step]);
+        advance();
+      }, grabbedClip.durations[step]);
+    };
+    advance();
+    return () => window.clearTimeout(timer);
+  }, [dragVisualActive, feedPhase, grabbedFrames.length, runnerId, skinId, windowVisible]);
 
   useEffect(() => {
     void getCharacterRunner().then((selection) => {
@@ -206,13 +199,17 @@ export function CharacterWindow() {
 
   useEffect(() => {
     let timer = 0;
+    let idleStep = 0;
+    let typingStep = 0;
+    const idle = idleClip(runnerId, skinId);
+    setFrame(0);
 
     function schedule() {
-      if (!windowVisible || moving || feedPhase !== "idle") return;
+      if (!windowVisible || moving || dragVisualActive || feedPhase !== "idle") return;
       const now = performance.now();
       const sinceTyping = now - lastTypingAt.current;
       const typing = sinceTyping < 420;
-      const delay = typing ? 120 - typingEnergy.current * 75 : 170;
+      const delay = typing ? 120 - typingEnergy.current * 30 : idle.durations[idleStep];
       timer = window.setTimeout(() => {
         const nextNow = performance.now();
         const nextSinceTyping = nextNow - lastTypingAt.current;
@@ -224,8 +221,15 @@ export function CharacterWindow() {
         } else {
           typingEnergy.current = Math.max(0, typingEnergy.current - delay / 260);
         }
-        setFrame((current) => (current + 1) % frames.length);
-        setTypingMotion((current) => (nextTyping ? current + 1 : 0) % 4);
+        if (nextTyping) {
+          typingStep = (typingStep + 1) % typingClip.frames.length;
+          setFrame(typingClip.frames[typingStep]);
+        }
+        else {
+          idleStep = (idleStep + 1) % idle.frames.length;
+          setFrame(idle.frames[idleStep]);
+        }
+        setTypingMotion(nextTyping ? (typingStep + 1) % 4 : 0);
         schedule();
       }, delay);
     }
@@ -239,7 +243,7 @@ export function CharacterWindow() {
       window.clearTimeout(timer);
       rescheduleAnimation.current = () => {};
     };
-  }, [feedPhase, frames.length, moving, windowVisible]);
+  }, [dragVisualActive, feedPhase, frames.length, moving, runnerId, skinId, windowVisible]);
 
   useEffect(() => {
     let unlisten = () => {};
@@ -252,7 +256,7 @@ export function CharacterWindow() {
         Math.max(startingSession ? 0.55 : typingEnergy.current, typingEnergy.current + 0.16)
       );
       if (startingSession && !moving && feedPhase === "idle") {
-        setFrame((current) => (current + 1) % frames.length);
+        setFrame(typingClip.frames[0]);
         setTypingMotion(1);
       }
       rescheduleAnimation.current();
@@ -299,21 +303,22 @@ export function CharacterWindow() {
   }
 
   function playConsumeAnimation() {
-    let sequenceIndex = 0;
+    let sequenceIndex = 1;
     setFeedState("consuming");
-    setFeedFrame(FEED_FRAME_SEQUENCE[sequenceIndex]);
+    setFeedFrame(feedClip.frames[sequenceIndex]);
 
     function advance() {
       sequenceIndex += 1;
-      if (sequenceIndex >= FEED_FRAME_SEQUENCE.length) {
-        feedFinishTimer.current = window.setTimeout(finishFileDrop, FEED_SWALLOW_HOLD_MS);
+      if (sequenceIndex >= feedClip.frames.length - 1) {
+        setFeedFrame(feedClip.frames[feedClip.frames.length - 1]);
+        feedFinishTimer.current = window.setTimeout(finishFileDrop, feedClip.durations[feedClip.durations.length - 1]);
         return;
       }
-      setFeedFrame(FEED_FRAME_SEQUENCE[sequenceIndex]);
-      feedFinishTimer.current = window.setTimeout(advance, FEED_FRAME_INTERVAL_MS);
+      setFeedFrame(feedClip.frames[sequenceIndex]);
+      feedFinishTimer.current = window.setTimeout(advance, feedClip.durations[sequenceIndex]);
     }
 
-    feedFinishTimer.current = window.setTimeout(advance, FEED_FRAME_INTERVAL_MS);
+    feedFinishTimer.current = window.setTimeout(advance, feedClip.durations[sequenceIndex]);
   }
 
   function consumeDroppedFiles(paths: string[]) {
@@ -420,7 +425,7 @@ export function CharacterWindow() {
     setGrabbedFrame(0);
     setDragVisualActive(true);
     dragPauseReleaseRequested.current = false;
-    const pending = beginCharacterDrag(grabbedVisualScale(runnerId, skinId));
+    const pending = beginCharacterDrag(profile.heldScale);
     dragPausePromise.current = pending;
     void pending
       .then(() => {
@@ -587,7 +592,7 @@ export function CharacterWindow() {
     && !resizingCharacter;
   const roamingMoving = feedPhase === "idle" && !draggingCharacter && roaming && moving;
   const movingDirection = direction < 0 ? -1 : 1;
-  const shouldFlipForDirection = movingDirection !== roamingSourceDirectionByRunner[runnerId];
+  const shouldFlipForDirection = movingDirection !== profile.direction;
   const movingClass = roamingMoving && shouldFlipForDirection ? " roaming-direction-flipped" : "";
   const feedClass = feedPhase === "ready"
     ? " file-drop-ready"
@@ -597,9 +602,11 @@ export function CharacterWindow() {
       ? " file-drop-consuming"
       : "";
   const className = `character-window${feedClass}${controlsVisible ? " character-controls-visible" : ""}${draggingCharacter ? " character-dragging" : ""}${resizingCharacter ? " character-resizing" : ""}${typingMotion && !draggingCharacter && !roamingMoving && feedPhase === "idle" ? ` typing-motion-${typingMotion}` : ""}${followPointer ? " following-pointer" : ""}${roaming ? " roaming-mode" : ""}${roamingMoving ? ` roaming-moving${movingClass}` : ""}${whipPulse && !draggingCharacter ? ` whip-pulse-${whipPulse}` : ""}`;
-  const characterStyle = roamingMoving
-    ? ({ "--roam-size": roamingVisualScaleByRunner[runnerId] } as CSSProperties & { "--roam-size": number })
-    : undefined;
+  const characterStyle = profile.floating ? {
+    "--float-period": `${profile.floating.periodMs}ms`,
+    "--float-bob": `${profile.floating.bobPx * characterSize / 48}px`,
+    "--float-tilt": `${profile.floating.tiltDeg}deg`
+  } as CSSProperties : undefined;
   const image = feedPhase !== "idle"
     ? feedingFrames[feedFrame]
     : draggingCharacter
@@ -610,8 +617,9 @@ export function CharacterWindow() {
 
   return (
     <div
-      className={className}
+      className={`${className}${roamingMoving && profile.floating && !whipPulse ? " floating-moving" : ""}`}
       data-runner={runnerId}
+      data-skin={skinId}
       style={characterStyle}
       onPointerDown={startDrag}
       onPointerMove={continueDrag}

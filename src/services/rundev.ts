@@ -149,22 +149,21 @@ const previewKeyboard: KeyboardActivityToday = {
   permissionRequired: false
 };
 
+const PREVIEW_RUNNER_KEY = "rundev.preview.runner";
 function previewRunner(): RunnerSelection {
-  const requested = new URLSearchParams(window.location.search).get("runner");
-  const supported: RunnerId[] = [
-    "coding-cat",
-    "coding-fish",
-    "coding-orange-cat",
-    "coding-shrimp",
-    "coding-vtuber",
-    "coding-chubby-cat"
-  ];
-  return {
-    runnerId: supported.includes(requested as RunnerId)
-      ? (requested as RunnerId)
-      : "coding-cat",
-    skinId: "default"
-  };
+  const rawRequest = new URLSearchParams(window.location.search).get("runner");
+  const requested = rawRequest === "coding-fish" ? "coding-chubby-cat" : rawRequest;
+  const supported: RunnerId[] = ["coding-cat", "coding-shrimp", "coding-chubby-cat", "coding-vtuber", "coding-hacker"];
+  if (!requested) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREVIEW_RUNNER_KEY) ?? "null") as { runnerId?: string; skinId?: string } | null;
+      const runnerId = saved?.runnerId === "coding-fish" ? "coding-chubby-cat" : saved?.runnerId;
+      if (runnerId && supported.includes(runnerId as RunnerId) && (saved?.skinId === "default" || (runnerId === "coding-cat" && saved?.skinId === "space-cat") || (runnerId === "coding-shrimp" && saved?.skinId === "crispy-shrimp") || (runnerId === "coding-vtuber" && ["pool-party", "santa"].includes(saved?.skinId ?? "")) || (runnerId === "coding-hacker" && saved?.skinId === "pool-party") || (runnerId === "coding-chubby-cat" && saved?.skinId === "teddy-hoodie"))) {
+        return { runnerId: runnerId as RunnerId, skinId: saved!.skinId as RunnerSkinId };
+      }
+    } catch { /* Ignore invalid browser-preview settings. */ }
+  }
+  return { runnerId: supported.includes(requested as RunnerId) ? requested as RunnerId : "coding-cat", skinId: "default" };
 }
 
 function getPreviewDashboard() {
@@ -275,7 +274,11 @@ function getPreviewDashboard() {
 }
 
 export async function setRunnerSelection(runnerId: RunnerId): Promise<RunnerSelection> {
-  if (!isTauri()) return { runnerId, skinId: "default" };
+  if (!isTauri()) {
+    const selection: RunnerSelection = { runnerId, skinId: "default" };
+    localStorage.setItem(PREVIEW_RUNNER_KEY, JSON.stringify(selection));
+    return selection;
+  }
   return invoke<RunnerSelection>("set_runner_selection", { runnerId });
 }
 
@@ -286,21 +289,11 @@ export async function getRunnerSkinCollection(): Promise<RunnerSkinCollection> {
       selected: selection,
       totalDevelopmentSeconds: 0,
       characters: [
-        { runnerId: "coding-cat", name: "코딩 고양이", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 코딩 고양이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-cat" }] },
-        { runnerId: "coding-orange-cat", name: "주황 고양이", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 주황 고양이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-orange-cat" }] },
-        { runnerId: "coding-shrimp", name: "주황 새우", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 주황 새우입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-shrimp" }] },
-        { runnerId: "coding-fish", name: "파란 물고기", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 파란 물고기입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-fish" }] },
-        {
-          runnerId: "coding-vtuber",
-          name: "핑크 버튜버",
-          skins: [
-            { skinId: "default", name: "기본 스킨", description: "헤드셋을 쓰고 코딩하는 핑크 버튜버입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-vtuber" },
-            { skinId: "pool-party", name: "수영장 파티", description: "선글라스와 파란 도트 비키니로 여름 코딩을 즐깁니다.", requiredActiveSeconds: 18_000, owned: false, equipped: false }
-          ]
-        },
+        { runnerId: "coding-cat", name: "코딩 고양이", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 코딩 고양이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-cat" && selection.skinId === "default" }, { skinId: "space-cat", name: "우주냥", description: "투명 헬멧과 우주복을 입고 무중력으로 떠다니는 고양이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-cat" && selection.skinId === "space-cat" }] },
+        { runnerId: "coding-shrimp", name: "코딩 새우", skins: [{ skinId: "default", name: "기본 스킨", description: "RunDev의 기본 코딩 새우입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-shrimp" && selection.skinId === "default" }, { skinId: "crispy-shrimp", name: "바삭새우", description: "황금빛 튀김옷과 눈물이 그렁그렁한 눈으로 헤엄치는 새우입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-shrimp" && selection.skinId === "crispy-shrimp" }] },
         {
           runnerId: "coding-chubby-cat",
-          name: "하찮은 뚱냥이",
+          name: "뚱냥이",
           skins: [
             {
               skinId: "default",
@@ -308,10 +301,22 @@ export async function getRunnerSkinCollection(): Promise<RunnerSkinCollection> {
               description: "삐뚤한 낙서선으로 그린 통통하고 하찮은 고양이입니다.",
               requiredActiveSeconds: 0,
               owned: true,
-              equipped: selection.runnerId === "coding-chubby-cat"
-            }
+              equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "default"
+            },
+            { skinId: "teddy-hoodie", name: "곰돌이 후드", description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "teddy-hoodie" }
           ]
-        }
+        },
+        {
+          runnerId: "coding-vtuber",
+          name: "핑크 버튜버",
+          skins: [
+            { skinId: "default", name: "기본 스킨", description: "헤드셋을 쓰고 코딩하는 핑크 버튜버입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-vtuber" && selection.skinId === "default" },
+            { skinId: "pool-party", name: "수영장 파티", description: "분홍색 포니테일과 파란 도트 수영복으로 여름 코딩을 즐깁니다.", requiredActiveSeconds: 18_000, owned: false, equipped: false },
+            { skinId: "santa", name: "산타", description: "산타 모자와 포근한 빨간 재킷으로 겨울 코딩을 즐깁니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-vtuber" && selection.skinId === "santa" }
+          ]
+        },
+        { runnerId: "coding-hacker", name: "블루 해커", skins: [{ skinId: "default", name: "기본 스킨", description: "파란 단발머리와 청록색 후드 디테일이 돋보이는 해커입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-hacker" && selection.skinId === "default" }, { skinId: "pool-party", name: "수영장 파티", description: "번 헤어와 조개핀, 따뜻한 색상의 짧은 반바지로 여름 코딩을 즐깁니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-hacker" && selection.skinId === "pool-party" }] },
+
       ]
     };
   }
@@ -322,7 +327,14 @@ export async function equipRunnerSkin(
   runnerId: RunnerId,
   skinId: RunnerSkinId
 ): Promise<RunnerSelection> {
-  if (!isTauri()) return { runnerId, skinId };
+  if (!isTauri()) {
+    const collection = await getRunnerSkinCollection();
+    const skin = collection.characters.find(item => item.runnerId === runnerId)?.skins.find(item => item.skinId === skinId);
+    if (!skin?.owned) throw new Error("이 스킨은 누적 집중 시간을 달성한 뒤 사용할 수 있습니다.");
+    const selection = { runnerId, skinId };
+    localStorage.setItem(PREVIEW_RUNNER_KEY, JSON.stringify(selection));
+    return selection;
+  }
   return invoke<RunnerSelection>("equip_runner_skin", { runnerId, skinId });
 }
 
@@ -478,14 +490,16 @@ export async function setSystemPanelExpanded(
   expanded: boolean,
   expansionSide: "left" | "right" = "right",
   previousExpansionSide?: "left" | "right",
-  summaryPinned = false
+  summaryPinned = false,
+  learningPanel = false
 ) {
   if (!isTauri()) return;
   await invoke("set_system_panel_expanded", {
     expanded,
     expansionSide,
     previousExpansionSide,
-    summaryPinned
+    summaryPinned,
+    learningPanel
   });
 }
 

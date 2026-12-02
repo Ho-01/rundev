@@ -1,0 +1,312 @@
+{
+  "idle": {
+    "frames": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0
+    ],
+    "durations": [
+      900,
+      140,
+      900,
+      140,
+      900,
+      140,
+      1200
+    ]
+  },
+  "grabbed": {
+    "frames": [
+      0,
+      1,
+      0,
+      2
+    ],
+    "durations": [
+      280,
+      180,
+      280,
+      180
+    ]
+  },
+  "feeding": {
+    "frames": [
+      0,
+      1,
+      2,
+      1,
+      2,
+      3
+    ],
+    "durations": [
+      120,
+      110,
+      110,
+      110,
+      110,
+      180
+    ]
+  },
+  "typingMs": 110,
+  "runners": {
+    "coding-cat": {
+      "direction": 1,
+      "walkMs": 170,
+      "blink": null,
+      "heldScale": 1.75
+    },
+    "coding-shrimp": {
+      "direction": 1,
+      "walkMs": 170,
+      "blink": 2,
+      "heldScale": 1.5
+    },
+    "coding-vtuber": {
+      "direction": -1,
+      "walkMs": 170,
+      "blink": 3,
+      "heldScale": 1.45
+    },
+    "coding-vtuber/pool-party": {
+      "direction": -1,
+      "walkMs": 260,
+      "blink": 3,
+      "heldScale": 1.15
+    },
+    "coding-chubby-cat": {
+      "direction": -1,
+      "walkMs": 210,
+      "blink": 2,
+      "heldScale": 1.2
+    },
+    "coding-hacker": {
+      "direction": -1,
+      "walkMs": 90,
+      "blink": 3,
+      "heldScale": 1.35,
+      "walkFiles": [
+        "roam.png",
+        "roam-02.png",
+        "roam-03.png",
+        "roam-04.png",
+        "roam-05.png",
+        "roam-06.png",
+        "roam-07.png",
+        "roam-08.png"
+      ],
+      "feedFiles": [
+        "feed-ready.png",
+        "feed-reach.png",
+        "feed-bite.png",
+        "feed-close.png",
+        "feed-chew.png",
+        "feed-chew-soft.png",
+        "feed-swallow.png",
+        "feed-rest.png"
+      ],
+      "feeding": {
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          4,
+          5,
+          6,
+          7
+        ],
+        "durations": [
+          120,
+          90,
+          110,
+          90,
+          110,
+          110,
+          110,
+          110,
+          150,
+          100
+        ]
+      },
+      "walkStridePx": 112
+    },
+    "coding-vtuber/santa": {
+      "direction": -1,
+      "walkMs": 170,
+      "blink": 3,
+      "heldScale": 1.45
+    },
+    "coding-chubby-cat/teddy-hoodie": {
+      "direction": -1,
+      "walkMs": 210,
+      "blink": 2,
+      "heldScale": 1.2,
+      "walkStridePx": 64
+    },
+    "coding-cat/space-cat": {
+      "direction": -1,
+      "walkMs": 170,
+      "blink": null,
+      "heldScale": 1.2,
+      "floating": {
+        "periodMs": 2400,
+        "bobPx": 1.2,
+        "tiltDeg": 1.4,
+        "travelPxPerSecond": 24
+      },
+      "grabbed": {
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      }
+    },
+    "coding-shrimp/crispy-shrimp": {
+      "direction": 1,
+      "walkMs": 190,
+      "blink": 2,
+      "heldScale": 1.2,
+      "floating": {
+        "periodMs": 1800,
+        "bobPx": 1.1,
+        "tiltDeg": 1.8,
+        "travelPxPerSecond": 36
+      },
+      "grabbed": {
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      }
+    },
+    "coding-hacker/pool-party": {
+      "direction": -1,
+      "walkMs": 90,
+      "blink": 2,
+      "heldScale": 1.25,
+      "walkFiles": [
+        "roam.png",
+        "roam-02.png",
+        "roam-03.png",
+        "roam-04.png",
+        "roam-05.png",
+        "roam-06.png",
+        "roam-07.png",
+        "roam-08.png"
+      ],
+      "walkStridePx": 112,
+      "walking": {
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "durations": [
+          30,
+          120,
+          110,
+          100,
+          80,
+          80,
+          110,
+          90
+        ]
+      }
+    }
+  },
+  "typing": {
+    "frames": [
+      0,
+      1,
+      2,
+      1
+    ],
+    "durations": [
+      110,
+      110,
+      110,
+      110
+    ]
+  },
+  "effects": {
+    "typing": {
+      "liftPx": 1,
+      "tiltDeg": 1
+    },
+    "whip": {
+      "durationMs": 820,
+      "loopMs": 1800,
+      "easing": [
+        0.2,
+        0.72,
+        0.2,
+        1
+      ],
+      "poses": [
+        {
+          "offset": 0,
+          "x": 0,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "offset": 0.2,
+          "x": 1.2,
+          "y": -0.6,
+          "angle": 3.6
+        },
+        {
+          "offset": 0.36,
+          "x": 3,
+          "y": 0.6,
+          "angle": 6
+        },
+        {
+          "offset": 0.61,
+          "x": -3.6,
+          "y": -1.2,
+          "angle": -5.4
+        },
+        {
+          "offset": 0.78,
+          "x": -1.8,
+          "y": 0,
+          "angle": -2.4
+        },
+        {
+          "offset": 1,
+          "x": 0,
+          "y": 0,
+          "angle": 0
+        }
+      ]
+    }
+  }
+}

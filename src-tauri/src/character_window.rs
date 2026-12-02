@@ -264,6 +264,7 @@ pub async fn set_visible(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<CharacterWindowState, String> {
+    let _focus = crate::window_lifecycle::preserve_main_focus(&app);
     if visible {
         restore_window(&app, &state.pool).await?;
     }
@@ -390,7 +391,11 @@ pub fn start_pointer_follower(app: AppHandle) {
                     let progress = (now.duration_since(segment.started).as_secs_f64()
                         / segment.duration.as_secs_f64())
                     .clamp(0.0, 1.0);
-                    let eased = progress * progress * (3.0 - 2.0 * progress);
+                    let eased = if segment.grounded_walk {
+                        progress
+                    } else {
+                        progress * progress * (3.0 - 2.0 * progress)
+                    };
                     let x = segment.from.x as f64 + (segment.to.x - segment.from.x) as f64 * eased;
                     let y = segment.from.y as f64 + (segment.to.y - segment.from.y) as f64 * eased
                         - (std::f64::consts::PI * eased).sin() * segment.arc_height;
@@ -407,7 +412,12 @@ pub fn start_pointer_follower(app: AppHandle) {
                 }
 
                 if now >= next_roam_at {
-                    if let Some(next) = next_roam_segment(&window, &mut random_state) {
+                    let pool = app.state::<AppState>().pool.clone();
+                    let selection = crate::runner_skins::selection(&pool).await.ok();
+                    let runner_id = selection.as_ref().map(|item| item.runner_id.as_str()).unwrap_or("coding-cat");
+                    let motion_key = selection.as_ref().filter(|item| item.skin_id != "default")
+                        .map(|item| format!("{}/{}", item.runner_id, item.skin_id)).unwrap_or_else(|| runner_id.to_string());
+                    if let Some(next) = next_roam_segment(&window, &mut random_state, &motion_key) {
                         let direction = if next.to.x >= next.from.x { 1 } else { -1 };
                         emit_motion(&app, true, direction);
                         roam_segment = Some(RoamSegment { direction, ..next });
@@ -434,6 +444,7 @@ struct RoamSegment {
     duration: Duration,
     arc_height: f64,
     direction: i8,
+    grounded_walk: bool,
 }
 
 fn emit_motion(app: &AppHandle, moving: bool, direction: i8) {
@@ -463,7 +474,24 @@ fn next_roam_speed(random_state: &mut u64) -> f64 {
     ROAM_SPEED_MIN + next_random(random_state, span) as f64
 }
 
-fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64) -> Option<RoamSegment> {
+fn walk_speed_for_runner(runner_id: &str, physical_size: f64) -> Option<f64> {
+    static MOTION: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    let motion = MOTION.get_or_init(|| serde_json::from_str(include_str!("../../src/content/runner-motion.json")).expect("packaged runner motion"));
+    let profile = motion.get("runners")?.get(runner_id)?;
+    if let Some(speed) = profile.get("floating").and_then(|value| value.get("travelPxPerSecond")).and_then(|value| value.as_f64()) {
+        return if physical_size > 0.0 && speed > 0.0 { Some(speed * physical_size / 48.0) } else { None };
+    }
+    let stride = profile.get("walkStridePx")?.as_f64()?;
+    let frames = profile.get("walkFiles").and_then(|files| files.as_array()).map_or(4.0, |files| files.len() as f64);
+    let frame_ms = profile.get("walkMs")?.as_f64()?;
+    if physical_size <= 0.0 || stride <= 0.0 || frames <= 0.0 || frame_ms <= 0.0 { return None; }
+    let cycle_ms = profile.get("walking").and_then(|clip| clip.get("durations")).and_then(|durations| durations.as_array())
+        .map(|durations| durations.iter().filter_map(|duration| duration.as_f64()).sum::<f64>()).unwrap_or(frames * frame_ms);
+    if cycle_ms <= 0.0 { return None; }
+    Some(stride / 256.0 * physical_size / (cycle_ms / 1000.0))
+}
+
+fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64, runner_id: &str) -> Option<RoamSegment> {
     let monitor = window.current_monitor().ok().flatten()?;
     let work = monitor.work_area();
     let size = window.outer_size().ok()?;
@@ -506,17 +534,30 @@ fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64) -> O
     let from = current;
     let bounded_from =
         PhysicalPosition::new(current.x.clamp(min_x, max_x), current.y.clamp(min_y, max_y));
-    let to = PhysicalPosition::new(
+    let mut to = PhysicalPosition::new(
         min_x + next_random(random_state, (max_x - min_x + 1) as u64) as i32,
         min_y + next_random(random_state, (max_y - min_y + 1) as u64) as i32,
     );
-    let distance = (((to.x - from.x) as f64).powi(2) + ((to.y - from.y) as f64).powi(2)).sqrt();
-    let speed = next_roam_speed(random_state);
-    let duration = Duration::from_secs_f64((distance / speed).clamp(0.9, 8.0));
+    let gait_speed = walk_speed_for_runner(runner_id, f64::from(size.width));
+    let grounded_walk = gait_speed.is_some();
+    let speed = gait_speed.unwrap_or_else(|| next_roam_speed(random_state));
+    let mut distance = (((to.x - from.x) as f64).powi(2) + ((to.y - from.y) as f64).powi(2)).sqrt();
+    if grounded_walk && distance > speed * 8.0 {
+        let fraction = speed * 8.0 / distance;
+        to = PhysicalPosition::new(
+            (f64::from(from.x) + f64::from(to.x - from.x) * fraction).round() as i32,
+            (f64::from(from.y) + f64::from(to.y - from.y) * fraction).round() as i32,
+        );
+        distance = (((to.x - from.x) as f64).powi(2) + ((to.y - from.y) as f64).powi(2)).sqrt();
+    }
+    if distance < 1.0 { return None; }
+    let duration = Duration::from_secs_f64((distance / speed).clamp(if grounded_walk { 0.18 } else { 0.9 }, 8.0));
     let requested_arc = (distance / 12.0).clamp(18.0, 60.0);
     let top_clearance = f64::from(bounded_from.y.min(to.y) - min_y);
     let bottom_clearance = f64::from(max_y - bounded_from.y.max(to.y));
-    let arc_height = if top_clearance >= requested_arc {
+    let arc_height = if grounded_walk {
+        0.0
+    } else if top_clearance >= requested_arc {
         requested_arc
     } else if bottom_clearance >= requested_arc {
         -requested_arc
@@ -532,6 +573,7 @@ fn next_roam_segment(window: &tauri::WebviewWindow, random_state: &mut u64) -> O
         duration,
         arc_height,
         direction: 1,
+        grounded_walk,
     })
 }
 
@@ -687,10 +729,30 @@ pub fn show_context_menu(app: AppHandle) -> Result<(), String> {
 }
 
 pub async fn toggle_pointer_following(app: &AppHandle) -> Result<(), String> {
-    let follow = !FOLLOW_POINTER.load(Ordering::Relaxed);
+    apply_pointer_following(app, !FOLLOW_POINTER.load(Ordering::Relaxed))
+        .await
+        .map(|_| ())
+}
+
+#[tauri::command]
+pub async fn set_pointer_following(
+    follow: bool,
+    app: AppHandle,
+) -> Result<CharacterWindowState, String> {
+    apply_pointer_following(&app, follow).await
+}
+
+async fn apply_pointer_following(
+    app: &AppHandle,
+    follow: bool,
+) -> Result<CharacterWindowState, String> {
+    let _focus = crate::window_lifecycle::preserve_main_focus(app);
+    let state = app.state::<AppState>();
+    if follow && setting(&state.pool, VISIBLE_KEY).await?.as_deref() != Some("true") {
+        set_visible(true, app.clone(), app.state::<AppState>()).await?;
+    }
     FOLLOW_POINTER.store(follow, Ordering::Relaxed);
     crate::tray::set_pointer_following(follow);
-    let state = app.state::<AppState>();
     save_setting(&state.pool, FOLLOW_POINTER_KEY, follow.to_string()).await?;
     if follow {
         DRAGGING.store(false, Ordering::Relaxed);
@@ -704,18 +766,16 @@ pub async fn toggle_pointer_following(app: &AppHandle) -> Result<(), String> {
         save_current_position(app, &state.pool).await?;
     }
     let visible = setting(&state.pool, VISIBLE_KEY).await?.as_deref() == Some("true");
-    let _ = app.emit(
-        "character-window-state-changed",
-        CharacterWindowState {
-            visible,
-            follow_pointer: follow,
-            roaming: ROAMING.load(Ordering::Relaxed),
-            moving: MOVING.load(Ordering::Relaxed),
-            direction: MOTION_DIRECTION.load(Ordering::Relaxed),
-            size: window_logical_size(),
-        },
-    );
-    Ok(())
+    let next = CharacterWindowState {
+        visible,
+        follow_pointer: follow,
+        roaming: ROAMING.load(Ordering::Relaxed),
+        moving: MOVING.load(Ordering::Relaxed),
+        direction: MOTION_DIRECTION.load(Ordering::Relaxed),
+        size: window_logical_size(),
+    };
+    let _ = app.emit("character-window-state-changed", &next);
+    Ok(next)
 }
 
 #[tauri::command]
@@ -944,7 +1004,33 @@ async fn save_setting(pool: &SqlitePool, key: &str, value: String) -> Result<(),
 
 #[cfg(test)]
 mod tests {
-    use super::{clamp_window_logical_size, file_drop_logical_size_for};
+    use super::{clamp_window_logical_size, file_drop_logical_size_for, walk_speed_for_runner};
+
+    #[test]
+    fn hacker_travel_matches_one_stride_per_animation_cycle_at_each_size() {
+        let speed = walk_speed_for_runner("coding-hacker", 48.0).unwrap();
+        let cycle_seconds = 8.0 * 0.09;
+        assert!((speed * cycle_seconds - 112.0 / 256.0 * 48.0).abs() < 1e-9);
+        assert_eq!(walk_speed_for_runner("coding-hacker", 96.0), Some(speed * 2.0));
+        assert_eq!(walk_speed_for_runner("coding-hacker", 0.0), None);
+        assert_eq!(walk_speed_for_runner("coding-fish", 48.0), None);
+    }
+
+    #[test]
+    fn teddy_hoodie_uses_its_own_gentle_walk_speed() {
+        let speed = walk_speed_for_runner("coding-chubby-cat/teddy-hoodie", 96.0).unwrap();
+        assert!((speed * (4.0 * 0.21) - 64.0 / 256.0 * 96.0).abs() < 1e-9);
+        assert_eq!(walk_speed_for_runner("coding-chubby-cat", 96.0), None);
+    }
+
+    #[test]
+    fn approved_floating_skins_match_preview_speed_at_each_size() {
+        for (runner, speed) in [("coding-cat/space-cat", 24.0), ("coding-shrimp/crispy-shrimp", 36.0)] {
+            assert_eq!(walk_speed_for_runner(runner, 48.0), Some(speed));
+            assert_eq!(walk_speed_for_runner(runner, 96.0), Some(speed * 2.0));
+            assert_eq!(walk_speed_for_runner(runner, 0.0), None);
+        }
+    }
 
     #[test]
     fn clamps_user_selected_character_size() {

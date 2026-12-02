@@ -280,3 +280,64 @@ AI 보상 전용 `context-runner`는 활성 특성 및 사용 포인트 계산�
 10 XP 마일스톤 환산값을 함께 반환하고 React는 이 값을 그대로 표시한다. 다음 보상
 안내에는 특성별 소수 XP 잔여분과 당일 재장전 지급 여부를 반영한 정수 지급량도
 포함한다.
+## Learning 창
+
+`learning_window`는 앱 메뉴 command와 캐릭터 네이티브 메뉴의 공통 진입점이다.
+`window_lifecycle::ensure`로 `learning` 창을 지연 생성/재사용하고, 표시와 포커스에
+성공한 뒤 `hide_main`으로 팝오버를 닫는다. Learning의 닫기 요청은 기존 팝오버의
+hide 정책과 구분해 WebView를 해제한다. 학습 내용은 ADR 0048의 임시 검증 범위다.
+
+`learning` service는 ADR 0049에 따라 명시적으로 확인한 문항의 ID/최초 풀이 시각을
+`learning_completions`에 저장한다. command가 service를 호출하며, service는 허용된
+버전별 문항 ID를 검증한 뒤 OX 묶음도 하나의 transaction으로 기록한다. 중복 제출은
+최초 시각과 개수를 바꾸지 않으며, 응답 원문·정오답·XP는 저장하거나 변경하지 않는다.
+
+## 데일리 간편 학습
+
+ADR 0057의 learningPanel 레이아웃에서는 기존 main 창을 왼쪽으로 확장해 총 640 논리 픽셀을 사용한다. 세로 높이는 메인 콘텐츠 측정을 그대로 사용하고 DPI 및 작업 영역에 맞춘다. 높이 갱신은 LAYOUT_WIDTH에 저장한 학습 너비를 유지한다. 별도 학습 창을 생성하지 않는다.
+
+컬렉션의 명시적 장착은 ADR 0059를 따른다. runner_skins::equip_skin이 보유 여부를 검증하고 스킨 loadout과 선택 캐릭터를 한 transaction에서 저장한다. command는 성공한 선택만 기존 runner-selection-changed 이벤트와 트레이에 반영한다.
+
+- daily_learning service가 하루 3문제 선정과 현재 문항/선택의 로컬 영속성을 소유한다.
+  get_daily_learning, answer_daily_learning, next_daily_learning은 이 service만 호출한다.
+- migration 0016의 단일 진행 슬롯에 묶음 날짜, 버전 있는 문항 ID 목록, cursor와 현재
+  O/X/모르겠어요 enum을 저장한다. 선택과 completion 원장 기록은 하나의 transaction이다.
+- 묶음 날짜가 로컬 오늘보다 이전이면 미완료여도 새 3문제로 교체하고 직전 묶음 문항은 우선 제외한다. 날짜·문항 ID를 검증하고 중복 답변/다음 요청이
+  두 번 이동하거나 완료 사실을 중복 생성하지 않도록 한다. 다음 이동 시 선택을 지운다.
+- learning_window의 open_learning은 별도 창을 생성하지 않고 main 트레이를 표시한다.
+  AtomicBool의 일회성 요청을 main의 리스너와 초기 마운트에서 소비한다.
+
+- 갱신은 묶음 date를 기준으로 한다. completedDate는 호환용 완료 메타데이터로 유지한다.
+  같은 날짜 재열기와 시계 역행에는 현재 묶음을 유지한다. 무한 모드 및 누적 기록은 보존한다. ADR 0056을 따른다.
+
+## 사용자 지정 활동 앱
+
+activity/settings는 app_settings의 activity.app_overrides에 사용자 추가/기본 앱 제외만 저장한다. activity/catalog의 플랫폼 기본 목록과 병합하며 매 활동 샘플에서 반영한다. 앱 변경 시 기존 세션은 일반 앱 전환과 동일하게 닫혀 기존 시간과 XP를 유지한다. 초기화는 이 설정 키만 삭제한다. activity/discovery는 사용자 요청에 한해 OS 목록을 blocking worker에서 읽고 앱 이름/식별자만 반환한다. Windows는 시작 메뉴 실행 파일 바로가기/전면 창 있는 프로세스, macOS는 Applications 번들/NSWorkspace 실행 앱을 사용한다. ADR 0052를 따른다.
+
+## 추가 학습과 문제 도감
+
+ADR 0058에 따라 명시적 문항 선택은 practice.catalog=true로 구분한다. catalog 진행의 다음 문항은 현재 분야 미풀이 → 다음 분야 미풀이 → 문항·분야 순서 복습으로 선정하며, 새 문항의 field_id도 같은 transaction에서 저장한다. 기존 JSON의 누락 필드는 false로 읽어 명시적 분야별 무한 모드의 호환성을 유지한다.
+
+daily_learning은 단일 JSON 슬롯의 선택적 practice 필드에 추가 학습 문항/답 선택을 저장한다. 도감에서 지정한 문항 또는 미풀이 우선 문항을 열며, 모두 푼 뒤에는 순환한다. 답 선택과 completion 기록은 한 transaction이고 daily cursor/completedDate와 XP는 변경하지 않는다. 일일 갱신에도 practice를 유지한다. ADR 0051을 따른다.
+
+## 공통 학습 문제은행
+
+ADR 0053에 따라 learning service가 src/content/learning/bank.json을 include_str!로 패키지에 포함한다. 현재 문항/분야와 근거 URL의 단일 기준이며 기존 TCP completion ID를 보존한다. daily_learning의 미풀이/복습 선정은 가능한 한 분야가 다른 문제를 우선한다. 기왕 시작한 묶음은 그대로 유지하고 새 묶음부터 반영한다. 도감에서 고른 모든 분야의 문항을 기존 practice 슬롯으로 저장한다. open_learning_reference는 등록된 문항 ID에 해당하는 HTTPS 근거만 열고, 기존 RFC 절 번호도 호환한다.
+
+## 문항별 정답률과 공식 용어 링크
+
+ADR 0054 및 migration 0017의 learning_question_stats는 문항 ID별 correct_count/incorrect_count를 소유한다. daily_learning의 첫 O/X 답변에서 learning::record_answer가 패키지 정답과 비교한다. 통계·현재 답·completion 기록은 같은 transaction으로 저장하며 동일 슬롯의 재제출은 횟수를 올리지 않는다. 모르겠어요는 제외하고, 기존 완료 기록은 정오답으로 이관하지 않는다. get_learning_stats는 횟수를 반환하며 점수/XP/외부 전송은 없다. 종전 문서의 정오답 미보관 결정은 이 집계 범위에 한해 변경되며 개별 회차 이력은 보관하지 않는다.
+
+공식 근거 URL은 문항 및 용어의 등록 ID에 한해 조회한다. term ID는 completion이나 정답률의 허용 문항으로 취급하지 않는다. 용어 데이터도 공통 JSON에 포함하고 Rust가 질문-용어 연결을 초기화 때 검증한다.
+
+## 분야별 무한 모드
+
+ADR 0055의 practice.fieldId는 선택적 JSON 필드다. 예전 슬롯은 전체 분야로 읽는다. open_practice는 범위 지정 없이 기존 슬롯을 이어가며, open_practice_in_field는 실제 분야 또는 명시적인 all 범위를 검증한다. 지정 문항이 분야에 속하지 않으면 쓰지 않는다. 해당 분야에서 미풀이 우선으로 고르고 모두 푼 뒤 순환하며, 한 문항만 있는 분야도 다음 회차로 계속 풀 수 있다. 다음 회차는 선택을 지우고 분야를 유지한다. daily cursor와 정답률의 집계/중복 방지 규칙은 그대로다.
+
+## 캐릭터 컬렉션의 명시적 장착
+
+컬렉션의 명시적 장착은 ADR 0059를 따른다. runner_skins::equip_skin이 보유 여부를 검증하고 스킨 loadout과 선택 캐릭터를 한 transaction에서 저장한다. command는 성공한 선택만 기존 runner-selection-changed 이벤트와 트레이에 반영한다.
+
+ADR 0060에 따라 set_pointer_following은 기존 네이티브 메뉴와 공통 application 함수를 사용한다. 추종을 켤 때 필요한 캐릭터 표시와 자유 이동 해제를 Rust에서 수행하고 CharacterWindowState를 반환·전파한다. 캐릭터는 focus=false로 생성하며, 표시·추종 작업은 window_lifecycle의 중첩 가능한 포커스 guard로 열려 있던 메인을 유지한다. 일반 blur는 짧은 지연 후 포커스·창 generation을 재확인하고 숨긴다. 외부 클릭의 hide 정책은 그대로 유지한다. 캐릭터 우클릭 메뉴에는 학습 진입점을 두지 않는다.
+
+해커 지망생의 배회는 runner-motion.json의 walkStridePx·walkMs·walkFiles에서 한 주기의 이동 속도를 계산한다. 네이티브가 물리 창 크기를 적용해 위치를 소유하며, 일정한 걷기 속도와 평면 경로를 사용한다. 긴 무작위 목표점은 8초 분량의 거리로 줄여 시간 상한 때문에 보폭보다 빨라지지 않게 한다. 다른 캐릭터의 기존 배회와 마우스 따라다니기 경로는 유지한다. 새 수집·영속성 항목은 없다(ADR 0062).

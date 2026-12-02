@@ -1,0 +1,31 @@
+.activity-app-dialog { width:100%; max-width:380px; height:min(480px, calc(100% - 20px)); max-height:calc(100% - 20px); min-height:0; padding:12px; display:flex; flex-direction:column; gap:10px; overflow:hidden; font-family:var(--rundev-font-ui); }
+.activity-app-dialog > * { flex-shrink:0; }
+.activity-app-dialog > p { margin:0; }
+.activity-app-body { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:10px; padding-right:5px; scrollbar-width:thin; scrollbar-color:#ffffff30 transparent; scrollbar-gutter:stable; }
+.activity-app-body > * { flex-shrink:0; }
+.activity-app-body::-webkit-scrollbar { width:5px; }
+.activity-app-body::-webkit-scrollbar-track { background:transparent; }
+.activity-app-body::-webkit-scrollbar-thumb { background:#ffffff30; border-radius:8px; }
+.activity-app-body::-webkit-scrollbar-thumb:hover { background:#ffffff50; }
+.activity-app-title { display:flex; align-items:center; justify-content:space-between; }
+.activity-app-title h2 { margin:0; }
+.activity-app-dialog button { display:inline-flex; align-items:center; justify-content:center; gap:4px; flex-shrink:0; white-space:nowrap; cursor:pointer; color:inherit; border:1px solid #ffffff20; border-radius:6px; background:#ffffff08; padding:5px 8px; font:inherit; font-size:10px; }
+.activity-app-dialog button svg { flex-shrink:0; }
+.activity-app-dialog button:disabled { opacity:.45; cursor:default; }
+.activity-app-dialog button:focus-visible,.activity-app-dialog input:focus-visible { outline:2px solid var(--rundev-accent); outline-offset:2px; }
+.activity-app-dialog nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; flex-shrink:0; }
+.activity-app-dialog nav button { min-width:0; padding:7px 2px; flex-direction:column; gap:5px; }
+.activity-app-dialog nav button[aria-pressed=true] { color:var(--rundev-accent); border-color:var(--rundev-accent); }
+.activity-app-dialog input { width:100%; min-width:0; color:inherit; background:#ffffff08; border:1px solid #ffffff20; border-radius:6px; padding:8px; font:inherit; font-size:11px; }
+.activity-app-list { min-height:60px; }
+.activity-app-item { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #ffffff0c; }
+.activity-app-item>span { min-width:0; flex:1; }
+.activity-app-item strong,.activity-app-item small { display:block; overflow-wrap:anywhere; font-size:11px; }
+.activity-app-item small { color:#99999f; font-size:9px; margin-top:3px; }
+.activity-app-dialog .activity-app-note { margin:0; font-size:9px; }
+.activity-app-reset { display:flex; gap:5px; flex-wrap:wrap; font-size:10px; }
+.activity-app-dialog form { display:grid; gap:8px; }
+.activity-app-dialog label { display:grid; gap:4px; font-size:10px; }
+.activity-app-entry { background:transparent; color:inherit; border:0; padding:0; width:100%; text-align:left; cursor:pointer; font:inherit; }
+.activity-app-entry:focus-visible { outline:2px solid var(--rundev-accent); outline-offset:3px; border-radius:4px; }
+.activity-app-entry.activity-metric { padding:2px 9px 3px 0; }

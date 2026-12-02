@@ -4,6 +4,8 @@ mod macos;
 mod windows;
 
 pub(crate) mod catalog;
+pub(crate) mod discovery;
+pub(crate) mod settings;
 
 use chrono::{Local, Utc};
 use serde::Serialize;
@@ -28,6 +30,7 @@ struct PlatformSnapshot {
 }
 
 impl PlatformSnapshot {
+    #[cfg(test)]
     fn eligible_identifier(&self) -> Option<&str> {
         if self.locked || self.idle_for >= IDLE_TIMEOUT {
             return None;
@@ -77,11 +80,26 @@ async fn run(pool: SqlitePool, app: AppHandle) {
         interval.tick().await;
         crate::diagnostics::heartbeat("activity");
         let snapshot = platform_snapshot();
+        let rules = match settings::load(&pool).await {
+            Ok(rules) => rules,
+            Err(error) => {
+                tracing::warn!(%error, "Activity app settings unavailable");
+                continue;
+            }
+        };
         let rundev_is_foreground = snapshot
             .app_identifier
             .as_deref()
             .is_some_and(catalog::is_rundev);
-        let next_identifier = snapshot.eligible_identifier().map(str::to_owned);
+        let next_identifier = if !snapshot.locked && snapshot.idle_for < IDLE_TIMEOUT {
+            snapshot
+                .app_identifier
+                .as_deref()
+                .filter(|id| settings::accepts(&rules, id))
+                .map(str::to_owned)
+        } else {
+            None
+        };
         let next_date = Local::now().date_naive().to_string();
 
         if next_date != current_date {

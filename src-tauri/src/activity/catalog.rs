@@ -1,3 +1,12 @@
+pub(super) fn defaults() -> &'static [&'static str] {
+    #[cfg(windows)]
+    return WINDOWS_APPS;
+    #[cfg(target_os = "macos")]
+    return MACOS_APPS;
+    #[cfg(not(any(windows, target_os = "macos")))]
+    &[]
+}
+
 pub(super) fn is_developer_app(identifier: &str) -> bool {
     let identifier = identifier.to_ascii_lowercase();
 

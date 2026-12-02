@@ -1,0 +1,16 @@
+import { ArrowLeftRight, Send, BookOpen, Globe, LockKeyhole, Route, Network, Terminal, Database, GitBranch, Cpu, Braces, Boxes, ShieldCheck, Layers, Timer, Lock, MemoryStick, Folder, Plug, ListTree, Repeat, Columns2, ListFilter, Table, Copy, List, ListOrdered, Hash, ChartNoAxesCombined, Zap, Binary, Workflow, Tags, Trash2, FileCode, Clock, TriangleAlert, Blocks, Box, Ruler, FlaskConical, KeyRound, Shield, FileCheck, ScanEye, type LucideIcon } from "lucide-react";
+
+type Topic = { name: string; description: string; icon: LucideIcon };
+type Field = { id: string; name: string; description: string; icon: LucideIcon; topics: Topic[] };
+const topics = (names: string[], descriptions: string[], icons: LucideIcon[]): Topic[] => names.map((name, i) => ({ name, description: descriptions[i], icon: icons[i] }));
+export const learningFields: Field[] = [
+  { id: "network", name: "네트워크", description: "연결과 데이터 전송", icon: Network, topics: topics(["TCP", "UDP", "DNS", "HTTP", "TLS", "라우팅"], ["순서 보장과 재전송", "가벼운 데이터 전송", "이름을 주소로 변환", "웹의 요청과 응답", "통신 암호화와 인증", "목적지까지 경로 선택"], [ArrowLeftRight, Send, BookOpen, Globe, LockKeyhole, Route]) },
+  { id: "os", name: "운영체제", description: "프로세스와 자원 관리", icon: Terminal, topics: topics(["프로세스·스레드", "스케줄링", "동기화", "가상 메모리", "파일 시스템", "입출력"], ["실행 단위와 차이", "CPU 시간 배분", "공유 자원의 충돌 방지", "주소 공간과 페이지", "파일 저장과 관리", "장치와 데이터 교환"], [Layers, Timer, Lock, MemoryStick, Folder, Plug]) },
+  { id: "db", name: "데이터베이스", description: "저장과 조회의 원리", icon: Database, topics: topics(["인덱스", "트랜잭션", "격리 수준", "정규화", "SQL", "복제"], ["검색을 빠르게 하는 구조", "작업 묶음의 일관성", "동시 작업의 영향 범위", "중복과 갱신 이상 정리", "데이터 조회와 조작", "데이터 사본 유지"], [ListTree, Repeat, Columns2, ListFilter, Table, Copy]) },
+  { id: "algo", name: "자료구조·알고리즘", description: "구조와 문제 해결", icon: GitBranch, topics: topics(["배열·연결 리스트", "스택·큐", "트리", "해시", "그래프", "시간 복잡도"], ["데이터 배치와 접근", "넣고 꺼내는 순서", "계층형 데이터 구조", "키로 값을 찾는 구조", "연결 관계와 탐색", "입력 크기와 연산량"], [List, ListOrdered, GitBranch, Hash, Network, ChartNoAxesCombined]) },
+  { id: "arch", name: "컴퓨터 구조", description: "명령어와 하드웨어", icon: Cpu, topics: topics(["CPU", "메모리 계층", "캐시", "명령어", "파이프라인", "데이터 표현"], ["명령어 실행과 제어", "속도와 용량의 계층", "가까이 저장해 빠르게", "기계가 수행하는 연산", "명령 처리의 중첩", "숫자와 문자의 비트 표현"], [Cpu, Layers, Zap, Binary, Workflow, Binary]) },
+  { id: "runtime", name: "언어·런타임", description: "코드가 실행되는 방식", icon: Braces, topics: topics(["타입 시스템", "메모리 관리", "가비지 컬렉션", "컴파일·인터프리트", "비동기", "예외 처리"], ["값과 연산의 제약", "메모리 확보와 해제", "불필요한 메모리 회수", "코드에서 실행까지", "대기와 실행 흐름", "실패의 전달과 복구"], [Tags, MemoryStick, Trash2, FileCode, Clock, TriangleAlert]) },
+  { id: "design", name: "소프트웨어 설계", description: "경계와 협력 설계", icon: Boxes, topics: topics(["모듈화", "객체 지향", "설계 원칙", "테스트", "분산 시스템", "API 설계"], ["책임과 의존 분리", "상태와 행동의 설계", "변경에 유연한 구조", "동작과 품질 검증", "여러 노드의 협력", "인터페이스와 계약"], [Blocks, Box, Ruler, FlaskConical, Network, Braces]) },
+  { id: "security", name: "보안", description: "인증과 데이터 보호", icon: ShieldCheck, topics: topics(["인증·인가", "암호화", "해시", "웹 보안", "인증서", "위협 모델링"], ["신원 확인과 권한", "키를 이용한 정보 보호", "요약값과 단방향성", "웹 공격과 방어", "공개키와 신원 연결", "위협과 대응책 식별"], [KeyRound, LockKeyhole, Hash, Shield, FileCheck, ScanEye]) },
+];
+export const canStudy = (field: string, topic: string) => field === "network" && topic === "TCP";

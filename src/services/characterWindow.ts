@@ -22,14 +22,34 @@ function isTauri() {
   return "__TAURI_INTERNALS__" in window;
 }
 
+const PREVIEW_STATE_KEY = "rundev.preview.character-window";
+function previewState(): CharacterWindowState {
+  let saved: Partial<CharacterWindowState> = {};
+  try { saved = JSON.parse(localStorage.getItem(PREVIEW_STATE_KEY) ?? "{}"); } catch { /* Ignore invalid preview settings. */ }
+  return { visible: saved?.visible === true, followPointer: saved?.followPointer === true, roaming: saved?.roaming === true, moving: false, direction: 1, size: 48 };
+}
+function savePreviewState(next: CharacterWindowState) {
+  localStorage.setItem(PREVIEW_STATE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent("rundev-character-preview-state", { detail: next }));
+  return next;
+}
+
 export async function getCharacterWindowState(): Promise<CharacterWindowState> {
-  if (!isTauri()) return { visible: false, followPointer: false, roaming: false, moving: false, direction: 1, size: 48 };
+  if (!isTauri()) return previewState();
   return invoke<CharacterWindowState>("get_state");
 }
 
 export async function setCharacterWindowVisible(visible: boolean): Promise<CharacterWindowState> {
-  if (!isTauri()) return { visible, followPointer: false, roaming: false, moving: false, direction: 1, size: 48 };
+  if (!isTauri()) return savePreviewState({ ...previewState(), visible });
   return invoke<CharacterWindowState>("set_visible", { visible });
+}
+
+export async function setCharacterPointerFollowing(follow: boolean): Promise<CharacterWindowState> {
+  if (!isTauri()) {
+    const current = previewState();
+    return savePreviewState({ ...current, followPointer: follow, visible: follow || current.visible, roaming: follow ? false : current.roaming });
+  }
+  return invoke<CharacterWindowState>("set_pointer_following", { follow });
 }
 
 export async function toggleCharacterRoaming() {
@@ -100,7 +120,11 @@ export async function getCharacterRunner(): Promise<RunnerSelection> {
 export async function subscribeCharacterWindowState(
   callback: (state: CharacterWindowState) => void
 ): Promise<UnlistenFn> {
-  if (!isTauri()) return () => {};
+  if (!isTauri()) {
+    const onState = (event: Event) => callback((event as CustomEvent<CharacterWindowState>).detail);
+    window.addEventListener("rundev-character-preview-state", onState);
+    return () => window.removeEventListener("rundev-character-preview-state", onState);
+  }
   return listen<CharacterWindowState>("character-window-state-changed", ({ payload }) => callback(payload));
 }
 
