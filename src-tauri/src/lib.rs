@@ -12,12 +12,15 @@ mod host_metrics;
 mod keyboard;
 mod learning;
 mod learning_window;
+mod notes;
+mod notes_window;
 mod progression;
 mod runner_skins;
 mod salary;
 mod tray;
 mod whip;
 mod window_lifecycle;
+mod window_pointer;
 mod xp_boost;
 
 use database::AppState;
@@ -131,13 +134,21 @@ pub fn run() {
         })
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
+                if window.label() == "notes" =>
+            {
+                notes_window::moved(window.app_handle());
+            }
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
                 if window.label() == "character" =>
             {
                 character_salary::position(window.app_handle());
             }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                if window.label() == "main" {
+                if window.label() == "notes" {
+                    use tauri::Emitter;
+                    let _ = window.emit("rundev-notes-close", ());
+                } else if window.label() == "main" {
                     window_lifecycle::hide_main(window.app_handle());
                 } else if window.label() == "character" {
                     let app = window.app_handle().clone();
@@ -153,6 +164,11 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            notes_window::open_notes,
+            notes_window::get_note,
+            notes_window::save_note,
+            notes_window::set_note_mode,
+            notes_window::hide_notes,
             commands::get_activity_apps,
             commands::set_activity_app,
             commands::reset_activity_apps,

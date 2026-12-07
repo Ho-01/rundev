@@ -10,9 +10,17 @@ const isTauri = "__TAURI_INTERNALS__" in window;
 const currentWindowLabel = isTauri ? getCurrentWindow().label : null;
 const isCharacterWindow = currentWindowLabel === "character";
 const isSalaryWindow = currentWindowLabel === "character-salary";
+const isNotesWindow = currentWindowLabel === "notes" || (!isTauri && location.hash === "#notes");
+if (!isTauri) {
+  window.addEventListener("hashchange", () => {
+    if ((location.hash === "#notes") !== isNotesWindow) location.reload();
+  });
+}
 // Import only the active window's tree. The salary companion does not load the
 // dashboard, charts, physics engine or character sprite catalog.
-const View = lazy(() => isSalaryWindow
+const View = lazy(() => isNotesWindow
+  ? import("./components/NotesWindow").then((module) => ({ default: module.NotesWindow }))
+  : isSalaryWindow
   ? import("./components/CharacterSalaryWindow").then((module) => ({ default: module.CharacterSalaryWindow }))
   : isCharacterWindow
     ? import("./components/CharacterWindow").then((module) => ({ default: module.CharacterWindow }))
