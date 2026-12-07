@@ -10,8 +10,7 @@ use tauri::{
 use crate::database::AppState;
 use crate::file_drop;
 
-#[cfg(windows)]
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+use crate::window_pointer::primary_mouse_button_pressed;
 
 const VISIBLE_KEY: &str = "character.window.visible";
 const X_KEY: &str = "character.window.x";
@@ -47,27 +46,6 @@ static DRAG_SESSION: AtomicU64 = AtomicU64::new(0);
 static RESIZING: AtomicBool = AtomicBool::new(false);
 static WINDOW_LOGICAL_SIZE_BITS: AtomicU64 = AtomicU64::new(DEFAULT_WINDOW_LOGICAL_SIZE.to_bits());
 static FILE_DROP_ACTIVE: AtomicBool = AtomicBool::new(false);
-
-#[cfg(target_os = "macos")]
-#[link(name = "CoreGraphics", kind = "framework")]
-extern "C" {
-    fn CGEventSourceButtonState(state_id: u32, button: u32) -> bool;
-}
-
-#[cfg(windows)]
-fn primary_mouse_button_pressed() -> bool {
-    unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 }
-}
-
-#[cfg(target_os = "macos")]
-fn primary_mouse_button_pressed() -> bool {
-    unsafe { CGEventSourceButtonState(0, 0) }
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn primary_mouse_button_pressed() -> bool {
-    true
-}
 
 fn clamp_window_logical_size(size: f64) -> f64 {
     if size.is_finite() {

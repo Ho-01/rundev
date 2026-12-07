@@ -5,7 +5,8 @@
   "windows": [
     "main",
     "character",
-    "character-salary"
+    "character-salary",
+    "notes"
   ],
   "permissions": [
     "core:default",

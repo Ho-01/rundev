@@ -132,7 +132,7 @@ mod tests {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let windows = config["app"]["windows"].as_array().unwrap();
-        assert_eq!(windows.len(), 3);
+        assert_eq!(windows.len(), 4);
         assert!(windows.iter().all(|window| window["create"] == false));
         let character = windows
             .iter()

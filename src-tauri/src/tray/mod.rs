@@ -133,6 +133,7 @@ fn selected_frames() -> &'static [&'static [u8]; 4] {
 
 pub fn create(app: &App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "RunDev 열기", true, None::<&str>)?;
+    let notes = MenuItem::with_id(app, "notes", "메모장 열기", true, None::<&str>)?;
     let character =
         MenuItem::with_id(app, "character", "캐릭터 보이기/숨기기", true, None::<&str>)?;
     let follow_pointer = CheckMenuItem::with_id(
@@ -152,7 +153,10 @@ pub fn create(app: &App) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &character, &follow_pointer, &roaming, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[&open, &notes, &character, &follow_pointer, &roaming, &quit],
+    )?;
     let _ = FOLLOW_POINTER_ITEM.set(follow_pointer);
     let _ = ROAMING_ITEM.set(roaming);
     let icon = tauri::image::Image::from_bytes(selected_frames()[0])?;
@@ -165,6 +169,14 @@ pub fn create(app: &App) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main_window(app),
+            "notes" => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if crate::notes_window::open(app).await.is_err() {
+                        tracing::warn!("Could not open local notepad");
+                    }
+                });
+            }
             "character" => {
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {

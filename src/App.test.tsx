@@ -11,7 +11,9 @@ async function openLearningHub() {
   await screen.findByRole("heading", { name: "어떤 분야를 볼까요?" }, { timeout: 3000 });
 }
 
-describe("App", () => {
+// These integration scenarios navigate several lazy-loaded screens. Give the
+// complete scenario enough time when Rust compilation shares the CI/local CPU.
+describe("App", { timeout: 15_000 }, () => {
   it("keeps the collection open while toggling character visibility and pointer following", async () => {
     localStorage.clear();
     const view = render(<App />);

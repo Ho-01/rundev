@@ -14,6 +14,7 @@ import {
   Info,
   Keyboard,
   MoreHorizontal,
+  NotebookPen,
   Network,
   PanelLeft,
   PanelRight,
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
 import { subscribeLearningRequests } from "./services/learning";
+import { openNotes } from "./services/notes";
 import { useDailyLearning } from "./hooks/useDailyLearning";
 import { useRunnerSpeech } from "./hooks/useRunnerSpeech";
 import { RunnerSpeech, type RunnerSpeechHandle } from "./components/RunnerSpeech";
@@ -1330,6 +1332,12 @@ export function App() {
                 </button>
                 {headerMenuOpen && (
                   <div className="header-overflow-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={() => {
+                      setHeaderMenuOpen(false);
+                      void openNotes().catch(() => setHeaderMenuOpen(true));
+                    }}>
+                      <NotebookPen size={14} /><span>메모장</span>
+                    </button>
                     <button
                       type="button"
                       role="menuitem"

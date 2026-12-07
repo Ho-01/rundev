@@ -1,5 +1,11 @@
 # 네이티브 백엔드
 
+## 로컬 메모장
+
+ADR 0063과 migration 0018의 `local_notepad`는 사용자가 직접 작성한 Markdown, 저장 revision, sticky/always_on_top 설정을 보관한다. `notes`는 Tauri와 무관한 DB 서비스이며 낡은 revision 쓰기와 2MB 초과 문서를 거부한다. 창 설정 갱신은 문서 revision·본문을 덮어쓰지 않는다. 본문은 로그·활동·XP에 사용하지 않는다.
+
+`notes_window`는 창의 지연 생성·표시·숨김과 현재 모니터 작업 영역의 가장자리 스냅을 담당한다. 스티키와 항상 위는 독립적이며 드래그/크기 조절은 항상 허용한다. Moved/Resized 이벤트의 generation으로 이전 예약을 취소하고 `window_pointer`의 일시적 버튼 상태로 놓기를 확인한 뒤 논리 24px 이내의 축만 스냅한다. 상하좌우와 모서리, 음수 좌표 모니터 및 DPI를 처리하며 위치가 바뀔 때만 이동해 이벤트 재귀를 막는다. OS 닫기 요청은 기본 종료를 막고 notes 웹뷰에 저장 후 숨김을 요청한다. 메인 트레이의 blur/크기 수명 정책은 유지한다.
+
 ## 부팅 순서
 
 1. tracing subscriber를 초기화한다.
