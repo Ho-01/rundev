@@ -6,8 +6,8 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Image from "@tiptap/extension-image";
-import { Bold, Check, Code2, Heading2, HelpCircle, Italic, List, ListTodo, LoaderCircle, NotebookPen, PanelRightClose, Pin, Quote, RotateCcw, X } from "lucide-react";
-import { dragNotes, getNote, hideNotes, NoteWriter, setNoteMode, subscribeNoteClose, type Note } from "../services/notes";
+import { Bold, Check, Code2, Heading2, HelpCircle, Italic, List, ListTodo, LoaderCircle, NotebookPen, PanelRightClose, Pin, Plus, Quote, RotateCcw, X } from "lucide-react";
+import { dragNotes, getNote, hideNotes, NoteWriter, setNoteMode, subscribeNoteClose, type Note, type NoteDocument } from "../services/notes";
 import "./notes.css";
 
 // Keep image markdown round-trippable without fetching any remote resource.
@@ -42,6 +42,11 @@ export function NotesWindow() {
 }
 
 function NoteEditor({ initial }: { initial: Note }) {
+  const [document, setDocument] = useState<NoteDocument>({ tabs: initial.tabs, activeTabId: initial.activeTabId });
+  const currentTab = document.tabs.find(tab => tab.id === document.activeTabId)!;
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [deleteTab, setDeleteTab] = useState<string | null>(null);
   const [mode, setMode] = useState({ sticky: initial.sticky, alwaysOnTop: initial.alwaysOnTop });
   const [modeBusy, setModeBusy] = useState(false);
   const [status, setStatus] = useState<"saved" | "pending" | "saving">("saved");
@@ -49,10 +54,13 @@ function NoteEditor({ initial }: { initial: Note }) {
   const [help, setHelp] = useState(false);
   const [closing, setClosing] = useState(false);
   const writer = useRef<NoteWriter>(null);
-  if (!writer.current) writer.current = new NoteWriter(initial.revision, initial.markdown);
+  if (!writer.current) writer.current = new NoteWriter(initial.revision, { tabs: initial.tabs, activeTabId: initial.activeTabId });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const composing = useRef(false);
   const editorRef = useRef<Editor | null>(null);
+  useEffect(() => {
+    window.document.getElementById(`note-tab-${document.activeTabId}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [document.activeTabId]);
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);
     setStatus("saving");
@@ -64,6 +72,38 @@ function NoteEditor({ initial }: { initial: Note }) {
     if (timer.current) clearTimeout(timer.current);
     if (!composing.current) timer.current = setTimeout(() => { void flush().catch(() => {}); }, 350);
   }, [flush]);
+  const updateDocument = useCallback((change: (previous: NoteDocument) => NoteDocument) => {
+    const next = change(writer.current!.document);
+    writer.current!.document = next;
+    setDocument(next);
+    schedule();
+  }, [schedule]);
+  function selectTab(id: string) {
+    if (composing.current || closing) return;
+    setDeleteTab(null);
+    updateDocument(previous => ({ ...previous, activeTabId: id }));
+  }
+  function addTab() {
+    if (composing.current || closing || document.tabs.length >= 20) return;
+    const id = crypto.randomUUID();
+    let number = 1;
+    while (document.tabs.some(tab => tab.title === `메모 ${number}`)) number++;
+    updateDocument(previous => ({ tabs: [...previous.tabs, { id, title: `메모 ${number}`, markdown: "" }], activeTabId: id }));
+    setDeleteTab(null);
+  }
+  function removeTab(id: string) {
+    if (composing.current || closing || document.tabs.length === 1) return;
+    updateDocument(previous => {
+      const index = previous.tabs.findIndex(tab => tab.id === id);
+      const tabs = previous.tabs.filter(tab => tab.id !== id);
+      return { tabs, activeTabId: previous.activeTabId === id ? tabs[Math.min(index, tabs.length - 1)].id : previous.activeTabId };
+    });
+    setDeleteTab(null);
+  }
+  function finishRename() {
+    if (renaming && renameValue.trim()) updateDocument(previous => ({ ...previous, tabs: previous.tabs.map(tab => tab.id === renaming ? { ...tab, title: renameValue.trim() } : tab) }));
+    setRenaming(null);
+  }
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false }, underline: false }),
@@ -72,7 +112,7 @@ function NoteEditor({ initial }: { initial: Note }) {
       TaskList, MarkdownTaskItem.configure({ nested: true }),
       OfflineImage,
     ],
-    content: initial.markdown,
+    content: currentTab.markdown,
     contentType: "markdown",
     editorProps: {
       attributes: { class: "notes-prose", "aria-label": "메모 내용", role: "textbox", "aria-multiline": "true", spellcheck: "false" },
@@ -85,14 +125,17 @@ function NoteEditor({ initial }: { initial: Note }) {
         catch { return current.commands.insertContent({ type: "text", text }); }
       },
     },
-    onUpdate: ({ editor: updated }) => { writer.current!.markdown = updated.getMarkdown(); schedule(); },
-  });
+    onUpdate: ({ editor: updated }) => {
+      const markdown = updated.getMarkdown();
+      const id = currentTab.id;
+      updateDocument(previous => ({ ...previous, tabs: previous.tabs.map(tab => tab.id === id ? { ...tab, markdown } : tab) }));
+    },
+  }, [currentTab.id]);
   editorRef.current = editor;
   const active = useEditorState({ editor, selector: ({ editor: e }) => ({ bold: e?.isActive("bold"), italic: e?.isActive("italic"), heading: e?.isActive("heading"), list: e?.isActive("bulletList"), task: e?.isActive("taskList"), quote: e?.isActive("blockquote"), code: e?.isActive("codeBlock") }) });
   const close = useCallback(async () => {
     if (closing || !editor) return;
     setClosing(true);
-    writer.current!.markdown = editor.getMarkdown();
     try { await flush(); await hideNotes(); }
     catch { setError(previous => previous ?? "메모장을 닫지 못했어요. 다시 시도해 주세요."); }
     finally { setClosing(false); }
@@ -130,6 +173,30 @@ function NoteEditor({ initial }: { initial: Note }) {
         <button aria-label="메모장 닫기" title="저장하고 닫기" disabled={closing} onClick={() => void close()}><X size={17} /></button>
       </div>
     </header>
+    <div className="notes-tab-bar">
+      <div className="notes-tabs" role="tablist" aria-label="메모 탭">
+        {document.tabs.map(tab => <div className={`notes-tab ${tab.id === currentTab.id ? "is-active" : ""}`} key={tab.id}>
+          {renaming === tab.id ? <input className="notes-tab-name" aria-label="메모 탭 이름" value={renameValue} maxLength={80} autoFocus
+            onFocus={event => event.target.select()} onChange={event => setRenameValue(event.target.value)} onBlur={finishRename}
+            onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === "Enter") finishRename(); if (event.key === "Escape") setRenaming(null); }} /> : <button
+            id={`note-tab-${tab.id}`} role="tab" aria-selected={tab.id === currentTab.id} aria-controls="note-panel" tabIndex={tab.id === currentTab.id ? 0 : -1}
+            title={`${tab.title} · 더블클릭하여 이름 변경`} disabled={closing} onClick={() => selectTab(tab.id)}
+            onDoubleClick={() => { if (!composing.current) { setRenameValue(tab.title); setRenaming(tab.id); } }}
+            onKeyDown={event => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const index = document.tabs.findIndex(item => item.id === tab.id);
+              const next = event.key === "Home" ? 0 : event.key === "End" ? document.tabs.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + document.tabs.length) % document.tabs.length;
+              selectTab(document.tabs[next].id);
+              window.document.getElementById(`note-tab-${document.tabs[next].id}`)?.focus();
+            }}><span>{tab.title}</span></button>}
+          {document.tabs.length > 1 && <button className="notes-tab-close" aria-label={`${tab.title} 탭 닫기`} title="탭 닫기" disabled={closing}
+            onClick={() => { if (composing.current) return; if (tab.markdown.trim()) setDeleteTab(tab.id); else removeTab(tab.id); }}><X size={12} /></button>}
+        </div>)}
+      </div>
+      <button className="notes-tab-add" aria-label="새 메모 탭" title={document.tabs.length >= 20 ? "메모 탭은 20개까지 사용할 수 있어요" : "새 메모 탭"} disabled={closing || document.tabs.length >= 20} onClick={addTab}><Plus size={15} /></button>
+    </div>
+    {deleteTab && <div className="notes-delete-confirm" role="alert"><span>이 탭의 메모를 삭제할까요?</span><button onClick={() => setDeleteTab(null)}>취소</button><button onClick={() => removeTab(deleteTab)}>삭제</button></div>}
     <div className="notes-toolbar" aria-label="메모 서식">
       {[
         { label: "제목", icon: Heading2, active: active?.heading, run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
@@ -143,7 +210,7 @@ function NoteEditor({ initial }: { initial: Note }) {
       <button className="notes-help-button" aria-label="마크다운 입력 안내" title="마크다운 입력 안내" aria-expanded={help} onClick={() => setHelp(!help)}><HelpCircle size={14} /></button>
     </div>
     {help && <aside className="notes-help"><span><code>#</code> 제목</span><span><code>**텍스트**</code> 굵게</span><span><code>-</code> 목록</span><span><code>- [ ]</code> 체크리스트</span><span><code>&gt;</code> 인용</span><span><code>```</code> 코드</span></aside>}
-    <div className="notes-scroll" onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; schedule(); }}>
+    <div className="notes-scroll" id="note-panel" role="tabpanel" aria-labelledby={`note-tab-${currentTab.id}`} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; schedule(); }}>
       <EditorContent editor={editor} />
     </div>
     {error && <div className="notes-error" role="alert"><span>{error}</span><button aria-label="메모 저장 다시 시도" onClick={() => void flush().catch(() => {})}><RotateCcw size={13} />재시도</button></div>}

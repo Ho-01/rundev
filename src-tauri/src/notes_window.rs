@@ -145,10 +145,10 @@ pub async fn get_note(state: State<'_, AppState>) -> Result<notes::Note, String>
 #[tauri::command]
 pub async fn save_note(
     state: State<'_, AppState>,
-    markdown: String,
+    document: notes::Document,
     revision: i64,
 ) -> Result<i64, String> {
-    notes::save(&state.pool, &markdown, revision).await
+    notes::save(&state.pool, &document, revision).await
 }
 
 #[tauri::command]
