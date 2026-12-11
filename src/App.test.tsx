@@ -509,7 +509,10 @@ describe("App", { timeout: 15_000 }, () => {
     expect(screen.queryByText("주황 고양이")).not.toBeInTheDocument();
     expect(screen.getByText("핑크 버튜버")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "핑크 버튜버" }));
-    expect(await screen.findByText("수영장 파티")).toBeInTheDocument();
+    const nextSkin = await screen.findByRole("button", { name: "다음 스킨: 수영장 파티" });
+    await waitFor(() => expect(nextSkin).toBeEnabled());
+    fireEvent.click(nextSkin);
+    expect(screen.getByRole("button", { name: "스킨 선택: 수영장 파티" })).toBeInTheDocument();
     expect(screen.getByText("누적 집중 5시간")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "활동 통계" }));
     expect(await screen.findByRole("complementary", { name: "활동 통계" })).toBeInTheDocument();

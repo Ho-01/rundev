@@ -14,6 +14,24 @@ export type CharacterWindowState = {
 };
 
 export type CharacterMotionState = { moving: boolean; direction: number };
+export type PointerFollowPreferences = { radius:number; speed:"relaxed" | "normal" | "quick" };
+export const DEFAULT_POINTER_FOLLOW: PointerFollowPreferences = { radius:160, speed:"normal" };
+const FOLLOW_PREVIEW_KEY = "rundev.preview.pointer-follow";
+
+export async function getPointerFollowPreferences():Promise<PointerFollowPreferences> {
+  if (isTauri()) return invoke<PointerFollowPreferences>("get_follow_preferences");
+  try {
+    const saved=JSON.parse(localStorage.getItem(FOLLOW_PREVIEW_KEY) ?? "null");
+    if (saved && Number.isFinite(saved.radius) && saved.radius>=80 && saved.radius<=320 && ["relaxed","normal","quick"].includes(saved.speed)) return {radius:saved.radius,speed:saved.speed};
+  } catch { /* Invalid preview preferences use the native defaults. */ }
+  return {...DEFAULT_POINTER_FOLLOW};
+}
+export async function setPointerFollowPreferences(preferences:PointerFollowPreferences):Promise<PointerFollowPreferences> {
+  if (!Number.isFinite(preferences.radius) || preferences.radius<80 || preferences.radius>320 || !["relaxed","normal","quick"].includes(preferences.speed)) throw new Error("배회 범위와 따라오는 속도를 확인해 주세요.");
+  if (isTauri()) return invoke<PointerFollowPreferences>("set_follow_preferences", {preferences});
+  localStorage.setItem(FOLLOW_PREVIEW_KEY,JSON.stringify(preferences));
+  return preferences;
+}
 
 const CHARACTER_WHIP_COOLDOWN_MS = 140;
 let lastCharacterWhipAt = Number.NEGATIVE_INFINITY;

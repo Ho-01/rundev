@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { pointerFoilHandlers, spinTierBadge } from "./components/pointerFoil";
 import {
   Clock3,
   Check,
@@ -322,9 +323,18 @@ function tierAdornmentLevel(tier: LevelTier, level: number) {
 function TierEmblem({ tier, level }: { tier: LevelTier; level: number }) {
   const stage = tierAdornmentLevel(tier, level);
   const asset = tierEmblemAsset(tier.id, stage);
-  return <span className="growth-tier-mark" aria-hidden="true" data-level={level} data-stage={stage}>
-    <img className="tier-pixel-sprite" src={asset.src} alt="" width={asset.width} height={asset.height} loading="lazy" decoding="async" draggable={false} />
-  </span>;
+  return <button type="button" className="growth-tier-mark foil-surface" {...pointerFoilHandlers} onClick={spinTierBadge} aria-label={`${tier.name} 배지 돌리기`} data-level={level} data-stage={stage}>
+    <span className="tier-tilt-layer"><span className="tier-spin-layer">
+    <span className="tier-foil-art" aria-hidden="true" style={{ width:asset.width, height:asset.height, "--foil-mask":`url("${asset.src}")` } as CSSProperties}>
+      <span className="tier-metal-core" />
+      {Array.from({ length:27 }, (_, index) => <span key={index} className="tier-metal-layer" style={{ "--metal-depth":`${3.25 - index * .25}px` } as CSSProperties} />)}
+      <span className="tier-metal-back"><span>RD</span></span>
+      <span className="foil-art tier-metal-front">
+        <img className="tier-pixel-sprite" src={asset.src} alt="" width={asset.width} height={asset.height} loading="lazy" decoding="async" draggable={false} />
+      </span>
+    </span>
+    </span></span>
+  </button>;
 }
 
 function GrowthSummary({
@@ -350,9 +360,9 @@ function GrowthSummary({
   const adornmentLevel = tierAdornmentLevel(tier, level);
 
   return <section className={`growth-summary tier-${tier.id} adornment-${adornmentLevel}`} aria-label="레벨 성장">
-    <button type="button" className="growth-level" onClick={onOpenTraits} aria-label={`레벨 ${level} · ${tier.name} · 특성 열기${availableTraitPoints > 0 ? ` · 사용 가능 포인트 ${availableTraitPoints}` : ""}`}>
+    <div className="growth-level">
       <TierEmblem tier={tier} level={level} />
-      <span className="growth-level-copy">
+      <button type="button" className="growth-level-copy growth-traits-button" onClick={onOpenTraits} aria-label={`레벨 ${level} · ${tier.name} · 특성 열기${availableTraitPoints > 0 ? ` · 사용 가능 포인트 ${availableTraitPoints}` : ""}`}>
         <span>
           <span className="growth-tier-title"><b>Lv. {level}</b><strong>{tier.name}</strong></span>
           <small className="growth-trait-link">
@@ -363,8 +373,8 @@ function GrowthSummary({
         </span>
         <span><b>{xpIntoLevel} / {xpForNextLevel} XP</b><small>다음 레벨까지 {remainingXp} XP</small></span>
         <Meter value={progress} />
-      </span>
-    </button>
+      </button>
+    </div>
     <div className="growth-next-goal">
       <span><small>다음 목표 : </small>{nextGoal}</span>
       <b>{formatRewardXp(nextGoalRewardXp)}</b>

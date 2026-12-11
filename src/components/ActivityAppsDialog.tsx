@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppWindow, ListChecks, Monitor, Minus, Plus, RefreshCw, RotateCcw, X } from "lucide-react";
+import { AppWindow, ListChecks, LoaderCircle, Monitor, Minus, Plus, RefreshCw, RotateCcw, X } from "lucide-react";
 import { discoverActivityApps, getActivityApps, resetActivityApps, setActivityApp, type ActivityApp, type AppSource } from "../services/activityApps";
 import "./activityApps.css";
 
@@ -70,7 +70,7 @@ export function ActivityAppsDialog({ onClose }: { onClose: () => void }) {
       </form> : <>
         <input aria-label="앱 검색" placeholder="앱 이름 또는 식별자 검색" value={query} onChange={e => setQuery(e.target.value)} />
         <div className="activity-app-list" aria-busy={loading || busy}>
-          {loading ? <p role="status">앱을 찾는 중…</p> : visible.map(app => {
+          {loading ? <div className="activity-app-loading" role="status"><LoaderCircle size={15} aria-hidden="true" /><span>앱을 찾는 중…</span></div> : visible.map(app => {
             const rule = rules.find(r => r.identifier === app.identifier);
             const enabled = rule?.enabled ?? false;
             return <div className="activity-app-item" key={app.identifier}><span><strong>{app.name}</strong><small>{app.identifier} {app.builtin ? "· 기본" : ""}</small></span><button type="button" disabled={!ready || busy} aria-label={`${app.name} ${enabled ? "제외" : "추가"}`} onClick={() => void mutate(() => setActivityApp(rule ?? app, !enabled))}>{enabled ? <Minus size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}{enabled ? "제외" : "추가"}</button></div>;

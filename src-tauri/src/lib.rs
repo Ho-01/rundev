@@ -14,6 +14,7 @@ mod learning;
 mod learning_window;
 mod notes;
 mod notes_window;
+mod pointer_companion;
 mod progression;
 mod runner_skins;
 mod salary;
@@ -221,6 +222,8 @@ pub fn run() {
             character_window::get_state,
             character_window::set_visible,
             character_window::set_pointer_following,
+            character_window::get_follow_preferences,
+            character_window::set_follow_preferences,
             character_window::save_position,
             character_window::show_context_menu,
             character_window::begin_character_drag,

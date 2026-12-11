@@ -33,6 +33,14 @@ NAMES['coding-chubby-cat/teddy-hoodie']='뚱냥이 · 곰돌이 후드'
 NAMES.update({'coding-cat/space-cat':'코딩 고양이 · 우주냥','coding-shrimp/crispy-shrimp':'코딩 새우 · 바삭새우'})
 NAMES['coding-hacker/pool-party']='블루 해커 · 수영장 파티'
 TRIALS = {}
+# Match the pool outfit's wider seated camera and board framing to the base body.
+# Every frame of an action shares one scale and anchor; source poses stay intact.
+ACTION_CAMERA_SCALE = {
+    'coding-vtuber/pool-party': {'idle': 1.24, 'feeding': 1.20, 'roaming': 1.08, 'grabbed': 1.08},
+    # Held runtime scale is 1.2 versus the base shrimp's 1.5; compare final size.
+    'coding-shrimp/crispy-shrimp': {'idle': .78, 'feeding': .68, 'roaming': .94, 'grabbed': .76},
+}
+ACTION_CAMERA_BOTTOM = {'coding-shrimp/crispy-shrimp': {'idle': 182}}
 
 def action_files(variant, action):
     profile=MOTION['runners'][variant]
@@ -187,7 +195,8 @@ def publish_skin_concepts(manifest):
         manifest['skinConcepts'].append({key:item[key] for key in ['runnerId','skinId','runnerName','name','description']}|{'image':relative,'motionVariant':item.get('motionVariant')})
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--refresh-motion',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--refresh-motion',action='store_true')
+    parser.add_argument('--variant',choices=list(NAMES)+list(TRIALS));args=parser.parse_args()
     if args.refresh_motion:
         manifest=json.loads((OUT/'manifest.json').read_text(encoding='utf-8'));manifest['motion']=MOTION
         for item in manifest['variants']:rendered_exports(item['id'])
@@ -203,7 +212,14 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     (OUT/'audit').mkdir(exist_ok=True)
     manifest={'forgeCommit':subprocess.check_output(['git','-C',str(FORGE),'rev-parse','HEAD'],text=True).strip(),'method':'Host-image pose retouch, CPU alpha/speck cleanup, shared scale across each character, semantic panel registration; no video generation','motion':MOTION,'variants':[],'records':[],'previewRecords':[]}
+    if args.variant:
+        manifest=json.loads((OUT/'manifest.json').read_text(encoding='utf-8'))
+        if manifest['forgeCommit']!=commit:raise ValueError('Existing preview uses a different Forge revision')
+        manifest['motion']=MOTION
+        for key in ['variants','records','previewRecords']:
+            manifest[key]=[item for item in manifest.get(key,[]) if item.get('variant',item.get('id'))!=args.variant]
     for variant,name in {**NAMES,**TRIALS}.items():
+        if args.variant and variant!=args.variant:continue
         source=MASTER/variant
         if not source.exists(): continue
         preview_only=variant in TRIALS
@@ -223,10 +239,11 @@ def main():
             images=[Image.open(paths[f]).convert('RGBA') for f in files]
             boxes=[im.getchannel('A').getbbox() for im in images]
             union=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
-            scale=global_scale
+            scale=global_scale*ACTION_CAMERA_SCALE.get(variant,{}).get(action,1)
             neutral=images[0].getchannel('A').point(lambda x:255 if x>128 else 0).getbbox()
             anchor_x=round(128+((neutral[0]+neutral[2]-union[0]-union[2])/2)*scale)
-            anchor_y=round(222-(union[3]-neutral[3])*scale)
+            bottom=ACTION_CAMERA_BOTTOM.get(variant,{}).get(action,222)
+            anchor_y=round(bottom-(union[3]-neutral[3])*scale)
             stage=scratch/variant/action
             run('generate2dsprite/scripts/scale_frames.py','--frames',*[paths[f] for f in files],'--scale-from',scale,'--resampler','lanczos','--anchor','bbox','--alpha-threshold','128','--canvas','256,256','--anchor-px',f'{anchor_x},{anchor_y}','--output-dir',stage)
             target=base_dir/variant; target.mkdir(parents=True,exist_ok=True)
@@ -255,6 +272,7 @@ def main():
             exports(cleaned,item['actions'][action]['durations'],OUT/'improved'/variant/action)
         rendered_exports(variant)
         manifest['variants'].append(item)
+    manifest['variants'].sort(key=lambda item:list(NAMES|TRIALS).index(item['id']))
     publish_skin_concepts(manifest)
     (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     for file in ['index.html','preview.js','preview.css','effects.css']:

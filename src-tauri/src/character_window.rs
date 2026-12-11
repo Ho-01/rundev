@@ -9,6 +9,7 @@ use tauri::{
 
 use crate::database::AppState;
 use crate::file_drop;
+use crate::pointer_companion::{Bounds, Companion, FollowPreferences, Frame, Point};
 
 use crate::window_pointer::primary_mouse_button_pressed;
 
@@ -18,6 +19,7 @@ const Y_KEY: &str = "character.window.y";
 const LAYOUT_KEY: &str = "character.window.layout";
 const COMPACT_LAYOUT: &str = "compact-v2";
 const FOLLOW_POINTER_KEY: &str = "character.window.follow_pointer";
+const FOLLOW_PREFERENCES_KEY: &str = "character.window.pointer_preferences";
 const ROAMING_KEY: &str = "character.window.roaming";
 const SIZE_KEY: &str = "character.window.size";
 const MOTION_EVENT: &str = "character-window-motion-changed";
@@ -46,6 +48,49 @@ static DRAG_SESSION: AtomicU64 = AtomicU64::new(0);
 static RESIZING: AtomicBool = AtomicBool::new(false);
 static WINDOW_LOGICAL_SIZE_BITS: AtomicU64 = AtomicU64::new(DEFAULT_WINDOW_LOGICAL_SIZE.to_bits());
 static FILE_DROP_ACTIVE: AtomicBool = AtomicBool::new(false);
+static FOLLOW_PREFERENCES: std::sync::Mutex<FollowPreferences> =
+    std::sync::Mutex::new(FollowPreferences::DEFAULT);
+
+#[tauri::command]
+pub fn get_follow_preferences() -> FollowPreferences {
+    *FOLLOW_PREFERENCES
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+}
+
+#[tauri::command]
+pub async fn set_follow_preferences(
+    preferences: FollowPreferences,
+    state: tauri::State<'_, AppState>,
+) -> Result<FollowPreferences, String> {
+    let preferences = persist_follow_preferences(&state.pool, preferences).await?;
+    *FOLLOW_PREFERENCES
+        .lock()
+        .unwrap_or_else(|error| error.into_inner()) = preferences;
+    Ok(preferences)
+}
+
+async fn load_follow_preferences(pool: &SqlitePool) -> Result<FollowPreferences, String> {
+    Ok(setting(pool, FOLLOW_PREFERENCES_KEY)
+        .await?
+        .and_then(|text| serde_json::from_str::<FollowPreferences>(&text).ok())
+        .and_then(|preferences| preferences.validate().ok())
+        .unwrap_or(FollowPreferences::DEFAULT))
+}
+
+async fn persist_follow_preferences(
+    pool: &SqlitePool,
+    preferences: FollowPreferences,
+) -> Result<FollowPreferences, String> {
+    let preferences = preferences.validate()?;
+    save_setting(
+        pool,
+        FOLLOW_PREFERENCES_KEY,
+        serde_json::to_string(&preferences).map_err(|e| e.to_string())?,
+    )
+    .await?;
+    Ok(preferences)
+}
 
 fn clamp_window_logical_size(size: f64) -> f64 {
     if size.is_finite() {
@@ -160,6 +205,10 @@ pub async fn restore(app: &AppHandle, pool: &SqlitePool) -> Result<(), String> {
 }
 
 async fn restore_preferences(pool: &SqlitePool) -> Result<(), String> {
+    let preferences = load_follow_preferences(pool).await?;
+    *FOLLOW_PREFERENCES
+        .lock()
+        .unwrap_or_else(|error| error.into_inner()) = preferences;
     set_window_logical_size(
         setting(pool, SIZE_KEY)
             .await?
@@ -301,6 +350,14 @@ pub fn start_pointer_follower(app: AppHandle) {
         let mut roam_segment: Option<RoamSegment> = None;
         let mut next_roam_at = Instant::now();
         let mut was_dragging = false;
+        let follow_started = Instant::now();
+        let mut follow_profile = (Instant::now(), String::new());
+        let mut previous_follow_preferences = get_follow_preferences();
+        let mut companion = Companion::new(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(1, |value| value.as_nanos() as u64),
+        );
         let mut random_state = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|duration| duration.as_nanos() as u64)
@@ -308,10 +365,13 @@ pub fn start_pointer_follower(app: AppHandle) {
             ^ 0x9e37_79b9;
         loop {
             let Some(window) = app.get_webview_window("character") else {
+                companion.reset();
+                last_position = None;
                 tokio::time::sleep(std::time::Duration::from_millis(250)).await;
                 continue;
             };
             if !window.is_visible().unwrap_or(false) {
+                companion.reset();
                 if roam_segment.take().is_some() {
                     emit_motion(&app, false, 1);
                 }
@@ -323,11 +383,16 @@ pub fn start_pointer_follower(app: AppHandle) {
             if DRAGGING.load(Ordering::Relaxed)
                 || RESIZING.load(Ordering::Relaxed)
                 || FILE_DROP_ACTIVE.load(Ordering::Relaxed)
+                || (FOLLOW_POINTER.load(Ordering::Relaxed) && primary_mouse_button_pressed())
             {
                 if roam_segment.take().is_some() {
                     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
                 }
                 last_position = None;
+                companion.reset();
+                if MOVING.load(Ordering::Relaxed) {
+                    emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+                }
                 was_dragging = true;
                 tokio::time::sleep(Duration::from_millis(33)).await;
                 continue;
@@ -338,22 +403,59 @@ pub fn start_pointer_follower(app: AppHandle) {
             }
 
             if FOLLOW_POINTER.load(Ordering::Relaxed) {
-                if roam_segment.take().is_some() {
-                    emit_motion(&app, false, 1);
-                }
+                roam_segment = None;
                 if CONTEXT_MENU_OPEN.load(Ordering::Relaxed) {
+                    companion.reset();
+                    if MOVING.load(Ordering::Relaxed) {
+                        emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+                    }
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     continue;
                 }
-                if let Some(position) = pointer_follow_position(&window) {
+                let preferences = get_follow_preferences();
+                if preferences != previous_follow_preferences {
+                    companion.reset();
+                    previous_follow_preferences = preferences;
+                }
+                if follow_profile.1.is_empty()
+                    || follow_profile.0.elapsed() >= Duration::from_secs(2)
+                {
+                    let pool = app.state::<AppState>().pool.clone();
+                    if let Ok(selection) = crate::runner_skins::selection(&pool).await {
+                        follow_profile.1 = if selection.skin_id == "default" {
+                            selection.runner_id
+                        } else {
+                            format!("{}/{}", selection.runner_id, selection.skin_id)
+                        };
+                    }
+                    follow_profile.0 = Instant::now();
+                }
+                if let Some((position, moving, direction)) = pointer_companion_frame(
+                    &window,
+                    &mut companion,
+                    follow_started.elapsed().as_millis() as u64,
+                    preferences,
+                    &follow_profile.1,
+                ) {
                     if last_position != Some(position) {
                         let _ = window.set_position(position);
                         last_position = Some(position);
+                    }
+                    if MOVING.load(Ordering::Relaxed) != moving
+                        || MOTION_DIRECTION.load(Ordering::Relaxed) != direction
+                    {
+                        emit_motion(&app, moving, direction);
+                    }
+                } else {
+                    companion.reset();
+                    if MOVING.load(Ordering::Relaxed) {
+                        emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
                     }
                 }
                 tokio::time::sleep(Duration::from_millis(33)).await;
                 continue;
             }
+            companion.reset();
 
             if ROAMING.load(Ordering::Relaxed) {
                 if CONTEXT_MENU_OPEN.load(Ordering::Relaxed) {
@@ -783,6 +885,7 @@ async fn apply_pointer_following(
     }
     if !follow {
         save_current_position(app, &state.pool).await?;
+        emit_motion(app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     }
     let visible = setting(&state.pool, VISIBLE_KEY).await?.as_deref() == Some("true");
     let next = CharacterWindowState {
@@ -828,32 +931,99 @@ pub async fn toggle_roaming(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(windows)]
-fn pointer_follow_position(_window: &tauri::WebviewWindow) -> Option<PhysicalPosition<i32>> {
-    use windows::Win32::{Foundation::POINT, UI::WindowsAndMessaging::GetCursorPos};
-
-    let mut pointer = POINT::default();
-    if unsafe { GetCursorPos(&mut pointer) }.is_err() {
-        return None;
-    }
-    Some(PhysicalPosition::new(pointer.x + 8, pointer.y + 12))
-}
-
 #[cfg(target_os = "macos")]
-fn pointer_follow_position(_window: &tauri::WebviewWindow) -> Option<tauri::LogicalPosition<f64>> {
-    use objc2_core_graphics::CGEvent;
-
-    let event = CGEvent::new(None)?;
-    let pointer = CGEvent::location(Some(&event));
-    Some(tauri::LogicalPosition::new(
-        pointer.x + 8.0,
-        pointer.y + 12.0,
-    ))
+fn companion_cursor(_window: &tauri::WebviewWindow) -> Option<Point> {
+    // CGEvent and monitor_from_point both use global top-left logical points on macOS.
+    let event = objc2_core_graphics::CGEvent::new(None)?;
+    let point = objc2_core_graphics::CGEvent::location(Some(&event));
+    Some(Point {
+        x: point.x,
+        y: point.y,
+    })
+}
+#[cfg(not(target_os = "macos"))]
+fn companion_cursor(window: &tauri::WebviewWindow) -> Option<Point> {
+    let point = window.cursor_position().ok()?;
+    Some(Point {
+        x: point.x,
+        y: point.y,
+    })
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-fn pointer_follow_position(_window: &tauri::WebviewWindow) -> Option<PhysicalPosition<i32>> {
-    None
+fn pointer_companion_frame(
+    window: &tauri::WebviewWindow,
+    companion: &mut Companion,
+    now: u64,
+    preferences: FollowPreferences,
+    runner: &str,
+) -> Option<(PhysicalPosition<i32>, bool, i8)> {
+    let pointer = companion_cursor(window)?;
+    let monitor = window
+        .monitor_from_point(pointer.x, pointer.y)
+        .ok()
+        .flatten()?;
+    let work = monitor.work_area();
+    let native_size = window.outer_size().ok()?;
+    let native_current = window.outer_position().ok()?;
+    // Tao's macOS monitor lookup uses logical points, while its window/work-area
+    // accessors return physical values at each object's own backing scale.
+    #[cfg(target_os = "macos")]
+    let (scale, window_scale, monitor_scale) =
+        (1.0, window.scale_factor().ok()?, monitor.scale_factor());
+    #[cfg(not(target_os = "macos"))]
+    let (scale, window_scale, monitor_scale) = (monitor.scale_factor(), 1.0, 1.0);
+    let current = Point {
+        x: f64::from(native_current.x) / window_scale,
+        y: f64::from(native_current.y) / window_scale,
+    };
+    let width = f64::from(native_size.width) / window_scale;
+    let height = f64::from(native_size.height) / window_scale;
+    let left = f64::from(work.position.x) / monitor_scale;
+    let top = f64::from(work.position.y) / monitor_scale;
+    let work_width = f64::from(work.size.width) / monitor_scale;
+    let work_height = f64::from(work.size.height) / monitor_scale;
+    if pointer.x >= current.x
+        && pointer.x <= current.x + width
+        && pointer.y >= current.y
+        && pointer.y <= current.y + height
+    {
+        companion.reset();
+        return Some((
+            native_current,
+            false,
+            MOTION_DIRECTION.load(Ordering::Relaxed),
+        ));
+    }
+    let half_x = width / 2.0;
+    let half_y = height / 2.0;
+    let motion = companion.tick(
+        now,
+        Frame {
+            pointer,
+            current: Point {
+                x: current.x + half_x,
+                y: current.y + half_y,
+            },
+            bounds: Bounds {
+                left: left + half_x + 8.0 * scale,
+                top: top + half_y + 8.0 * scale,
+                right: left + work_width - half_x - 8.0 * scale,
+                bottom: top + work_height - half_y - 8.0 * scale,
+            },
+            scale,
+            size: width.max(height),
+            roam_speed: walk_speed_for_runner(runner, width).unwrap_or(90.0 * scale),
+        },
+        preferences,
+    );
+    Some((
+        PhysicalPosition::new(
+            ((motion.center.x - half_x) * window_scale).round() as i32,
+            ((motion.center.y - half_y) * window_scale).round() as i32,
+        ),
+        motion.moving,
+        motion.direction,
+    ))
 }
 
 fn position_near_main(app: &AppHandle, window: &tauri::WebviewWindow) {
@@ -1024,6 +1194,40 @@ async fn save_setting(pool: &SqlitePool, key: &str, value: String) -> Result<(),
 #[cfg(test)]
 mod tests {
     use super::{clamp_window_logical_size, file_drop_logical_size_for, walk_speed_for_runner};
+
+    #[tokio::test]
+    async fn follow_preferences_roundtrip_and_invalid_save_preserve_last_choice() {
+        use crate::pointer_companion::{FollowPreferences, FollowSpeed};
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        assert_eq!(
+            super::load_follow_preferences(&pool).await.unwrap(),
+            FollowPreferences::DEFAULT
+        );
+        let wanted = FollowPreferences {
+            radius: 240.0,
+            speed: FollowSpeed::Quick,
+        };
+        super::persist_follow_preferences(&pool, wanted)
+            .await
+            .unwrap();
+        assert!(super::persist_follow_preferences(
+            &pool,
+            FollowPreferences {
+                radius: -1.0,
+                ..wanted
+            }
+        )
+        .await
+        .is_err());
+        assert_eq!(super::load_follow_preferences(&pool).await.unwrap(), wanted);
+        super::save_setting(&pool, super::FOLLOW_PREFERENCES_KEY, "invalid".into())
+            .await
+            .unwrap();
+        assert_eq!(
+            super::load_follow_preferences(&pool).await.unwrap(),
+            FollowPreferences::DEFAULT
+        );
+    }
 
     #[test]
     fn hacker_travel_matches_one_stride_per_animation_cycle_at_each_size() {
