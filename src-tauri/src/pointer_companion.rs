@@ -104,6 +104,7 @@ pub struct Companion {
     idle_until: u64,
     random: u64,
     direction: i8,
+    speed: f64,
 }
 impl Companion {
     pub fn new(seed: u64) -> Self {
@@ -117,6 +118,7 @@ impl Companion {
             idle_until: 0,
             random: seed,
             direction: 1,
+            speed: 0.0,
         }
     }
     pub fn reset(&mut self) {
@@ -124,6 +126,7 @@ impl Companion {
         self.anchor = None;
         self.position = None;
         self.target = None;
+        self.speed = 0.0;
     }
     fn random(&mut self) -> f64 {
         self.random = self
@@ -198,6 +201,8 @@ impl Companion {
         self.last_tick = now;
         let position = self.position.unwrap();
         let mut anchor = self.anchor.unwrap();
+        let inner = 60.0 * scale + frame.size / 2.0;
+        let outer = (preferences.radius * scale).max(inner + 16.0 * scale);
         // Sample a new center at most once per delay, without waiting for movement to stop.
         if now.saturating_sub(self.anchor_at) >= preferences.delay_ms()
             && anchor.distance(frame.pointer) > 40.0 * scale
@@ -205,13 +210,20 @@ impl Companion {
             anchor = frame.pointer;
             self.anchor = Some(anchor);
             self.anchor_at = now;
-            self.target = None;
-            self.idle_until = now;
+            // Nearby cursor movements should not cancel a stroll or interrupt a rest.
+            // Replan only when the existing destination no longer fits the new area.
+            if self
+                .target
+                .is_some_and(|target| target.distance(anchor) > outer)
+            {
+                self.target = None;
+            }
+            if position.distance(anchor) > outer + 24.0 * scale {
+                self.idle_until = now;
+            }
         }
-        let inner = 60.0 * scale + frame.size / 2.0;
-        let outer = (preferences.radius * scale).max(inner + 16.0 * scale);
         let obstructing = position.distance(frame.pointer) < inner - 2.0 * scale;
-        let chasing = position.distance(anchor) > outer + 8.0 * scale;
+        let chasing = position.distance(anchor) > outer + 24.0 * scale;
         let blocked = self.target.is_some_and(|target| {
             position.distance(frame.pointer) >= inner
                 && segment_clearance(frame.pointer, position, target) < inner - 2.0 * scale
@@ -254,17 +266,25 @@ impl Companion {
                 self.target = None;
                 self.idle_until = now + 1200 + (self.random() * 3000.0) as u64;
             } else {
-                let speed = if chasing || obstructing {
-                    260.0 * scale * preferences.speed_factor()
+                // Follow at a pace close to this character's gait instead of sprinting
+                // at a fixed 260px/s regardless of its size or animation.
+                let pace = if chasing || obstructing {
+                    (frame.roam_speed * 1.5).clamp(60.0 * scale, 120.0 * scale)
                 } else {
-                    frame.roam_speed * preferences.speed_factor()
+                    frame.roam_speed
                 };
-                let step = (speed * dt).min(distance);
+                let factor = preferences.speed_factor();
+                let acceleration = 240.0 * scale * factor;
+                let deceleration = 360.0 * scale * factor;
+                let desired =
+                    (pace * factor).min((2.0 * deceleration * (distance - 2.0 * scale)).sqrt());
+                self.speed += (desired - self.speed).clamp(-deceleration * dt, acceleration * dt);
+                let step = (self.speed * dt).min(distance);
                 let next = Point {
                     x: position.x + (target.x - position.x) / distance * step,
                     y: position.y + (target.y - position.y) / distance * step,
                 };
-                if (next.x - position.x).abs() > 0.05 {
+                if (next.x - position.x).abs() > 0.5 * scale {
                     self.direction = if next.x > position.x { 1 } else { -1 };
                 }
                 self.position = Some(next);
@@ -275,6 +295,7 @@ impl Companion {
                 };
             }
         }
+        self.speed = 0.0;
         Motion {
             center: position,
             moving: false,
@@ -427,6 +448,104 @@ mod tests {
         }
     }
     #[test]
+    fn following_accelerates_gently_and_respects_character_pace_at_each_scale() {
+        for scale in [1.0, 2.0] {
+            let mut pet = Companion::new(7);
+            let pointer = Point {
+                x: 1400.0 * scale,
+                y: 500.0 * scale,
+            };
+            let mut current = Point {
+                x: 100.0 * scale,
+                y: 100.0 * scale,
+            };
+            let mut previous_speed = 0.0;
+            for now in (0..2500).step_by(33) {
+                let result = pet.tick(
+                    now,
+                    frame(pointer, current, scale),
+                    FollowPreferences::DEFAULT,
+                );
+                let speed = current.distance(result.center) / 0.033 / scale;
+                assert!(speed <= 120.001, "follow speed {speed}");
+                assert!(speed - previous_speed <= 240.0 * 0.033 + 0.001);
+                current = result.center;
+                previous_speed = speed;
+            }
+            assert!(previous_speed > 100.0);
+        }
+        let mut pet = Companion::new(7);
+        let pointer = Point {
+            x: 1400.0,
+            y: 500.0,
+        };
+        let current = Point { x: 100.0, y: 100.0 };
+        for now in (0..2000).step_by(33) {
+            let mut f = frame(pointer, current, 1.0);
+            f.roam_speed = 40.0;
+            pet.tick(now, f, FollowPreferences::DEFAULT);
+            assert!(
+                pet.speed <= 60.001,
+                "slow walking animation must not sprint"
+            );
+        }
+    }
+    #[test]
+    fn arrival_slows_before_rest_and_reset_discards_speed() {
+        let mut pet = Companion::new(7);
+        let pointer = Point { x: 700.0, y: 400.0 };
+        let mut current = Point { x: 100.0, y: 100.0 };
+        let mut previous_speed = 0.0;
+        let mut previous_target = None;
+        let mut moved = false;
+        for now in (0..15000).step_by(33) {
+            let result = pet.tick(
+                now,
+                frame(pointer, current, 1.0),
+                FollowPreferences::DEFAULT,
+            );
+            if moved && !result.moving {
+                assert!(previous_speed < 40.0, "must brake before arriving");
+                assert!(result.center.distance(previous_target.unwrap()) <= 2.001);
+                pet.reset();
+                assert_eq!(pet.speed, 0.0);
+                return;
+            }
+            moved |= result.moving;
+            previous_speed = pet.speed;
+            previous_target = pet.target;
+            current = result.center;
+        }
+        panic!("companion did not arrive");
+    }
+    #[test]
+    fn nearby_pointer_motion_preserves_rest_and_valid_destination() {
+        let mut pet = Companion::new(7);
+        let current = Point { x: 810.0, y: 400.0 };
+        pet.tick(
+            0,
+            frame(Point { x: 700.0, y: 400.0 }, current, 1.0),
+            FollowPreferences::DEFAULT,
+        );
+        pet.idle_until = 5000;
+        let pointer = Point { x: 650.0, y: 400.0 };
+        let resting = pet.tick(
+            1000,
+            frame(pointer, current, 1.0),
+            FollowPreferences::DEFAULT,
+        );
+        assert!(!resting.moving);
+        assert_eq!(pet.idle_until, 5000);
+        let target = Point { x: 780.0, y: 440.0 };
+        pet.target = Some(target);
+        pet.tick(
+            1400,
+            frame(Point { x: 700.0, y: 400.0 }, current, 1.0),
+            FollowPreferences::DEFAULT,
+        );
+        assert_eq!(pet.target, Some(target));
+    }
+    #[test]
     fn speed_choices_change_delay_without_waiting_for_cursor_to_stop() {
         let current = Point { x: 100.0, y: 100.0 };
         let pointer = Point { x: 700.0, y: 300.0 };
@@ -445,20 +564,16 @@ mod tests {
                 !pet.tick(delay - 1, frame(pointer, current, 1.0), preferences)
                     .moving
             );
+            let next_pointer = Point {
+                x: 750.0,
+                ..pointer
+            };
+            // A single millisecond of acceleration has sub-pixel displacement.
+            pet.tick(delay, frame(next_pointer, current, 1.0), preferences);
+            assert!(pet.target.is_some() && pet.speed > 0.0);
             assert!(
-                pet.tick(
-                    delay,
-                    frame(
-                        Point {
-                            x: 750.0,
-                            ..pointer
-                        },
-                        current,
-                        1.0
-                    ),
-                    preferences
-                )
-                .moving
+                pet.tick(delay + 33, frame(next_pointer, current, 1.0), preferences)
+                    .moving
             );
         }
     }

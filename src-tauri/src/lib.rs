@@ -16,8 +16,10 @@ mod notes;
 mod notes_window;
 mod pointer_companion;
 mod progression;
+mod quiet_space;
 mod runner_skins;
 mod salary;
+mod screen_space;
 mod tray;
 mod whip;
 mod window_lifecycle;
@@ -220,6 +222,8 @@ pub fn run() {
             commands::get_runner_skin_collection,
             commands::equip_runner_skin,
             character_window::get_state,
+            quiet_space::get_quiet_space_settings,
+            quiet_space::set_quiet_space_enabled,
             character_window::set_visible,
             character_window::set_pointer_following,
             character_window::get_follow_preferences,

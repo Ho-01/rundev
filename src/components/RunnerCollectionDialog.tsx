@@ -153,9 +153,10 @@ export function RunnerCollectionDialog({ selection, characterWindowVisible, char
         </div>
       </section>}
       <div className="collection-window-settings">
-        <button type="button" className="collection-window-toggle" role="switch" aria-checked={characterWindowVisible} disabled={pending} onClick={() => void changeWindowSetting(onToggleCharacterWindow)}><span>화면에 캐릭터 띄우기</span><i aria-hidden="true"><b /></i></button>
+        <div className="collection-follow-row"><button type="button" className="collection-window-toggle" role="switch" aria-checked={characterWindowVisible} disabled={pending} onClick={() => void changeWindowSetting(onToggleCharacterWindow)}><span>화면에 캐릭터 띄우기</span><i aria-hidden="true"><b /></i></button><QuietSpaceSettings disabled={pending}/></div>
         <div className="collection-follow-row"><button type="button" className="collection-window-toggle" role="switch" aria-checked={characterFollowsPointer} disabled={pending} onClick={() => void changeWindowSetting(onToggleCharacterFollowing)}><span>마우스 따라다니기</span><i aria-hidden="true"><b /></i></button>{characterFollowsPointer&&<PointerFollowSettings disabled={pending}/>}</div>
       </div>
     </section>
   </div>;
 }
+import { QuietSpaceSettings } from "./QuietSpaceSettings";

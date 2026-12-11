@@ -202,3 +202,6 @@ runner-motion.json의 캐릭터별 walkFiles/feedFiles/feeding이 확장된 포�
 바삭새우는 기본 새우와 Idle·먹기·이동 크기 및 Idle 세로 기준점을 맞춘다. 들림은 runner-motion.json의 외형별 heldScale을 포함한 최종 크기로 비교한다. 보정은 동작별 공통 카메라 배율로 수행하며 눈물과 부유 재생 설정은 유지한다.
 
 산타 승인 후 santa는 일반 런타임 스킨으로 normalized/UI/트레이와 동일한 스킨 선택 경로를 사용한다. 새 의상 디자인 시트는 concepts와 별도 runner-skin-concepts.json에서 작업실에만 게시하며 앱 번들에서 불러오지 않는다. 물고기 선택의 미리보기 호환 복원은 서비스 경계에서 뚱냥이로 처리한다.
+## 캐릭터의 로컬 화면 공간 분석
+
+`QuietSpaceSettings`는 `services/characterWindow`를 통해 활성화와 OS 권한 상태만 읽고 바꾼다. 기본값은 꺼짐이다. 화면 픽셀·점유 격자·검출 좌표는 React로 전송하지 않는다. Rust `quiet_space`가 정지 지연·30초 제한·동시 작업 한 건·취소·오래된 결과 검증을 소유한다. `adapters/screen_capture`는 단발 OS 캡처, `screen_space`는 CPU 대비 격자와 캐릭터·말풍선 공간 탐색만 수행한다. 이동은 기존 네이티브 이동 루프에서 적용하며 별도의 창이나 서버를 추가하지 않는다(ADR 0066).
