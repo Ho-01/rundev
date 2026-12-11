@@ -14,6 +14,17 @@ export type CharacterWindowState = {
 };
 
 export type CharacterMotionState = { moving: boolean; direction: number };
+export type QuietSpaceSettings = { enabled:boolean; permitted:boolean; supported:boolean };
+const QUIET_PREVIEW_KEY = "rundev.preview.quiet-space";
+export async function getQuietSpaceSettings():Promise<QuietSpaceSettings> {
+  if(isTauri())return invoke<QuietSpaceSettings>("get_quiet_space_settings");
+  return {enabled:localStorage.getItem(QUIET_PREVIEW_KEY)==="true",permitted:true,supported:true};
+}
+export async function setQuietSpaceEnabled(enabled:boolean):Promise<QuietSpaceSettings> {
+  if(isTauri())return invoke<QuietSpaceSettings>("set_quiet_space_enabled",{enabled});
+  localStorage.setItem(QUIET_PREVIEW_KEY,String(enabled));
+  return {enabled,permitted:true,supported:true};
+}
 export type PointerFollowPreferences = { radius:number; speed:"relaxed" | "normal" | "quick" };
 export const DEFAULT_POINTER_FOLLOW: PointerFollowPreferences = { radius:160, speed:"normal" };
 const FOLLOW_PREVIEW_KEY = "rundev.preview.pointer-follow";

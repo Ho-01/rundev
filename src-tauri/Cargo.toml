@@ -1,6 +1,6 @@
 [package]
 name = "rundev"
-version = "0.12.0"
+version = "0.13.0"
 description = "A local-first developer activity companion"
 authors = ["RunDev"]
 edition = "2021"
@@ -39,6 +39,7 @@ ed25519-dalek = "2"
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = [
   "Win32_UI_WindowsAndMessaging",
+  "Win32_Graphics_Gdi",
   "Win32_UI_Shell",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_Storage_FileSystem",
@@ -55,6 +56,7 @@ windows = { version = "0.61", features = [
 objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-core-graphics = "0.3"
+block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = [
   "NSFileManager",
   "NSError",

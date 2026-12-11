@@ -91,3 +91,7 @@
 .collection-window-toggle[aria-checked=true] > i { background:var(--rundev-accent); }
 .collection-window-toggle[aria-checked=true] > i > b { transform:translateX(12px); background:#fff; }
 @media (prefers-reduced-motion:reduce) { .collection-window-toggle > i > b,.collection-carousel-card { transition:none; } .collection-carousel-details { animation:none; } .collection-carousel-card::after { animation:none!important; opacity:0!important; } }
+.quiet-space-settings .quiet-space-help { margin:0 0 4px; font-size:11px; line-height:1.5; color:#92929f; }
+.quiet-space-settings { position:relative; flex-shrink:0; }
+.quiet-space-popover { position:absolute; right:0; left:auto; bottom:calc(100% + 6px); width:240px; z-index:20; }
+.quiet-space-help button { font:inherit; color:inherit; text-decoration:underline; }

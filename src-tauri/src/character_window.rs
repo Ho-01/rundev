@@ -206,6 +206,7 @@ pub async fn restore(app: &AppHandle, pool: &SqlitePool) -> Result<(), String> {
 
 async fn restore_preferences(pool: &SqlitePool) -> Result<(), String> {
     let preferences = load_follow_preferences(pool).await?;
+    crate::quiet_space::restore(pool).await;
     *FOLLOW_PREFERENCES
         .lock()
         .unwrap_or_else(|error| error.into_inner()) = preferences;
@@ -353,6 +354,10 @@ pub fn start_pointer_follower(app: AppHandle) {
         let follow_started = Instant::now();
         let mut follow_profile = (Instant::now(), String::new());
         let mut previous_follow_preferences = get_follow_preferences();
+        let mut quiet_planner = crate::quiet_space::Planner::new();
+        let mut quiet_segment: Option<RoamSegment> = None;
+        let mut quiet_hold: Option<(Instant, PhysicalPosition<f64>)> = None;
+        let mut quiet_follow_origin: Option<PhysicalPosition<f64>> = None;
         let mut companion = Companion::new(
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -365,12 +370,18 @@ pub fn start_pointer_follower(app: AppHandle) {
             ^ 0x9e37_79b9;
         loop {
             let Some(window) = app.get_webview_window("character") else {
+                quiet_planner.interrupt();
+                quiet_segment = None;
+                quiet_hold = None;
                 companion.reset();
                 last_position = None;
                 tokio::time::sleep(std::time::Duration::from_millis(250)).await;
                 continue;
             };
             if !window.is_visible().unwrap_or(false) {
+                quiet_planner.interrupt();
+                quiet_segment = None;
+                quiet_hold = None;
                 companion.reset();
                 if roam_segment.take().is_some() {
                     emit_motion(&app, false, 1);
@@ -385,6 +396,9 @@ pub fn start_pointer_follower(app: AppHandle) {
                 || FILE_DROP_ACTIVE.load(Ordering::Relaxed)
                 || (FOLLOW_POINTER.load(Ordering::Relaxed) && primary_mouse_button_pressed())
             {
+                quiet_planner.interrupt();
+                quiet_segment = None;
+                quiet_hold = None;
                 if roam_segment.take().is_some() {
                     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
                 }
@@ -402,6 +416,124 @@ pub fn start_pointer_follower(app: AppHandle) {
                 next_roam_at = Instant::now() + next_roam_delay(&mut random_state);
             }
 
+            let automatic =
+                FOLLOW_POINTER.load(Ordering::Relaxed) || ROAMING.load(Ordering::Relaxed);
+            if automatic
+                && (follow_profile.1.is_empty()
+                    || follow_profile.0.elapsed() >= Duration::from_secs(2))
+            {
+                let pool = app.state::<AppState>().pool.clone();
+                if let Ok(selection) = crate::runner_skins::selection(&pool).await {
+                    follow_profile.1 = if selection.skin_id == "default" {
+                        selection.runner_id
+                    } else {
+                        format!("{}/{}", selection.runner_id, selection.skin_id)
+                    };
+                }
+                follow_profile.0 = Instant::now();
+            }
+            if quiet_segment.is_some()
+                && FOLLOW_POINTER.load(Ordering::Relaxed)
+                && (get_follow_preferences() != previous_follow_preferences
+                    || quiet_follow_origin.is_some_and(|origin| {
+                        window.cursor_position().is_ok_and(|point| {
+                            (point.x - origin.x).hypot(point.y - origin.y)
+                                > 40.0 * window.scale_factor().unwrap_or(1.0)
+                        })
+                    }))
+            {
+                quiet_segment = None;
+                quiet_hold = None;
+                companion.reset();
+                quiet_planner.interrupt();
+                emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+            }
+            if !automatic
+                || !crate::quiet_space::enabled()
+                || CONTEXT_MENU_OPEN.load(Ordering::Relaxed)
+            {
+                quiet_planner.interrupt();
+                if quiet_segment.take().is_some() {
+                    emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+                }
+                quiet_hold = None;
+            }
+            if let Some(destination) = quiet_planner.tick(
+                &app,
+                &window,
+                automatic
+                    && quiet_segment.is_none()
+                    && !MOVING.load(Ordering::Relaxed)
+                    && !CONTEXT_MENU_OPEN.load(Ordering::Relaxed),
+            ) {
+                if let Ok(from) = window.outer_position() {
+                    let to = PhysicalPosition::new(destination.x, destination.y);
+                    let distance = f64::from(to.x - from.x).hypot(f64::from(to.y - from.y));
+                    if distance >= 24.0 * window.scale_factor().unwrap_or(1.0) {
+                        let size = window
+                            .outer_size()
+                            .map_or(48.0, |size| f64::from(size.width));
+                        let scale = window.scale_factor().unwrap_or(1.0);
+                        let speed = (walk_speed_for_runner(&follow_profile.1, size)
+                            .unwrap_or(80.0 * scale)
+                            * 2.5)
+                            .clamp(180.0 * scale, 300.0 * scale);
+                        quiet_segment = Some(RoamSegment {
+                            from,
+                            to,
+                            started: Instant::now(),
+                            duration: Duration::from_secs_f64((distance / speed).max(0.35)),
+                            arc_height: 0.0,
+                            direction: if to.x >= from.x { 1 } else { -1 },
+                            grounded_walk: true,
+                        });
+                        quiet_follow_origin = window.cursor_position().ok();
+                        companion.reset();
+                        roam_segment = None;
+                        quiet_planner.interrupt();
+                        emit_motion(&app, true, if to.x >= from.x { 1 } else { -1 });
+                    }
+                }
+            }
+            if let Some(segment) = quiet_segment.as_ref() {
+                let progress = (segment.started.elapsed().as_secs_f64()
+                    / segment.duration.as_secs_f64())
+                .clamp(0.0, 1.0);
+                let eased = progress * progress * (3.0 - 2.0 * progress);
+                let position = PhysicalPosition::new(
+                    (f64::from(segment.from.x) + f64::from(segment.to.x - segment.from.x) * eased)
+                        .round() as i32,
+                    (f64::from(segment.from.y) + f64::from(segment.to.y - segment.from.y) * eased)
+                        .round() as i32,
+                );
+                let _ = window.set_position(position);
+                last_position = Some(position);
+                if progress >= 1.0 {
+                    emit_motion(&app, false, segment.direction);
+                    quiet_segment = None;
+                    quiet_planner.arrived();
+                    quiet_hold = window
+                        .cursor_position()
+                        .ok()
+                        .map(|point| (Instant::now(), point));
+                    next_roam_at = Instant::now() + Duration::from_secs(15);
+                }
+                tokio::time::sleep(Duration::from_millis(33)).await;
+                continue;
+            }
+            if let Some((since, origin)) = quiet_hold {
+                let pointer_moved = FOLLOW_POINTER.load(Ordering::Relaxed)
+                    && window.cursor_position().is_ok_and(|p| {
+                        (p.x - origin.x).hypot(p.y - origin.y)
+                            > 40.0 * window.scale_factor().unwrap_or(1.0)
+                    });
+                if since.elapsed() < Duration::from_secs(15) && !pointer_moved {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    continue;
+                }
+                quiet_hold = None;
+            }
+
             if FOLLOW_POINTER.load(Ordering::Relaxed) {
                 roam_segment = None;
                 if CONTEXT_MENU_OPEN.load(Ordering::Relaxed) {
@@ -416,19 +548,6 @@ pub fn start_pointer_follower(app: AppHandle) {
                 if preferences != previous_follow_preferences {
                     companion.reset();
                     previous_follow_preferences = preferences;
-                }
-                if follow_profile.1.is_empty()
-                    || follow_profile.0.elapsed() >= Duration::from_secs(2)
-                {
-                    let pool = app.state::<AppState>().pool.clone();
-                    if let Ok(selection) = crate::runner_skins::selection(&pool).await {
-                        follow_profile.1 = if selection.skin_id == "default" {
-                            selection.runner_id
-                        } else {
-                            format!("{}/{}", selection.runner_id, selection.skin_id)
-                        };
-                    }
-                    follow_profile.0 = Instant::now();
                 }
                 if let Some((position, moving, direction)) = pointer_companion_frame(
                     &window,
@@ -458,6 +577,12 @@ pub fn start_pointer_follower(app: AppHandle) {
             companion.reset();
 
             if ROAMING.load(Ordering::Relaxed) {
+                // Let this single bounded settling scan choose the next resting
+                // place before beginning another autonomous stroll.
+                if !MOVING.load(Ordering::Relaxed) && quiet_planner.pending() {
+                    tokio::time::sleep(Duration::from_millis(33)).await;
+                    continue;
+                }
                 if CONTEXT_MENU_OPEN.load(Ordering::Relaxed) {
                     if let Some(segment) = roam_segment.as_mut() {
                         segment.started += Duration::from_millis(100);

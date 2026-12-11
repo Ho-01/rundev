@@ -265,6 +265,10 @@ async fn load_today_total(pool: &SqlitePool) -> Result<i64, sqlx::Error> {
     .await
 }
 
+pub(crate) fn screen_is_locked() -> bool {
+    platform_snapshot().locked
+}
+
 fn platform_snapshot() -> PlatformSnapshot {
     #[cfg(windows)]
     return windows::snapshot();

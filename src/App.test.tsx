@@ -23,6 +23,7 @@ describe("App", { timeout: 15_000 }, () => {
       const dialog = await screen.findByRole("dialog", { name: "개발자 컬렉션" });
       const show = within(dialog).getByRole("switch", { name: "화면에 캐릭터 띄우기" });
       const follow = within(dialog).getByRole("switch", { name: "마우스 따라다니기" });
+      expect(within(dialog).getByRole("button",{name:"글씨 피해 머물기 설정"})).toBeInTheDocument();
       expect(within(dialog).getAllByRole("switch")).toEqual([show, follow]);
       fireEvent.click(show);
       await waitFor(() => expect(show).toHaveAttribute("aria-checked", "true"));
