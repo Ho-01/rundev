@@ -150,6 +150,13 @@ const previewKeyboard: KeyboardActivityToday = {
 };
 
 const PREVIEW_RUNNER_KEY = "rundev.preview.runner";
+const PREVIEW_LOADOUT_KEY = "rundev.preview.runner-loadouts";
+function previewLoadouts(): Partial<Record<RunnerId, RunnerSkinId>> {
+  try {
+    const value = JSON.parse(localStorage.getItem(PREVIEW_LOADOUT_KEY) ?? "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
 function previewRunner(): RunnerSelection {
   const rawRequest = new URLSearchParams(window.location.search).get("runner");
   const requested = rawRequest === "coding-fish" ? "coding-chubby-cat" : rawRequest;
@@ -285,7 +292,7 @@ export async function setRunnerSelection(runnerId: RunnerId): Promise<RunnerSele
 export async function getRunnerSkinCollection(): Promise<RunnerSkinCollection> {
   if (!isTauri()) {
     const selection = previewRunner();
-    return {
+    const collection: RunnerSkinCollection = {
       selected: selection,
       totalDevelopmentSeconds: 0,
       characters: [
@@ -319,6 +326,12 @@ export async function getRunnerSkinCollection(): Promise<RunnerSkinCollection> {
 
       ]
     };
+    const loadouts = previewLoadouts();
+    return { ...collection, characters: collection.characters.map(item => {
+      const saved = item.runnerId === selection.runnerId ? selection.skinId : loadouts[item.runnerId];
+      const remembered = item.skins.find(skin => skin.skinId === saved && skin.owned)?.skinId ?? "default";
+      return { ...item, skins: item.skins.map(skin => ({ ...skin, equipped: skin.skinId === remembered })) };
+    }) };
   }
   return invoke<RunnerSkinCollection>("get_runner_skin_collection");
 }
@@ -333,6 +346,7 @@ export async function equipRunnerSkin(
     if (!skin?.owned) throw new Error("이 스킨은 누적 집중 시간을 달성한 뒤 사용할 수 있습니다.");
     const selection = { runnerId, skinId };
     localStorage.setItem(PREVIEW_RUNNER_KEY, JSON.stringify(selection));
+    localStorage.setItem(PREVIEW_LOADOUT_KEY, JSON.stringify({ ...previewLoadouts(), [runnerId]: skinId }));
     return selection;
   }
   return invoke<RunnerSelection>("equip_runner_skin", { runnerId, skinId });

@@ -131,6 +131,21 @@ def main():
         if abs(measured-stride)>max(8,stride*.12):failures.append('hacker travel stride mismatches foot contact')
         if max(p[1] for p in contacts)-min(p[1] for p in contacts)>3:failures.append('hacker stance foot leaves the ground')
         gait={'stanceFootCenters':contacts,'measuredStridePx':measured,'configuredStridePx':stride}
+    # Seated pool poses must not shrink versus the base outfit in shared views.
+    for file in ['01.png','02.png','03.png','04.png','feed-ready.png','feed-bite.png','feed-chew.png','feed-swallow.png']:
+        base=Image.open(NORMAL/'coding-vtuber'/file).getchannel('A').getbbox()
+        pool=Image.open(NORMAL/'coding-vtuber/pool-party'/file).getchannel('A').getbbox()
+        ratio=(pool[3]-pool[1])/(base[3]-base[1])
+        if not .93 <= ratio <= 1.10:failures.append('pool vtuber seated camera size differs from base: '+file)
+    # Compare displayed size, including each outfit's held-mode multiplier.
+    for action,file in [('idle','01.png'),('feeding','feed-ready.png'),('roaming','roam.png'),('grabbed','grabbed.png')]:
+        base=Image.open(NORMAL/'coding-shrimp'/file).getchannel('A').getbbox()
+        crispy=Image.open(NORMAL/'coding-shrimp/crispy-shrimp'/file).getchannel('A').getbbox()
+        base_scale=manifest['motion']['runners']['coding-shrimp']['heldScale'] if action=='grabbed' else 1
+        crispy_scale=manifest['motion']['runners']['coding-shrimp/crispy-shrimp']['heldScale'] if action=='grabbed' else 1
+        ratio=(crispy[3]-crispy[1])*crispy_scale/((base[3]-base[1])*base_scale)
+        if not .90 <= ratio <= 1.12:failures.append('crispy shrimp displayed size differs from base: '+action)
+        if action=='idle' and abs((crispy[1]+crispy[3]-base[1]-base[3])/2)>4:failures.append('crispy shrimp seated camera vertical alignment')
     for p in [OUT/'index.html',OUT/'preview.js',OUT/'manifest.json']:
         if 'forge bot' in p.read_text(encoding='utf-8').lower():failures.append('removed bot remains: '+p.name)
     report={'status':'pass' if not failures else 'fail','runtimeFrames':len(manifest['records']),'previewFrames':len(manifest.get('previewRecords',[])),'pixelFrames':pixel_frames,'softFrames':soft_frames,'variants':len(manifest['variants']),'renderedClips':clips,'stationaryPanels':panels,'hackerGait':gait,'trialMotion':trial_motion,'failures':failures}

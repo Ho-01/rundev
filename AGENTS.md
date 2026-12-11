@@ -138,3 +138,5 @@ Forge 도구는 CPU 전용 개발 도구다. 기존 Codex 내장 이미지 도�
 포즈 수정 원화는 내장 image_gen을 사용한다. `scripts/prepare-runner-retouches.py`는 검토한 원화의 셀 추출·패널 등록, `scripts/verify-runner-sprites.py`는 출력 검증만 CPU에서 수행한다. 원본 master는 보존하고 retouched 및 retouch-sources의 프롬프트·해시를 함께 갱신한다. runner-motion.json을 앱·미리보기·내보내기의 공통 재생 기준으로 사용한다(ADR 0062).
 
 `npm.cmd run runners:ui`(일반 빌드 prebuild 포함)는 normalized에서 128px UI와 투명 32px 트레이 프레임을 함께 파생한다. 승인된 스킨만 런타임 목록에 추가하고, 의상 시안은 concepts 및 runner-skin-concepts.json으로 작업실에만 게시한다.
+
+기존 작업실 manifest가 있으면 Forge venv Python으로 `scripts/build-sprite-workbench.py --variant coding-shrimp/crispy-shrimp`처럼 해당 스킨만 재생성할 수 있다. 이후 `scripts/verify-runner-sprites.py`로 전체 결과를 검사하고 `npm.cmd run runners:ui`로 파생 애셋을 갱신한다.

@@ -101,7 +101,7 @@ export function CharacterWindow() {
 
   useEffect(() => {
     setRoamingFrame(0);
-    if (!windowVisible || feedPhase !== "idle" || !roaming || !moving || profile.floating || roamingFrames.length < 2) return;
+    if (!windowVisible || feedPhase !== "idle" || (!roaming && !followPointer) || !moving || profile.floating || roamingFrames.length < 2) return;
     let step = 0;
     let timer = 0;
     const advance = () => {
@@ -113,7 +113,7 @@ export function CharacterWindow() {
     };
     advance();
     return () => window.clearTimeout(timer);
-  }, [feedPhase, moving, roaming, profile.walkMs, roamingFrames.length, runnerId, skinId, windowVisible]);
+  }, [feedPhase, moving, roaming, followPointer, profile.walkMs, roamingFrames.length, runnerId, skinId, windowVisible]);
 
   useEffect(() => {
     setGrabbedFrame(0);
@@ -164,7 +164,7 @@ export function CharacterWindow() {
       setMoving(isMoving);
       setDirection(nextDirection);
       setWindowVisible(visible);
-      if (follows || isMoving || !visible) setHoveringCharacter(false);
+      if (isMoving || !visible) setHoveringCharacter(false);
       if (Number.isFinite(size)) {
         const nextSize = Math.min(CHARACTER_SIZE_MAX, Math.max(CHARACTER_SIZE_MIN, size));
         characterSizeRef.current = nextSize;
@@ -434,7 +434,7 @@ export function CharacterWindow() {
           dragPausePromise.current = null;
           return endCharacterDrag();
         }
-        if (roaming) {
+        if (roaming || followPointer) {
           dragPauseActive.current = true;
           clearDragPauseSafetyTimer();
           dragPauseSafetyTimer.current = window.setTimeout(() => {
@@ -450,7 +450,7 @@ export function CharacterWindow() {
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || followPointer || feedPhaseRef.current !== "idle") return;
+    if (event.button !== 0 || feedPhaseRef.current !== "idle") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     dragOrigin.current = { x: event.clientX, y: event.clientY };
     dragStarted.current = false;
@@ -481,7 +481,7 @@ export function CharacterWindow() {
   }
 
   function handlePointerEnter() {
-    if (!followPointer && !moving && feedPhaseRef.current === "idle" && !dragStarted.current) {
+    if (!moving && feedPhaseRef.current === "idle" && !dragStarted.current) {
       setHoveringCharacter(true);
     }
   }
@@ -520,7 +520,7 @@ export function CharacterWindow() {
   }
 
   function startCharacterResize(event: PointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0 || followPointer || feedPhaseRef.current !== "idle" || dragVisualActive) return;
+    if (event.button !== 0 || feedPhaseRef.current !== "idle" || dragVisualActive) return;
     event.preventDefault();
     event.stopPropagation();
     clearDragTimer();
@@ -571,7 +571,7 @@ export function CharacterWindow() {
   }
 
   function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
-    if (feedPhase !== "idle" || followPointer || roaming || moving) return;
+    if (feedPhase !== "idle" || roaming || moving) return;
     event.preventDefault();
     clearDragTimer();
     void requestCharacterWhip().then((accepted) => {
@@ -583,14 +583,13 @@ export function CharacterWindow() {
   }
 
   const draggingCharacter = dragVisualActive && feedPhase === "idle";
-  const canResizeCharacter = !followPointer && feedPhase === "idle" && !draggingCharacter;
+  const canResizeCharacter = feedPhase === "idle" && !draggingCharacter;
   const controlsVisible = hoveringCharacter
-    && !followPointer
     && !moving
     && feedPhase === "idle"
     && !draggingCharacter
     && !resizingCharacter;
-  const roamingMoving = feedPhase === "idle" && !draggingCharacter && roaming && moving;
+  const roamingMoving = feedPhase === "idle" && !draggingCharacter && (roaming || followPointer) && moving;
   const movingDirection = direction < 0 ? -1 : 1;
   const shouldFlipForDirection = movingDirection !== profile.direction;
   const movingClass = roamingMoving && shouldFlipForDirection ? " roaming-direction-flipped" : "";
@@ -636,7 +635,7 @@ export function CharacterWindow() {
         roaming
           ? "모니터를 자유롭게 돌아다니는 중 · 우클릭으로 옵션 열기"
           : followPointer
-            ? "마우스를 따라다니는 중"
+            ? "마우스 근처에서 노는 중 · 드래그로 이동 · 우클릭으로 옵션 열기"
             : "드래그해서 이동 · 더블클릭으로 채찍질 · 우클릭으로 옵션 열기"
       }
     >

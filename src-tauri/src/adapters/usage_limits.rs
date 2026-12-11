@@ -1,15 +1,13 @@
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
 use std::{
     collections::HashMap,
-    path::PathBuf,
     sync::OnceLock,
     time::{Duration, Instant},
 };
 use tokio::sync::Mutex;
-use zeroize::Zeroizing;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -166,7 +164,16 @@ async fn due(provider: &str) -> bool {
     let mut state = cache().lock().await;
     let rate_limited = state.views.get(provider).and_then(|v| v.error.as_deref())
         == Some("요청 제한 · 잠시 후 재시도합니다.");
-    let interval = Duration::from_secs(if rate_limited { 300 } else { 60 });
+    let keychain_blocked = state
+        .views
+        .get(provider)
+        .and_then(|view| view.error.as_deref())
+        .is_some_and(super::claude_quota::slow_retry);
+    let interval = Duration::from_secs(if rate_limited || keychain_blocked {
+        300
+    } else {
+        60
+    });
     if state
         .attempts
         .get(provider)
@@ -291,7 +298,7 @@ fn parse_codex(value: &Value) -> Result<Vec<UsageWindow>, String> {
     Ok(result)
 }
 
-fn parse_claude(value: &Value) -> Result<Vec<UsageWindow>, String> {
+pub(super) fn parse_claude(value: &Value) -> Result<Vec<UsageWindow>, String> {
     if value.get("five_hour").is_none() && value.get("seven_day").is_none() {
         return Err("Claude 한도 응답 형식을 확인할 수 없습니다.".into());
     }
@@ -308,88 +315,8 @@ fn parse_claude(value: &Value) -> Result<Vec<UsageWindow>, String> {
         .collect())
 }
 
-async fn claude_credentials() -> Result<Zeroizing<String>, String> {
-    let home =
-        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-    let directory = std::env::var_os("CLAUDE_CONFIG_DIR")
-        .map(PathBuf::from)
-        .or_else(|| home.map(|p| p.join(".claude")));
-    if let Some(path) = directory.map(|p| p.join(".credentials.json")) {
-        if let Ok(text) = std::fs::read_to_string(path) {
-            return Ok(Zeroizing::new(text));
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let output = tokio::time::timeout(
-            Duration::from_secs(5),
-            tokio::process::Command::new("security")
-                .args([
-                    "find-generic-password",
-                    "-s",
-                    "Claude Code-credentials",
-                    "-w",
-                ])
-                .output(),
-        )
-        .await;
-        if let Ok(Ok(output)) = output {
-            if output.status.success() {
-                return String::from_utf8(output.stdout)
-                    .map(Zeroizing::new)
-                    .map_err(|_| "Claude 로그인 정보를 읽지 못했습니다.".into());
-            }
-        }
-    }
-    Err("Claude Code에서 로그인해 주세요. 로컬 로그인 정보를 찾지 못했습니다.".into())
-}
-
 async fn fetch_claude() -> Result<Vec<UsageWindow>, String> {
-    let credentials = claude_credentials().await?;
-    #[derive(Deserialize)]
-    struct Credentials<'a> {
-        #[serde(rename = "claudeAiOauth", borrow)]
-        oauth: OAuth<'a>,
-    }
-    #[derive(Deserialize)]
-    struct OAuth<'a> {
-        #[serde(rename = "accessToken", borrow)]
-        access_token: &'a str,
-    }
-    // Borrow only the required field; never allocate copies of refresh tokens or other credentials.
-    let value: Credentials<'_> = serde_json::from_str(&credentials)
-        .map_err(|_| "Claude 로그인 정보 형식을 확인해 주세요.")?;
-    if value.oauth.access_token.is_empty() {
-        return Err("Claude Code에서 구독 계정으로 로그인해 주세요.".into());
-    }
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(12))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| "한도 조회를 시작할 수 없습니다.")?;
-    let response = client
-        .get("https://api.anthropic.com/api/oauth/usage")
-        .bearer_auth(value.oauth.access_token)
-        .header("anthropic-beta", "oauth-2025-04-20")
-        .header("User-Agent", "claude-code/2.1.0")
-        .send()
-        .await
-        .map_err(|_| "Claude 한도 서버에 연결하지 못했습니다.")?;
-    match response.status().as_u16() {
-        200 => {}
-        401 | 403 => {
-            return Err(
-                "Claude Code에서 다시 로그인해 주세요. 계정 한도 조회 권한이 필요합니다.".into(),
-            )
-        }
-        429 => return Err("요청 제한 · 잠시 후 재시도합니다.".into()),
-        _ => return Err("Claude 한도 서버가 응답하지 않습니다.".into()),
-    }
-    let payload: Value = response
-        .json()
-        .await
-        .map_err(|_| "Claude 한도 응답을 읽지 못했습니다.")?;
-    parse_claude(&payload)
+    super::claude_quota::fetch().await
 }
 
 #[cfg(test)]

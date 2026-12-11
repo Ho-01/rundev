@@ -21,6 +21,46 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SalaryCard", () => {
+  it("previews edited work and lunch times immediately, including a day without lunch", async () => {
+    render(<SalaryCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "급여 설정" }));
+    expect(screen.getByRole("img", { name: /출근 09:00.*점심 12:00부터 13:00까지.*퇴근 18:00.*근무 8시간/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("퇴근"), { target: { value: "17:00" } });
+    expect(screen.getByRole("img", { name: /퇴근 17:00, 근무 7시간/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("점심 종료"), { target: { value: "12:00" } });
+    expect(screen.getByRole("img", { name: /점심 없음, 퇴근 17:00, 근무 8시간/ })).toBeInTheDocument();
+    expect(saveSalarySettings).not.toHaveBeenCalled();
+  });
+
+  it("does not draw a misleading timeline while clock times are out of order", async () => {
+    render(<SalaryCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "급여 설정" }));
+    fireEvent.change(screen.getByLabelText("출근"), { target: { value: "19:00" } });
+    expect(screen.queryByRole("img", { name: /출근/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("시간의 순서를 확인");
+    fireEvent.change(screen.getByLabelText("출근"), { target: { value: "09:00" } });
+    expect(screen.getByRole("img", { name: /근무 8시간/ })).toBeInTheDocument();
+  });
+
+  it("distributes explanations into field help and closes help before the dialog on Escape", async () => {
+    render(<SalaryCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "급여 설정" }));
+    expect(screen.queryByText(/로컬 DB는 암호화/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "월 급여 (원) 도움말" }));
+    expect(screen.getByRole("note", { name: "월 급여 (원) 안내" })).toHaveTextContent("세전·세후");
+    fireEvent.keyDown(screen.getByRole("button", { name: "월 급여 (원) 도움말" }), { key: "Escape" });
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "매월 급여일 도움말" }));
+    expect(screen.getByRole("note")).toHaveTextContent("말일");
+    fireEvent.click(screen.getByRole("button", { name: "근무 요일 도움말" }));
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+    expect(screen.getByRole("note")).toHaveTextContent("공휴일이나 휴가");
+    fireEvent.pointerDown(screen.getByLabelText("월 급여 (원)"));
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
   it("opens settings by clicking the amount and returns focus to the whole card", async () => {
     vi.mocked(getSalarySettings).mockResolvedValue(settings);
     render(<SalaryCard />);

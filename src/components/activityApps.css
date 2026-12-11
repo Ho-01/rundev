@@ -18,6 +18,10 @@
 .activity-app-dialog nav button[aria-pressed=true] { color:var(--rundev-accent); border-color:var(--rundev-accent); }
 .activity-app-dialog input { width:100%; min-width:0; color:inherit; background:#ffffff08; border:1px solid #ffffff20; border-radius:6px; padding:8px; font:inherit; font-size:11px; }
 .activity-app-list { min-height:60px; }
+.activity-app-loading { display:flex; min-height:100px; flex-direction:column; align-items:center; justify-content:center; gap:8px; margin:0; padding:16px 8px; color:#8f8f9a; font-size:11px; font-weight:400; line-height:1.5; text-align:center; }
+.activity-app-loading svg { color:#777783; animation:activity-app-loading-spin 1s linear infinite; }
+@keyframes activity-app-loading-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .activity-app-loading svg { animation:none; } }
 .activity-app-item { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #ffffff0c; }
 .activity-app-item>span { min-width:0; flex:1; }
 .activity-app-item strong,.activity-app-item small { display:block; overflow-wrap:anywhere; font-size:11px; }
