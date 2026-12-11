@@ -1617,7 +1617,7 @@ export function App() {
             quota={usageLimits.find((view) => view.provider === "claude")}
             rows={[
               {
-                label: "상태",
+                label: "활동 수집 상태",
                 value:
                   claudeUsage?.status === "disconnected"
                     ? "연동되지 않음"
