@@ -1,150 +1,285 @@
 const copy = {
   ko: {
-    metaTitle: "RunDev — 개발하는 시간을 성장으로",
-    metaDescription: "RunDev는 개발 활동을 XP로 기록하고 작은 캐릭터를 키우는 로컬 데스크톱 앱입니다.",
-    skip: "본문으로 건너뛰기", announcement: "RunDev v0.6.7 출시", releaseNotes: "릴리스 보기",
-    openMenu: "메뉴 열기", closeMenu: "메뉴 닫기", navFeatures: "기능", navPrivacy: "프라이버시", navCharacters: "캐릭터", navFaq: "FAQ", download: "다운로드",
-    lightMode: "라이트 모드로 전환", darkMode: "다크 모드로 전환",
-    heroEyebrow: "개발 시간을 기록하는 데스크톱 앱", heroTitle: "개발한 만큼,<br /><em>성장이 보입니다.</em>",
-    heroLead: "집중 시간과 키 입력, 연결한 AI 도구의 사용량이 XP가 됩니다. 코딩하는 동안 작은 캐릭터도 함께 자랍니다.",
-    downloadLatest: "최신 버전 다운로드", viewGithub: "GitHub에서 보기", factLocalValue: "100% 로컬", factLocalLabel: "데이터 저장", factCharacters: "개발자 캐릭터", factTiers: "성장 티어",
-    runningLocal: "내 기기에서 실행 중", companion: "오늘의 캐릭터", codingCat: "코딩 고양이", privateByDesign: "기기 안에서만 기록", nothingLeaves: "입력 내용과 소스 코드는 전송하지 않음", focusTime: "집중 시간", keyCount: "키 입력 횟수",
-    featureKicker: "PRODUCT", featureTitle: "기록은 가볍게.<br /><em>성장은 확실하게.</em>", featureLead: "평소처럼 개발하세요. 활동이 자동으로 기록되고, XP가 쌓이면 캐릭터 레벨이 오릅니다.",
-    progressTitle: "개발할수록 오르는 XP", progressDesc: "집중 시간과 활동을 한곳에 기록", companionTitle: "화면 위 작은 동료", companionDesc: "작업을 방해하지 않고 곁에 머무는 캐릭터", insightTitle: "필요한 기록만 한눈에", insightDesc: "오늘과 이번 주의 개발 흐름 확인",
-    currentTier: "현재 티어", codeMaker: "코드 메이커", devTime: "개발 시간", keyInput: "키 입력", nextGoal: "다음 목표", focusNine: "9분 더 집중하기", roam: "자유 이동", fileDrop: "파일 먹기", skins: "스킨 수집", thisWeek: "이번 주", streak: "연속 기록",
-    privacyKicker: "LOCAL-FIRST", privacyTitle: "작업 내용은<br /><em>기기 안에만.</em>", privacyLead: "RunDev는 무엇을 입력했는지 보지 않습니다. 활동 시간과 횟수 같은 집계값만 기기의 SQLite에 저장합니다.", readPrivacy: "개인정보 보호 원칙 보기", dataBoundary: "저장하는 데이터",
-    collectAllowed: "확인하는 정보", collectAllowedDesc: "사용 중인 개발 앱의 종류와 실행 시간, 마지막 입력 후 지난 시간, 연결한 AI 도구의 집계 사용량", collectNever: "수집하지 않는 정보", collectNeverDesc: "키 입력 내용, 클립보드, 화면 캡처, 프롬프트와 응답 원문, 소스 코드", storage: "저장 위치", storageDesc: "사용자 기기의 SQLite에 저장합니다. 별도의 RunDev 계정은 필요하지 않습니다.", networkStatus: "외부로 전송되는 원문 데이터",
-    charactersKicker: "COMPANIONS", charactersTitle: "내 책상 위에<br /><em>작은 개발자 하나.</em>", charactersLead: "마음에 드는 캐릭터를 골라 화면에 띄워 두세요. 코딩할 때 곁을 지키고, 파일을 먹고, 새 스킨으로 갈아입습니다.", orangeCat: "주황 고양이", shrimp: "코딩 새우", fish: "노란 물고기", vtuber: "핑크 버튜버",
-    progressionKicker: "LONG-TERM PROGRESS", progressionTitle: "XP가 쌓이면<br /><em>티어가 오릅니다.</em>", progressionLead: "레벨이 오를 때마다 티어 배지의 모양과 색이 바뀝니다. 하루하루 쌓인 XP는 언제든 다시 확인할 수 있습니다.",
-    howKicker: "HOW IT WORKS", howTitle: "설치하면 끝.<br /><em>이제 코딩하세요.</em>", stepInstall: "RunDev 설치", stepInstallDesc: "Windows 또는 macOS에 설치하면 트레이에서 바로 시작합니다.", stepConnect: "도구 연결", stepConnectDesc: "필요하다면 Codex, Claude Code, Cursor의 집계 사용량을 연결하세요.", stepGrow: "성장 확인", stepGrowDesc: "하던 대로 개발하면 됩니다. 쌓인 활동은 XP와 캐릭터 성장으로 확인할 수 있습니다.",
-    faqTitle: "자주 묻는 질문", faqLead: "설치 전에 알아둘 내용을 모았습니다.", faqPlatformsQ: "어떤 운영체제를 지원하나요?", faqPlatformsA: "Windows와 Apple Silicon·Intel macOS를 지원합니다. 최신 설치 파일은 GitHub Releases에서 받을 수 있습니다.", faqPrivacyQ: "키보드에 입력한 내용을 읽나요?", faqPrivacyA: "아니요. 입력 내용은 읽거나 저장하지 않고 누른 횟수만 셉니다. 프롬프트, 응답, 소스 코드도 수집하지 않습니다.", faqAccountQ: "RunDev 계정이 필요한가요?", faqAccountA: "필요하지 않습니다. 별도 계정 없이 내 기기에서 동작합니다. AI 도구도 사용자가 선택한 경우에만 연결됩니다.", faqPriceQ: "무료인가요?", faqPriceA: "현재 버전은 GitHub Releases에서 내려받을 수 있습니다. Steam 출시 가격은 추후 안내할 예정입니다.",
-    ctaKicker: "READY WHEN YOU ARE", ctaTitle: "오늘도 코딩,<br /><em>오늘도 성장.</em>", ctaLead: "하던 대로 코딩하면 RunDev가 활동을 자동으로 기록합니다.", downloadRunDev: "RunDev 다운로드",
-    footerTagline: "개발 시간을 XP와 캐릭터 성장으로 기록하는 데스크톱 앱.", footerProduct: "제품", footerResources: "자료", footerSupport: "지원", releases: "다운로드", docs: "문서", issues: "문제 제보", footerLocal: "내 기기에서 안전하게 동작합니다."
+    skip: "본문으로 건너뛰기",
+    navFeatures: "기능",
+    navCharacters: "캐릭터",
+    navPrivacy: "데이터",
+    download: "다운로드",
+    latestRelease: "최신 릴리스",
+    downloadApp: "설치 파일 받기",
+    title: "RunDev — 트레이 앱",
+    intro:
+      "집중 시간, 급여, AI 도구 사용량을 확인하는 Windows·macOS 트레이 앱입니다.",
+    introDetail:
+      "필요할 때 트레이를 열어 기록을 확인하고, 짧은 O/X 문제를 풀거나 메모를 남길 수 있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.",
+    basicTray: "트레이에서 실행",
+    basicAccount: "별도 RunDev 계정 없음",
+    basicAI: "AI 도구 연결은 선택",
+    sampleScreen: "앱 화면 · 예시 데이터",
+    featuresTitle: "앱에서 할 수 있는 일",
+    activityTitle: "활동 시간과 급여",
+    activityBody:
+      "활동으로 인정할 앱을 직접 정하고 집중 시간과 누적 기록을 확인합니다. 집중 시간과 키 입력 횟수로 XP를 쌓고 레벨에 따라 특성 포인트를 받습니다. 급여와 근무 시간을 설정하면 예상 수입도 표시합니다.",
+    aiTitle: "AI 도구 사용량",
+    aiBody:
+      "Codex, Claude Code, Cursor를 선택해 연결할 수 있습니다. 도구마다 제공하는 집계 사용량과 계정 한도를 확인합니다. 연결하지 않아도 다른 기능을 사용할 수 있습니다.",
+    learningTitle: "오늘의 3문제",
+    learningBody:
+      "CS 분야별 O/X 문제를 한 번에 하나씩 풉니다. 해설과 용어 설명, 내 정답률을 확인하고 무한 모드로 더 풀 수 있습니다. 풀던 상태는 기기에 저장됩니다.",
+    notesTitle: "마크다운 메모장",
+    notesBody:
+      "제목, 목록, 체크리스트를 입력하면서 서식을 바로 확인합니다. 항상 위 표시와 가장자리 스냅을 지원하고, 창을 닫아도 작성한 내용은 남습니다.",
+    learningCaption: "메인 화면 옆에서 문제풀이",
+    learningCaptionDetail: "해설·용어 설명·풀이 기록",
+    notesCaption: "따로 띄워두는 메모",
+    notesCaptionDetail: "자동 저장·항상 위·가장자리 스냅",
+    charactersTitle: "캐릭터와 스킨",
+    cat: "코딩 고양이",
+    shrimp: "코딩 새우",
+    chubby: "뚱냥이",
+    vtuber: "핑크 버튜버",
+    hacker: "블루 해커",
+    charactersBody:
+      "캐릭터마다 이동·타자·들고 옮기기 등의 동작과 스킨이 있습니다. 컬렉션에서 외형을 고르면 바로 적용됩니다. 일부 스킨은 활동 시간에 따라 해금됩니다.",
+    movementBody:
+      "자유롭게 돌아다니거나 마우스 주변에 머물게 할 수 있습니다. ‘글씨 피해 머물기’를 켜면 멈췄을 때 화면의 빈 공간을 찾아 이동합니다. 이 기능은 기본으로 꺼져 있습니다.",
+    collectionCaption: "컬렉션에서 외형과 동작 설정",
+    privacyTitle: "어떤 데이터를 다루나요?",
+    storedTitle: "기기에 저장하는 기록",
+    storedBody:
+      "활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량, 학습 기록과 메모를 기기의 SQLite에 저장합니다. RunDev 계정이나 별도 동기화 서버는 없습니다.",
+    contentTitle: "입력 내용과 작업 원문",
+    contentBody:
+      "키 입력 내용이나 클립보드를 읽지 않습니다. AI 프롬프트·응답 원문과 소스 코드를 활동 기록에 수집하지 않습니다. 메모장에는 직접 작성한 내용만 저장합니다.",
+    screenTitle: "선택한 화면 분석",
+    screenBody:
+      "‘글씨 피해 머물기’를 켠 경우에만 화면을 메모리에서 일시 분석합니다. 화면은 저장하거나 전송하지 않고 사용 후 폐기합니다. 움직이는 동안에는 분석하지 않습니다.",
+    networkNote:
+      "앱 업데이트 확인과 연결한 AI 도구의 한도 조회에는 네트워크를 사용합니다. 화면 분석 결과나 작업 내용을 RunDev 서버로 보내지 않습니다.",
+    downloadTitle: "설치 파일",
+    downloadDescription: "운영체제에 맞는 파일을 선택하세요.",
+    installNote:
+      "macOS 배포본은 아직 공증되지 않았습니다. 처음 실행할 때 보안 안내가 표시될 수 있으니 릴리스의 설치 안내를 확인해 주세요.",
+    faqAIQuestion: "AI 도구를 연결해야 사용할 수 있나요?",
+    faqAIAnswer:
+      "아니요. 활동 기록, 급여, 학습, 메모장과 캐릭터는 AI 도구 연결 없이 사용할 수 있습니다.",
+    faqCharacterQuestion: "캐릭터를 화면에 계속 띄워둬야 하나요?",
+    faqCharacterAnswer:
+      "아니요. 화면 표시를 끄고 트레이만 사용할 수 있습니다. 캐릭터 표시와 마우스 따라다니기는 컬렉션에서 바꿀 수 있습니다.",
+    faqSalaryQuestion: "급여 수치는 실제 지급액인가요?",
+    faqSalaryAnswer:
+      "입력한 급여와 근무 시간을 바탕으로 계산한 예상액입니다. 공휴일·휴가·야간근무·세금은 반영하지 않습니다.",
+    changelog: "변경 내역",
+    docs: "문서",
+    issues: "문제 제보",
+    trayAlt: "RunDev 트레이 화면 — 예시 데이터",
+    learningAlt: "트레이 옆에서 한 문제씩 푸는 학습 화면",
+    notesAlt: "마크다운 메모장 화면",
+    collectionAlt: "캐릭터와 스킨을 선택하는 컬렉션 화면",
   },
   en: {
-    metaTitle: "RunDev — Turn development time into progress",
-    metaDescription: "RunDev is a local-first desktop companion that turns developer activity into XP and character growth.",
-    skip: "Skip to content", announcement: "RunDev v0.6.7 is out", releaseNotes: "View release",
-    openMenu: "Open menu", closeMenu: "Close menu", navFeatures: "Features", navPrivacy: "Privacy", navCharacters: "Characters", navFaq: "FAQ", download: "Download",
-    lightMode: "Switch to light mode", darkMode: "Switch to dark mode",
-    heroEyebrow: "LOCAL-FIRST DEVELOPER COMPANION", heroTitle: "Turn development time<br />into <em>visible progress.</em>",
-    heroLead: "Turn focus time, key counts, and aggregate usage from connected AI tools into XP. A tiny developer companion grows alongside you.",
-    downloadLatest: "Download latest", viewGithub: "View on GitHub", factLocalValue: "100% local", factLocalLabel: "data storage", factCharacters: "developer companions", factTiers: "growth tiers",
-    runningLocal: "Running locally", companion: "Today's companion", codingCat: "Coding cat", privateByDesign: "Private by design", nothingLeaves: "No raw data leaves your device", focusTime: "Developer focus time", keyCount: "Key press count",
-    featureKicker: "PRODUCT", featureTitle: "Not another counter.<br /><em>A loop worth returning to.</em>", featureLead: "Connect today's momentum, long-term progression, and the joy of collecting—without interrupting your work.",
-    progressTitle: "Activity becomes progress", progressDesc: "Focus, keys, and AI usage in one growth loop", companionTitle: "A desktop companion", companionDesc: "A tiny teammate that stays out of your way", insightTitle: "Lightweight insights", insightDesc: "A clear view of today and this week",
-    currentTier: "Current tier", codeMaker: "Code Maker", devTime: "Development time", keyInput: "Key presses", nextGoal: "Next goal", focusNine: "Focus for 9 more minutes", roam: "Free roaming", fileDrop: "File munching", skins: "Skin collection", thisWeek: "This week", streak: "Current streak",
-    privacyKicker: "LOCAL-FIRST", privacyTitle: "Your work stays<br /><em>on your device.</em>", privacyLead: "We don't believe a productivity companion needs to inspect your work. RunDev stores only the aggregates it needs in local SQLite.", readPrivacy: "Read our privacy principles", dataBoundary: "Data boundary",
-    collectAllowed: "What we aggregate", collectAllowedDesc: "Categories and duration of active developer apps, time since last input, and aggregate usage from tools you connect", collectNever: "What we never collect", collectNeverDesc: "Keystroke content, clipboard data, screenshots, raw prompts or responses, and source code", storage: "Where it lives", storageDesc: "Local SQLite on your device. No separate RunDev server account", networkStatus: "Raw data sent over network",
-    charactersKicker: "COMPANIONS", charactersTitle: "A tiny developer<br /><em>for every kind of desk.</em>", charactersLead: "Pick a companion for today's mood and let it live on your desktop. Build an attachment that grows with the work you put in.", orangeCat: "Orange cat", shrimp: "Coding shrimp", fish: "Yellow fish", vtuber: "Pink VTuber",
-    progressionKicker: "LONG-TERM PROGRESS", progressionTitle: "From first sprout<br /><em>to legendary developer.</em>", progressionLead: "Tier shapes and colors evolve as you level up. Small daily actions become a lasting record of your development journey.",
-    howKicker: "HOW IT WORKS", howTitle: "Install, connect,<br /><em>then code as usual.</em>", stepInstall: "Install RunDev", stepInstallDesc: "Install on Windows or macOS and RunDev starts quietly in your tray.", stepConnect: "Connect your tools", stepConnectDesc: "Optionally connect aggregate usage from Codex, Claude Code, and Cursor.", stepGrow: "Grow as usual", stepGrowDesc: "Keep your workflow. RunDev turns your momentum into XP and character growth.",
-    faqTitle: "Good to know", faqLead: "The essentials before you install.", faqPlatformsQ: "Which operating systems are supported?", faqPlatformsA: "RunDev supports Windows plus Apple Silicon and Intel Macs. The latest installers are available on GitHub Releases.", faqPrivacyQ: "Does RunDev read what I type?", faqPrivacyA: "No. RunDev counts key presses without reading or storing their content. It never collects prompts, responses, or source code either.", faqAccountQ: "Do I need a RunDev account?", faqAccountA: "No. RunDev works locally without a server account. AI integrations are optional and only enabled by you.", faqPriceQ: "Is it free?", faqPriceA: "Current builds are available from GitHub Releases. Steam pricing will be announced as the commercial release gets closer.",
-    ctaKicker: "READY WHEN YOU ARE", ctaTitle: "Let today's code become<br /><em>today's visible progress.</em>", ctaLead: "Don't change your workflow. Just keep RunDev nearby.", downloadRunDev: "Download RunDev",
-    footerTagline: "A local-first companion that turns development time into progress.", footerProduct: "Product", footerResources: "Resources", footerSupport: "Support", releases: "Releases", docs: "Docs", issues: "Report an issue", footerLocal: "Built local-first for developers."
-  }
+    skip: "Skip to content",
+    navFeatures: "Features",
+    navCharacters: "Characters",
+    navPrivacy: "Data",
+    download: "Download",
+    latestRelease: "Latest release",
+    downloadApp: "Get the app",
+    title: "RunDev — Tray app",
+    intro:
+      "A Windows and macOS tray app for focus time, salary estimates and AI tool usage.",
+    introDetail:
+      "Open the tray to check your records, answer a short CS question or write a note. Desktop characters can be shown or hidden.",
+    basicTray: "Runs in your tray",
+    basicAccount: "No RunDev account",
+    basicAI: "Optional AI connections",
+    sampleScreen: "App screenshot · sample data",
+    featuresTitle: "What the app does",
+    activityTitle: "Activity time and salary",
+    activityBody:
+      "Choose which apps count as work. Focus time and key-press counts contribute to XP, with trait points awarded as you level up. Enter your salary and schedule to see estimated earnings.",
+    aiTitle: "AI tool usage",
+    aiBody:
+      "Optionally connect Codex, Claude Code or Cursor to see the usage totals and account limits each tool provides. Other features work without these connections.",
+    learningTitle: "Three questions a day",
+    learningBody:
+      "Answer one CS true-or-false question at a time. Review explanations, terms and your accuracy, or keep practicing in unlimited mode. Your progress stays on your device.",
+    notesTitle: "Markdown notes",
+    notesBody:
+      "Write headings, lists and checklists with formatting applied as you type. Notes support always-on-top and edge snapping. Closing the window keeps your content.",
+    learningCaption: "Questions beside the main tray",
+    learningCaptionDetail: "Explanations, terms and answer history",
+    notesCaption: "A separate notes window",
+    notesCaptionDetail: "Autosave, always-on-top and edge snapping",
+    charactersTitle: "Characters and skins",
+    cat: "Coding Cat",
+    shrimp: "Coding Shrimp",
+    chubby: "Chubby Cat",
+    vtuber: "Pink VTuber",
+    hacker: "Blue Hacker",
+    charactersBody:
+      "Characters have their own movement, typing and held animations, plus selectable skins. Choosing an owned skin applies it immediately. Some skins unlock through activity time.",
+    movementBody:
+      "Characters can roam or stay near your pointer. The optional quiet-space setting checks for open screen space when they stop. It is off by default.",
+    collectionCaption: "Choose appearance and movement in the collection",
+    privacyTitle: "What data does it use?",
+    storedTitle: "Records on your device",
+    storedBody:
+      "Activity time, key-press counts, connected AI usage totals, learning progress and notes are stored in local SQLite. There is no RunDev account or separate sync server.",
+    contentTitle: "Typing and work content",
+    contentBody:
+      "The app does not read typed characters or your clipboard. Activity records do not collect raw AI prompts, responses or source code. The notes window saves what you write there.",
+    screenTitle: "Optional screen analysis",
+    screenBody:
+      "Only when quiet-space placement is enabled does the app temporarily analyze a screen image in memory. Images are discarded, not saved or sent anywhere. Analysis stops during movement.",
+    networkNote:
+      "Update checks and connected AI account-limit requests use the network. Screen-analysis results and work content are not sent to a RunDev server.",
+    downloadTitle: "Installers",
+    downloadDescription: "Choose the file for your operating system.",
+    installNote:
+      "The macOS builds are not notarized yet. macOS may show a security notice on first launch; see the installation notes in the release.",
+    faqAIQuestion: "Do I have to connect an AI tool?",
+    faqAIAnswer:
+      "No. Activity records, salary estimates, learning, notes and characters work without AI tool connections.",
+    faqCharacterQuestion: "Does a character have to stay on screen?",
+    faqCharacterAnswer:
+      "No. You can hide the desktop character and use the tray alone. Display and pointer-following settings are in the collection.",
+    faqSalaryQuestion: "Are the earnings my actual pay?",
+    faqSalaryAnswer:
+      "They are estimates based on the salary and working hours you enter. Public holidays, leave, night shifts and taxes are not included.",
+    changelog: "Changelog",
+    docs: "Documentation",
+    issues: "Report an issue",
+    trayAlt: "RunDev tray with sample data",
+    learningAlt: "One-question learning panel beside the tray",
+    notesAlt: "Markdown notes window",
+    collectionAlt: "Character and skin selection",
+  },
 };
-
 const root = document.documentElement;
-const localeButton = document.querySelector(".locale-button");
-const localeCurrent = document.querySelector(".locale-current");
-const localeNext = document.querySelector(".locale-next");
-const themeButton = document.querySelector(".theme-button");
-const themeMeta = document.querySelector('meta[name="theme-color"]');
-const menuButton = document.querySelector(".mobile-menu-button");
-const nav = document.querySelector(".site-nav");
-
-let locale = localStorage.getItem("rundev-site-locale") || (navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en");
-let theme = localStorage.getItem("rundev-site-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-
-function applyLocale(nextLocale) {
-  locale = nextLocale;
-  const dictionary = copy[locale];
+function preference(key, fallback) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+let locale = preference(
+  "rundev-site-locale",
+  navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en",
+);
+if (!copy[locale]) locale = "ko";
+let theme = preference(
+  "rundev-site-theme",
+  matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+);
+if (!["dark", "light"].includes(theme)) theme = "light";
+let releaseTag = "";
+function render() {
+  const text = copy[locale];
   root.lang = locale;
-  document.title = dictionary.metaTitle;
-  document.querySelector('meta[name="description"]').setAttribute("content", dictionary.metaDescription);
-  document.querySelectorAll("[data-i18n]").forEach((node) => {
-    const value = dictionary[node.dataset.i18n];
-    if (value) node.textContent = value;
-  });
-  document.querySelectorAll("[data-i18n-html]").forEach((node) => {
-    const value = dictionary[node.dataset.i18nHtml];
-    if (value) node.innerHTML = value;
-  });
-  localeCurrent.textContent = locale.toUpperCase();
-  localeNext.textContent = locale === "ko" ? "EN" : "KO";
-  localeButton.setAttribute("aria-label", locale === "ko" ? "Switch language to English" : "언어를 한국어로 전환");
-  menuButton.querySelector(".sr-only").textContent = nav.classList.contains("is-open") ? dictionary.closeMenu : dictionary.openMenu;
-  updateThemeLabel();
-  localStorage.setItem("rundev-site-locale", locale);
-}
-
-function applyTheme(nextTheme) {
-  theme = nextTheme;
   root.dataset.theme = theme;
-  themeMeta.setAttribute("content", theme === "dark" ? "#151614" : "#f4f2eb");
-  localStorage.setItem("rundev-site-theme", theme);
-  updateThemeLabel();
+  document.title = text.title;
+  document.querySelector('meta[name="description"]').content = text.intro;
+  document.querySelector('meta[property="og:description"]').content =
+    text.intro;
+  document.querySelector('meta[name="theme-color"]').content =
+    theme === "dark" ? "#151715" : "#f8f8f6";
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    if (text[node.dataset.i18n]) node.textContent = text[node.dataset.i18n];
+  });
+  document.querySelectorAll("[data-alt]").forEach((node) => {
+    node.alt = text[node.dataset.alt];
+  });
+  if (releaseTag)
+    document
+      .querySelectorAll("[data-release]")
+      .forEach((node) => (node.textContent = releaseTag));
+  const lang = document.getElementById("language");
+  lang.textContent = locale === "ko" ? "EN" : "KO";
+  lang.setAttribute(
+    "aria-label",
+    locale === "ko" ? "Switch to English" : "한국어로 전환",
+  );
+  document
+    .getElementById("theme")
+    .setAttribute(
+      "aria-label",
+      locale === "ko"
+        ? theme === "dark"
+          ? "밝은 화면으로 전환"
+          : "어두운 화면으로 전환"
+        : theme === "dark"
+          ? "Switch to light mode"
+          : "Switch to dark mode",
+    );
 }
-
-function updateThemeLabel() {
-  const dictionary = copy[locale];
-  themeButton.setAttribute("aria-label", theme === "dark" ? dictionary.lightMode : dictionary.darkMode);
-}
-
-localeButton.addEventListener("click", () => applyLocale(locale === "ko" ? "en" : "ko"));
-themeButton.addEventListener("click", () => applyTheme(theme === "dark" ? "light" : "dark"));
-
-menuButton.addEventListener("click", () => {
-  const open = nav.classList.toggle("is-open");
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.querySelector(".sr-only").textContent = open ? copy[locale].closeMenu : copy[locale].openMenu;
+document.getElementById("language").addEventListener("click", () => {
+  locale = locale === "ko" ? "en" : "ko";
+  remember("rundev-site-locale", locale);
+  render();
 });
-
-nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
-  nav.classList.remove("is-open");
-  menuButton.setAttribute("aria-expanded", "false");
-  menuButton.querySelector(".sr-only").textContent = copy[locale].openMenu;
-}));
-
-const featureTabs = [...document.querySelectorAll("[data-feature]")];
-const featurePanels = [...document.querySelectorAll("[data-feature-panel]")];
-
-function selectFeature(name, focus = false) {
-  featureTabs.forEach((tab) => {
-    const selected = tab.dataset.feature === name;
-    tab.setAttribute("aria-selected", String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    if (selected && focus) tab.focus();
-  });
-  featurePanels.forEach((panel) => {
-    const selected = panel.dataset.featurePanel === name;
-    panel.hidden = !selected;
-    panel.classList.toggle("is-active", selected);
-  });
-}
-
-featureTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectFeature(tab.dataset.feature));
-  tab.addEventListener("keydown", (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-    event.preventDefault();
-    const offset = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1;
-    const next = (index + offset + featureTabs.length) % featureTabs.length;
-    selectFeature(featureTabs[next].dataset.feature, true);
-  });
+document.getElementById("theme").addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
+  remember("rundev-site-theme", theme);
+  render();
 });
-
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    entry.target.classList.add("is-visible");
-    observer.unobserve(entry.target);
-  });
-}, { threshold: 0.12 });
-
-document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
-
-applyTheme(theme);
-applyLocale(locale);
-selectFeature("progress");
+render();
+// Public, read-only release lookup. Failed API requests keep working release-page links.
+async function updateRelease() {
+  const abort = new AbortController();
+  const timeout = setTimeout(() => abort.abort(), 7000);
+  try {
+    const response = await fetch(
+      "https://api.github.com/repos/Ho-01/rundev/releases/latest",
+      {
+        signal: abort.signal,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      },
+    );
+    if (!response.ok) return;
+    const release = await response.json();
+    if (
+      release.draft ||
+      release.prerelease ||
+      !/^v\d+\.\d+\.\d+$/.test(release.tag_name)
+    )
+      return;
+    releaseTag = release.tag_name;
+    const suffixes = {
+      windows: "x64-setup.exe",
+      arm: "aarch64.dmg",
+      intel: "x64.dmg",
+    };
+    document.querySelectorAll("[data-platform]").forEach((link) => {
+      const asset = (release.assets || []).find(
+        (asset) =>
+          asset.name ===
+            `RunDev_${releaseTag.slice(1)}_${suffixes[link.dataset.platform]}` &&
+          asset.size > 0,
+      );
+      if (!asset) return;
+      const url = new URL(asset.browser_download_url);
+      if (
+        url.protocol === "https:" &&
+        url.hostname === "github.com" &&
+        url.pathname.startsWith(
+          `/Ho-01/rundev/releases/download/${releaseTag}/`,
+        )
+      )
+        link.href = url.href;
+    });
+    render();
+  } catch {
+    /* Network restrictions and API limits leave the release-page links usable. */
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+void updateRelease();
