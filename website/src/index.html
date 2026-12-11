@@ -2,254 +2,432 @@
 <html lang="ko" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f2eb" />
-    <meta name="description" content="RunDev는 개발 활동을 XP로 기록하고 작은 캐릭터를 키우는 로컬 데스크톱 앱입니다." />
-    <meta property="og:title" content="RunDev — 개발하는 시간을 성장으로" />
-    <meta property="og:description" content="개발 활동과 AI 도구 사용량을 로컬에서 기록하고, XP와 캐릭터 성장으로 확인하세요." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f8f6" />
+    <title>RunDev — 트레이 앱</title>
+    <meta
+      name="description"
+      content="Windows와 macOS에서 집중 시간, 급여, AI 사용량을 확인하는 트레이 앱. O/X 학습, 마크다운 메모장과 데스크톱 캐릭터를 제공합니다."
+    />
+    <meta property="og:title" content="RunDev" />
+    <meta
+      property="og:description"
+      content="집중 시간, 급여, AI 사용량과 데스크톱 캐릭터를 한 트레이 앱에서."
+    />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/assets/app-icon.png" type="image/png" />
+    <link rel="stylesheet" href="/styles.css" />
     <script>
       try {
-        const savedTheme = localStorage.getItem("rundev-site-theme");
-        const preferredTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.dataset.theme = savedTheme || preferredTheme;
+        const theme = localStorage.getItem("rundev-site-theme");
+        document.documentElement.dataset.theme = ["dark", "light"].includes(
+          theme,
+        )
+          ? theme
+          : matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
       } catch {}
     </script>
-    <link rel="stylesheet" href="/styles.css" />
-    <title>RunDev — 개발하는 시간을 성장으로</title>
   </head>
   <body>
-    <a class="skip-link" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
-
-    <div class="announcement">
-      <div class="announcement__inner">
-        <span class="announcement__pulse" aria-hidden="true"></span>
-        <span data-i18n="announcement">RunDev v0.6.7 출시</span>
-        <a href="https://github.com/Ho-01/rundev/releases/latest" target="_blank" rel="noreferrer">
-          <span data-i18n="releaseNotes">릴리스 보기</span><span aria-hidden="true"> →</span>
-        </a>
-      </div>
-    </div>
-
-    <header class="site-header">
-      <div class="site-header__inner">
-        <a class="brand" href="#top" aria-label="RunDev home">
-          <img src="/assets/app-icon.png" width="36" height="36" alt="" />
-          <span>RunDev</span>
-        </a>
-
-        <button class="mobile-menu-button icon-button" type="button" aria-controls="site-nav" aria-expanded="false">
-          <span class="sr-only" data-i18n="openMenu">메뉴 열기</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        </button>
-
-        <nav id="site-nav" class="site-nav" aria-label="Primary">
-          <a href="#features" data-i18n="navFeatures">기능</a>
-          <a href="#privacy" data-i18n="navPrivacy">프라이버시</a>
-          <a href="#characters" data-i18n="navCharacters">캐릭터</a>
-          <a href="#faq" data-i18n="navFaq">FAQ</a>
-        </nav>
-
-        <div class="header-actions">
-          <button class="locale-button" type="button" aria-label="Switch language"><span class="locale-current">KO</span><span class="locale-divider">/</span><span class="locale-next">EN</span></button>
-          <button class="theme-button icon-button" type="button" aria-label="다크 모드로 전환">
-            <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
-            <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>
-          </button>
-          <a class="button button--small button--dark header-download" href="https://github.com/Ho-01/rundev/releases/latest" target="_blank" rel="noreferrer" data-i18n="download">다운로드</a>
-        </div>
+    <a class="skip" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
+    <header class="header wrap">
+      <a class="brand" href="#top" aria-label="RunDev"
+        ><img src="/assets/app-icon.png" alt="" width="28" height="28" /><span
+          >RunDev</span
+        ></a
+      >
+      <nav aria-label="Main">
+        <a href="#features" data-i18n="navFeatures">기능</a
+        ><a href="#characters" data-i18n="navCharacters">캐릭터</a
+        ><a href="#privacy" data-i18n="navPrivacy">데이터</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme" type="button" aria-label="화면 테마 변경">◐</button
+        ><button id="language" type="button" aria-label="Switch to English">
+          EN</button
+        ><a class="small-download" href="#download" data-i18n="download"
+          >다운로드</a
+        >
       </div>
     </header>
-
     <main id="main">
-      <section id="top" class="hero section-shell">
-        <div class="hero__copy reveal">
-          <p class="eyebrow"><span class="eyebrow__mark" aria-hidden="true">⌁</span><span data-i18n="heroEyebrow">개발 시간을 기록하는 데스크톱 앱</span></p>
-          <h1 data-i18n-html="heroTitle">개발한 만큼,<br /><em>성장이 보입니다.</em></h1>
-          <p class="hero__lead" data-i18n="heroLead">집중 시간과 키 입력, 연결한 AI 도구의 사용량이 XP가 됩니다. 코딩하는 동안 작은 캐릭터도 함께 자랍니다.</p>
-          <div class="hero__actions">
-            <a class="button button--dark" href="https://github.com/Ho-01/rundev/releases/latest" target="_blank" rel="noreferrer"><span data-i18n="downloadLatest">최신 버전 다운로드</span><span aria-hidden="true"> ↗</span></a>
-            <a class="button button--text" href="https://github.com/Ho-01/rundev" target="_blank" rel="noreferrer"><span data-i18n="viewGithub">GitHub에서 보기</span><span aria-hidden="true"> →</span></a>
+      <section class="hero wrap" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <a
+            class="release-link"
+            href="https://github.com/Ho-01/rundev/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+            ><span data-release data-i18n="latestRelease">최신 릴리스</span
+            ><span aria-hidden="true">↗</span></a
+          >
+          <h1 id="hero-title">RunDev</h1>
+          <p class="intro" data-i18n="intro">
+            집중 시간, 급여, AI 도구 사용량을 확인하는 Windows·macOS 트레이
+            앱입니다.
+          </p>
+          <p class="intro-detail" data-i18n="introDetail">
+            필요할 때 트레이를 열어 기록을 확인하고, 짧은 O/X 문제를 풀거나
+            메모를 남길 수 있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#download"
+              ><span data-i18n="downloadApp">설치 파일 받기</span
+              ><span aria-hidden="true">↓</span></a
+            ><a
+              class="text-link"
+              href="https://github.com/Ho-01/rundev"
+              target="_blank"
+              rel="noreferrer"
+              >GitHub ↗</a
+            >
           </div>
-          <div class="hero__facts" aria-label="Product facts">
-            <div><strong data-i18n="factLocalValue">100% 로컬</strong><span data-i18n="factLocalLabel">데이터 저장</span></div>
-            <div><strong>5</strong><span data-i18n="factCharacters">개발자 캐릭터</span></div>
-            <div><strong>10</strong><span data-i18n="factTiers">성장 티어</span></div>
-          </div>
+          <ul class="basics">
+            <li data-i18n="basicTray">트레이에서 실행</li>
+            <li data-i18n="basicAccount">별도 RunDev 계정 없음</li>
+            <li data-i18n="basicAI">AI 도구 연결은 선택</li>
+          </ul>
         </div>
-
-        <div class="product-stage reveal reveal--late" aria-label="RunDev product preview">
-          <div class="stage-grid" aria-hidden="true"></div>
-          <div class="orbit orbit--one" aria-hidden="true"></div>
-          <div class="orbit orbit--two" aria-hidden="true"></div>
-
-          <div class="app-frame">
-            <div class="app-frame__bar">
-              <div class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></div>
-              <span>RunDev</span>
-              <span class="app-frame__status"><i></i><span data-i18n="runningLocal">로컬에서 실행 중</span></span>
-            </div>
-            <div class="app-frame__viewport">
-              <img src="/assets/dashboard-active.png" alt="RunDev dashboard showing developer activity and AI usage" width="640" height="960" />
-            </div>
-          </div>
-
-          <div class="floating-card floating-card--character">
-            <img src="/assets/coding-cat.gif" alt="" width="72" height="72" />
-            <div><span data-i18n="companion">오늘의 캐릭터</span><strong data-i18n="codingCat">코딩 고양이</strong></div>
-          </div>
-          <div class="floating-card floating-card--privacy">
-            <span class="privacy-check" aria-hidden="true">✓</span>
-            <div><strong data-i18n="privateByDesign">기기 안에서만 기록</strong><span data-i18n="nothingLeaves">입력 내용과 소스 코드는 전송하지 않음</span></div>
-          </div>
-          <div class="floating-card floating-card--xp"><span>+10</span><small>XP</small></div>
+        <figure class="hero-screen">
+          <img
+            src="/assets/dashboard-active.png"
+            width="320"
+            height="480"
+            alt="RunDev 트레이 화면 — 예시 데이터"
+            data-alt="trayAlt"
+            fetchpriority="high"
+          />
+          <figcaption data-i18n="sampleScreen">
+            앱 화면 · 예시 데이터
+          </figcaption>
+        </figure>
+      </section>
+      <section
+        class="section wrap"
+        id="features"
+        aria-labelledby="features-title"
+      >
+        <div class="section-heading">
+          <span class="section-number" aria-hidden="true">01</span>
+          <h2 id="features-title" data-i18n="featuresTitle">
+            앱에서 할 수 있는 일
+          </h2>
+        </div>
+        <div class="feature-grid">
+          <article>
+            <h3 data-i18n="activityTitle">활동 시간과 급여</h3>
+            <p data-i18n="activityBody">
+              활동으로 인정할 앱을 직접 정하고 집중 시간과 누적 기록을
+              확인합니다. 집중 시간과 키 입력 횟수로 XP를 쌓고 레벨에 따라 특성
+              포인트를 받습니다. 급여와 근무 시간을 설정하면 예상 수입도
+              표시합니다.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="aiTitle">AI 도구 사용량</h3>
+            <p data-i18n="aiBody">
+              Codex, Claude Code, Cursor를 선택해 연결할 수 있습니다. 도구마다
+              제공하는 집계 사용량과 계정 한도를 확인합니다. 연결하지 않아도
+              다른 기능을 사용할 수 있습니다.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="learningTitle">오늘의 3문제</h3>
+            <p data-i18n="learningBody">
+              CS 분야별 O/X 문제를 한 번에 하나씩 풉니다. 해설과 용어 설명, 내
+              정답률을 확인하고 무한 모드로 더 풀 수 있습니다. 풀던 상태는
+              기기에 저장됩니다.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="notesTitle">마크다운 메모장</h3>
+            <p data-i18n="notesBody">
+              제목, 목록, 체크리스트를 입력하면서 서식을 바로 확인합니다. 항상
+              위 표시와 가장자리 스냅을 지원하고, 창을 닫아도 작성한 내용은
+              남습니다.
+            </p>
+          </article>
+        </div>
+        <div class="screen-pair">
+          <figure>
+            <a href="/assets/learning.png" target="_blank" rel="noreferrer"
+              ><img
+                src="/assets/learning.png"
+                alt="트레이 옆에서 한 문제씩 푸는 학습 화면"
+                data-alt="learningAlt"
+                loading="lazy"
+                width="660"
+                height="480"
+            /></a>
+            <figcaption>
+              <strong data-i18n="learningCaption"
+                >메인 화면 옆에서 문제풀이</strong
+              ><span data-i18n="learningCaptionDetail"
+                >해설·용어 설명·풀이 기록</span
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="/assets/notes.png" target="_blank" rel="noreferrer"
+              ><img
+                src="/assets/notes.png"
+                alt="마크다운 메모장 화면"
+                data-alt="notesAlt"
+                loading="lazy"
+                width="660"
+                height="480"
+            /></a>
+            <figcaption>
+              <strong data-i18n="notesCaption">따로 띄워두는 메모</strong
+              ><span data-i18n="notesCaptionDetail"
+                >자동 저장·항상 위·가장자리 스냅</span
+              >
+            </figcaption>
+          </figure>
         </div>
       </section>
-
-      <section class="ticker" aria-label="Supported tools">
-        <div class="ticker__track">
-          <span>Codex</span><i>✦</i><span>Claude Code</span><i>✦</i><span>Cursor</span><i>✦</i><span data-i18n="focusTime">개발 집중 시간</span><i>✦</i><span data-i18n="keyCount">키 입력 횟수</span><i>✦</i>
-          <span aria-hidden="true">Codex</span><i aria-hidden="true">✦</i><span aria-hidden="true">Claude Code</span><i aria-hidden="true">✦</i><span aria-hidden="true">Cursor</span><i aria-hidden="true">✦</i><span aria-hidden="true" data-i18n="focusTime">개발 집중 시간</span><i aria-hidden="true">✦</i><span aria-hidden="true" data-i18n="keyCount">키 입력 횟수</span><i aria-hidden="true">✦</i>
+      <section
+        class="section wrap"
+        id="characters"
+        aria-labelledby="characters-title"
+      >
+        <div class="section-heading">
+          <span class="section-number" aria-hidden="true">02</span>
+          <h2 id="characters-title" data-i18n="charactersTitle">
+            캐릭터와 스킨
+          </h2>
         </div>
-      </section>
-
-      <section id="features" class="feature-section section-shell">
-        <div class="section-heading reveal">
-          <p class="kicker" data-i18n="featureKicker">PRODUCT</p>
-          <h2 data-i18n-html="featureTitle">기록은 가볍게.<br /><em>성장은 확실하게.</em></h2>
-          <p data-i18n="featureLead">평소처럼 개발하세요. 활동이 자동으로 기록되고, XP가 쌓이면 캐릭터 레벨이 오릅니다.</p>
+        <div class="character-row">
+          <figure>
+            <img
+              src="/assets/coding-cat.gif"
+              alt=""
+              width="112"
+              height="112"
+              loading="lazy"
+            />
+            <figcaption data-i18n="cat">코딩 고양이</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="/assets/coding-shrimp.gif"
+              alt=""
+              width="112"
+              height="112"
+              loading="lazy"
+            />
+            <figcaption data-i18n="shrimp">코딩 새우</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="/assets/coding-chubby-cat.gif"
+              alt=""
+              width="112"
+              height="112"
+              loading="lazy"
+            />
+            <figcaption data-i18n="chubby">뚱냥이</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="/assets/coding-vtuber.gif"
+              alt=""
+              width="112"
+              height="112"
+              loading="lazy"
+            />
+            <figcaption data-i18n="vtuber">핑크 버튜버</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="/assets/coding-hacker.gif"
+              alt=""
+              width="112"
+              height="112"
+              loading="lazy"
+            />
+            <figcaption data-i18n="hacker">블루 해커</figcaption>
+          </figure>
         </div>
-
-        <div class="feature-switcher reveal">
-          <div class="feature-tabs" role="tablist" aria-label="RunDev features">
-            <button type="button" role="tab" aria-selected="true" aria-controls="feature-panel" data-feature="progress">
-              <span class="tab-index">01</span><span><strong data-i18n="progressTitle">활동이 곧 성장</strong><small data-i18n="progressDesc">집중·키 입력·AI 사용량을 하나의 성장으로</small></span>
-            </button>
-            <button type="button" role="tab" aria-selected="false" aria-controls="feature-panel" data-feature="companion">
-              <span class="tab-index">02</span><span><strong data-i18n="companionTitle">화면 위 작은 동료</strong><small data-i18n="companionDesc">작업을 방해하지 않고 곁에 머무는 캐릭터</small></span>
-            </button>
-            <button type="button" role="tab" aria-selected="false" aria-controls="feature-panel" data-feature="insight">
-              <span class="tab-index">03</span><span><strong data-i18n="insightTitle">필요한 기록만 한눈에</strong><small data-i18n="insightDesc">오늘과 이번 주의 개발 흐름 확인</small></span>
-            </button>
+        <div class="character-detail">
+          <div>
+            <p data-i18n="charactersBody">
+              캐릭터마다 이동·타자·들고 옮기기 등의 동작과 스킨이 있습니다.
+              컬렉션에서 외형을 고르면 바로 적용됩니다. 일부 스킨은 활동 시간에
+              따라 해금됩니다.
+            </p>
+            <p data-i18n="movementBody">
+              자유롭게 돌아다니거나 마우스 주변에 머물게 할 수 있습니다. ‘글씨
+              피해 머물기’를 켜면 멈췄을 때 화면의 빈 공간을 찾아 이동합니다. 이
+              기능은 기본으로 꺼져 있습니다.
+            </p>
           </div>
-
-          <div id="feature-panel" class="feature-panel" role="tabpanel">
-            <div class="feature-visual feature-visual--progress is-active" data-feature-panel="progress">
-              <div class="level-card">
-                <span data-i18n="currentTier">현재 티어</span>
-                <div class="level-card__body"><div class="tier-badge">&lt;/&gt;</div><div><strong data-i18n="codeMaker">코드 메이커</strong><small>LV. 15</small></div></div>
-                <div class="xp-row"><span>72 / 100 XP</span><span>+28 XP</span></div>
-                <div class="progress-bar"><i></i></div>
-              </div>
-              <div class="metric-grid">
-                <div><span data-i18n="devTime">개발 시간</span><strong>1h 31m</strong><small>+10 XP</small></div>
-                <div><span data-i18n="keyInput">키 입력</span><strong>8,421</strong><small>+10 XP</small></div>
-              </div>
-              <div class="next-goal"><span class="goal-icon">◎</span><span><small data-i18n="nextGoal">다음 목표</small><strong data-i18n="focusNine">9분 더 집중하기</strong></span><b>+10 XP</b></div>
-            </div>
-
-            <div class="feature-visual feature-visual--companion" data-feature-panel="companion" hidden>
-              <div class="desk-line" aria-hidden="true"></div>
-              <div class="companion-stage">
-                <span class="thought">⌁</span>
-                <img src="/assets/coding-cat.gif" alt="Coding cat companion" width="170" height="170" />
-              </div>
-              <div class="interaction-chips"><span data-i18n="roam">자유 이동</span><span data-i18n="fileDrop">파일 먹기</span><span data-i18n="skins">스킨 수집</span></div>
-            </div>
-
-            <div class="feature-visual feature-visual--insight" data-feature-panel="insight" hidden>
-              <div class="week-chart" aria-label="Weekly activity chart"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:45%"></i><i style="--h:76%"></i><i style="--h:64%"></i><i style="--h:91%"></i><i style="--h:58%"></i></div>
-              <div class="chart-labels"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
-              <div class="insight-summary"><div><small data-i18n="thisWeek">이번 주</small><strong>12h 48m</strong></div><div><small data-i18n="streak">연속 기록</small><strong>6 days</strong></div></div>
-            </div>
+          <figure>
+            <a href="/assets/runner-picker.png" target="_blank" rel="noreferrer"
+              ><img
+                src="/assets/runner-picker.png"
+                alt="캐릭터와 스킨을 선택하는 컬렉션 화면"
+                data-alt="collectionAlt"
+                loading="lazy"
+                width="320"
+                height="480"
+            /></a>
+            <figcaption data-i18n="collectionCaption">
+              컬렉션에서 외형과 동작 설정
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section
+        class="section wrap"
+        id="privacy"
+        aria-labelledby="privacy-title"
+      >
+        <div class="section-heading">
+          <span class="section-number" aria-hidden="true">03</span>
+          <h2 id="privacy-title" data-i18n="privacyTitle">
+            어떤 데이터를 다루나요?
+          </h2>
+        </div>
+        <div class="privacy-grid">
+          <article>
+            <h3 data-i18n="storedTitle">기기에 저장하는 기록</h3>
+            <p data-i18n="storedBody">
+              활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량, 학습
+              기록과 메모를 기기의 SQLite에 저장합니다. RunDev 계정이나 별도
+              동기화 서버는 없습니다.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="contentTitle">입력 내용과 작업 원문</h3>
+            <p data-i18n="contentBody">
+              키 입력 내용이나 클립보드를 읽지 않습니다. AI 프롬프트·응답 원문과
+              소스 코드를 활동 기록에 수집하지 않습니다. 메모장에는 직접 작성한
+              내용만 저장합니다.
+            </p>
+          </article>
+          <article>
+            <h3 data-i18n="screenTitle">선택한 화면 분석</h3>
+            <p data-i18n="screenBody">
+              ‘글씨 피해 머물기’를 켠 경우에만 화면을 메모리에서 일시
+              분석합니다. 화면은 저장하거나 전송하지 않고 사용 후 폐기합니다.
+              움직이는 동안에는 분석하지 않습니다.
+            </p>
+          </article>
+        </div>
+        <p class="network-note" data-i18n="networkNote">
+          앱 업데이트 확인과 연결한 AI 도구의 한도 조회에는 네트워크를
+          사용합니다. 화면 분석 결과나 작업 내용을 RunDev 서버로 보내지
+          않습니다.
+        </p>
+      </section>
+      <section
+        class="section wrap download-section"
+        id="download"
+        aria-labelledby="download-title"
+      >
+        <div class="download-heading">
+          <div>
+            <h2 id="download-title" data-i18n="downloadTitle">설치 파일</h2>
+            <p data-i18n="downloadDescription">
+              운영체제에 맞는 파일을 선택하세요.
+            </p>
           </div>
+          <a
+            class="text-link"
+            href="https://github.com/Ho-01/rundev/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+            ><span data-release data-i18n="latestRelease">최신 릴리스</span>
+            ↗</a
+          >
         </div>
-      </section>
-
-      <section id="privacy" class="privacy-section">
-        <div class="section-shell privacy-grid">
-          <div class="privacy-copy reveal">
-            <p class="kicker kicker--mint" data-i18n="privacyKicker">LOCAL-FIRST</p>
-            <h2 data-i18n-html="privacyTitle">작업 내용은<br /><em>기기 안에만.</em></h2>
-            <p data-i18n="privacyLead">RunDev는 무엇을 입력했는지 보지 않습니다. 활동 시간과 횟수 같은 집계값만 기기의 SQLite에 저장합니다.</p>
-            <a class="inline-link" href="https://github.com/Ho-01/rundev/blob/main/docs/product/privacy.md" target="_blank" rel="noreferrer"><span data-i18n="readPrivacy">프라이버시 원칙 읽기</span><span aria-hidden="true"> →</span></a>
-          </div>
-          <div class="privacy-ledger reveal reveal--late">
-            <div class="ledger-header"><span data-i18n="dataBoundary">데이터 경계</span><span class="local-badge"><i></i> LOCAL</span></div>
-            <ul>
-              <li><span class="ledger-icon ledger-icon--yes">✓</span><span><strong data-i18n="collectAllowed">집계하는 것</strong><small data-i18n="collectAllowedDesc">활성 개발 앱의 분류와 시간, 마지막 입력 이후 경과 시간, 연결한 AI 도구의 집계 사용량</small></span></li>
-              <li><span class="ledger-icon ledger-icon--no">×</span><span><strong data-i18n="collectNever">수집하지 않는 것</strong><small data-i18n="collectNeverDesc">키 입력 내용, 클립보드, 화면 캡처, 프롬프트·응답 원문, 소스 코드</small></span></li>
-              <li><span class="ledger-icon ledger-icon--lock">⌂</span><span><strong data-i18n="storage">저장 위치</strong><small data-i18n="storageDesc">사용자 기기의 로컬 SQLite. 별도 RunDev 서버 계정 없음</small></span></li>
-            </ul>
-            <div class="ledger-footer"><span data-i18n="networkStatus">원문 데이터 네트워크 전송</span><strong>0 bytes</strong></div>
-          </div>
+        <div class="download-grid">
+          <a
+            class="download-option"
+            data-platform="windows"
+            href="https://github.com/Ho-01/rundev/releases/latest"
+            ><span>Windows</span><small>x64 · .exe</small
+            ><span class="download-arrow" aria-hidden="true">↓</span></a
+          >
+          <a
+            class="download-option"
+            data-platform="arm"
+            href="https://github.com/Ho-01/rundev/releases/latest"
+            ><span>macOS</span><small>Apple Silicon · .dmg</small
+            ><span class="download-arrow" aria-hidden="true">↓</span></a
+          >
+          <a
+            class="download-option"
+            data-platform="intel"
+            href="https://github.com/Ho-01/rundev/releases/latest"
+            ><span>macOS</span><small>Intel · .dmg</small
+            ><span class="download-arrow" aria-hidden="true">↓</span></a
+          >
         </div>
-      </section>
-
-      <section id="characters" class="characters-section section-shell">
-        <div class="section-heading section-heading--split reveal">
-          <div><p class="kicker" data-i18n="charactersKicker">COMPANIONS</p><h2 data-i18n-html="charactersTitle">내 책상 위에<br /><em>작은 개발자 하나.</em></h2></div>
-          <p data-i18n="charactersLead">마음에 드는 캐릭터를 골라 화면에 띄워 두세요. 코딩할 때 곁을 지키고, 파일을 먹고, 새 스킨으로 갈아입습니다.</p>
-        </div>
-        <div class="character-grid reveal">
-          <article class="character-card character-card--sage"><span>01</span><img src="/assets/coding-cat.gif" alt="Coding cat" width="128" height="128" /><strong data-i18n="codingCat">코딩 고양이</strong></article>
-          <article class="character-card character-card--orange"><span>02</span><img src="/assets/coding-orange-cat.gif" alt="Orange coding cat" width="128" height="128" /><strong data-i18n="orangeCat">주황 고양이</strong></article>
-          <article class="character-card character-card--coral"><span>03</span><img src="/assets/coding-shrimp.gif" alt="Coding shrimp" width="128" height="128" /><strong data-i18n="shrimp">주황 새우</strong></article>
-          <article class="character-card character-card--yellow"><span>04</span><img src="/assets/coding-fish.gif" alt="Coding fish" width="128" height="128" /><strong data-i18n="fish">노란 물고기</strong></article>
-          <article class="character-card character-card--pink"><span>05</span><img src="/assets/coding-vtuber.gif" alt="Coding vtuber" width="128" height="128" /><strong data-i18n="vtuber">핑크 버튜버</strong></article>
-        </div>
-      </section>
-
-      <section class="progression-section section-shell">
-        <div class="progression-card reveal">
-          <div class="progression-copy"><p class="kicker kicker--gold" data-i18n="progressionKicker">LONG-TERM PROGRESS</p><h2 data-i18n-html="progressionTitle">XP가 쌓이면<br /><em>티어가 오릅니다.</em></h2><p data-i18n="progressionLead">레벨이 오를 때마다 티어 배지의 모양과 색이 바뀝니다. 하루하루 쌓인 XP는 언제든 다시 확인할 수 있습니다.</p></div>
-          <div class="progression-image"><img src="/assets/tier-emblems.png" alt="RunDev developer tier emblems" loading="lazy" /></div>
-        </div>
-      </section>
-
-      <section class="how-section section-shell">
-        <div class="section-heading reveal"><p class="kicker" data-i18n="howKicker">HOW IT WORKS</p><h2 data-i18n-html="howTitle">설치하면 끝.<br /><em>이제 코딩하세요.</em></h2></div>
-        <ol class="steps reveal">
-          <li><span>01</span><div class="step-icon">↓</div><h3 data-i18n="stepInstall">RunDev 설치</h3><p data-i18n="stepInstallDesc">Windows 또는 macOS에 설치하면 트레이에서 조용히 시작합니다.</p></li>
-          <li><span>02</span><div class="step-icon">⌁</div><h3 data-i18n="stepConnect">도구 연결</h3><p data-i18n="stepConnectDesc">원하는 경우 Codex, Claude Code, Cursor의 집계 사용량을 연결합니다.</p></li>
-          <li><span>03</span><div class="step-icon">↗</div><h3 data-i18n="stepGrow">성장 확인</h3><p data-i18n="stepGrowDesc">하던 대로 개발하면 됩니다. 쌓인 활동은 XP와 캐릭터 성장으로 확인할 수 있습니다.</p></li>
-        </ol>
-      </section>
-
-      <section id="faq" class="faq-section section-shell">
-        <div class="faq-heading reveal"><p class="kicker">FAQ</p><h2 data-i18n="faqTitle">자주 묻는 질문</h2><p data-i18n="faqLead">설치 전에 알아둘 내용을 모았습니다.</p></div>
-        <div class="faq-list reveal">
-          <details><summary><span data-i18n="faqPlatformsQ">어떤 운영체제를 지원하나요?</span><i></i></summary><p data-i18n="faqPlatformsA">Windows와 Apple Silicon·Intel macOS를 지원합니다. 최신 설치 파일은 GitHub Releases에서 받을 수 있습니다.</p></details>
-          <details><summary><span data-i18n="faqPrivacyQ">키보드에 입력한 내용을 읽나요?</span><i></i></summary><p data-i18n="faqPrivacyA">아니요. 키 입력 내용은 읽거나 저장하지 않고 누른 횟수만 집계합니다. 프롬프트, 응답, 소스 코드도 수집하지 않습니다.</p></details>
-          <details><summary><span data-i18n="faqAccountQ">RunDev 계정이 필요한가요?</span><i></i></summary><p data-i18n="faqAccountA">필요하지 않습니다. RunDev 서버 계정 없이 로컬에서 동작합니다. AI 도구 연동도 사용자가 선택할 때만 이루어집니다.</p></details>
-          <details><summary><span data-i18n="faqPriceQ">무료인가요?</span><i></i></summary><p data-i18n="faqPriceA">현재 빌드는 GitHub Releases에서 받을 수 있습니다. 향후 Steam 제품화 정책은 출시 준비와 함께 안내할 예정입니다.</p></details>
-        </div>
-      </section>
-
-      <section class="cta-section section-shell reveal">
-        <div class="cta-card">
-          <div class="cta-pattern" aria-hidden="true"></div>
-          <img src="/assets/coding-cat.gif" alt="" width="120" height="120" />
-          <p class="kicker kicker--mint" data-i18n="ctaKicker">READY WHEN YOU ARE</p>
-          <h2 data-i18n-html="ctaTitle">오늘도 코딩,<br /><em>오늘도 성장.</em></h2>
-          <p data-i18n="ctaLead">하던 대로 코딩하면 RunDev가 활동을 자동으로 기록합니다.</p>
-          <div class="cta-actions"><a class="button button--light" href="https://github.com/Ho-01/rundev/releases/latest" target="_blank" rel="noreferrer" data-i18n="downloadRunDev">RunDev 다운로드</a><a class="button button--ghost" href="https://github.com/Ho-01/rundev" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+        <p class="install-note" data-i18n="installNote">
+          macOS 배포본은 아직 공증되지 않았습니다. 처음 실행할 때 보안 안내가
+          표시될 수 있으니 릴리스의 설치 안내를 확인해 주세요.
+        </p>
+        <div class="questions">
+          <details>
+            <summary data-i18n="faqAIQuestion">
+              AI 도구를 연결해야 사용할 수 있나요?
+            </summary>
+            <p data-i18n="faqAIAnswer">
+              아니요. 활동 기록, 급여, 학습, 메모장과 캐릭터는 AI 도구 연결 없이
+              사용할 수 있습니다.
+            </p>
+          </details>
+          <details>
+            <summary data-i18n="faqCharacterQuestion">
+              캐릭터를 화면에 계속 띄워둬야 하나요?
+            </summary>
+            <p data-i18n="faqCharacterAnswer">
+              아니요. 화면 표시를 끄고 트레이만 사용할 수 있습니다. 캐릭터
+              표시와 마우스 따라다니기는 컬렉션에서 바꿀 수 있습니다.
+            </p>
+          </details>
+          <details>
+            <summary data-i18n="faqSalaryQuestion">
+              급여 수치는 실제 지급액인가요?
+            </summary>
+            <p data-i18n="faqSalaryAnswer">
+              입력한 급여와 근무 시간을 바탕으로 계산한 예상액입니다.
+              공휴일·휴가·야간근무·세금은 반영하지 않습니다.
+            </p>
+          </details>
         </div>
       </section>
     </main>
-
-    <footer class="site-footer">
-      <div class="section-shell footer-grid">
-        <div class="footer-brand"><a class="brand" href="#top"><img src="/assets/app-icon.png" width="34" height="34" alt="" /><span>RunDev</span></a><p data-i18n="footerTagline">개발 시간을 XP와 캐릭터 성장으로 기록하는 데스크톱 앱.</p></div>
-        <div><strong data-i18n="footerProduct">제품</strong><a href="#features" data-i18n="navFeatures">기능</a><a href="#privacy" data-i18n="navPrivacy">프라이버시</a><a href="#characters" data-i18n="navCharacters">캐릭터</a></div>
-        <div><strong data-i18n="footerResources">리소스</strong><a href="https://github.com/Ho-01/rundev/releases/latest" target="_blank" rel="noreferrer" data-i18n="releases">릴리스</a><a href="https://github.com/Ho-01/rundev/tree/main/docs" target="_blank" rel="noreferrer" data-i18n="docs">문서</a><a href="https://github.com/Ho-01/rundev" target="_blank" rel="noreferrer">GitHub</a></div>
-        <div><strong data-i18n="footerSupport">지원</strong><a href="#faq">FAQ</a><a href="https://github.com/Ho-01/rundev/issues" target="_blank" rel="noreferrer" data-i18n="issues">이슈 제보</a><a href="https://github.com/Ho-01/rundev/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a></div>
+    <footer class="footer wrap">
+      <a class="brand" href="#top">RunDev</a>
+      <div>
+        <a
+          href="https://github.com/Ho-01/rundev/blob/main/CHANGELOG.md"
+          target="_blank"
+          rel="noreferrer"
+          data-i18n="changelog"
+          >변경 내역</a
+        ><a
+          href="https://github.com/Ho-01/rundev/tree/main/docs"
+          target="_blank"
+          rel="noreferrer"
+          data-i18n="docs"
+          >문서</a
+        ><a
+          href="https://github.com/Ho-01/rundev/issues"
+          target="_blank"
+          rel="noreferrer"
+          data-i18n="issues"
+          >문제 제보</a
+        >
       </div>
-      <div class="section-shell footer-bottom"><span>© 2026 RunDev.</span><span data-i18n="footerLocal">Built local-first for developers.</span></div>
+      <span>© 2026 RunDev</span>
     </footer>
-
     <script type="module" src="/main.js"></script>
   </body>
 </html>

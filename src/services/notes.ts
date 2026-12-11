@@ -2,19 +2,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-export type Note = { markdown: string; revision: number; sticky: boolean; alwaysOnTop: boolean };
+export type NoteTab = { id: string; title: string; markdown: string };
+export type NoteDocument = { tabs: NoteTab[]; activeTabId: string };
+export type Note = NoteDocument & { revision: number; sticky: boolean; alwaysOnTop: boolean };
 const native = () => "__TAURI_INTERNALS__" in window;
 const key = "rundev.notepad.preview.v1";
 export async function getNote(): Promise<Note> {
   if (native()) return invoke("get_note");
-  return JSON.parse(localStorage.getItem(key) ?? "null") ?? { markdown: "", revision: 0, sticky: false, alwaysOnTop: false };
+  const stored = JSON.parse(localStorage.getItem(key) ?? "null");
+  if (stored?.tabs) return stored;
+  return { tabs: [{ id: "first", title: "메모 1", markdown: stored?.markdown ?? "" }], activeTabId: "first", revision: stored?.revision ?? 0, sticky: stored?.sticky ?? false, alwaysOnTop: stored?.alwaysOnTop ?? false };
 }
-export async function saveNote(markdown: string, revision: number): Promise<number> {
-  if (native()) return invoke("save_note", { markdown, revision });
+export async function saveNote(document: NoteDocument, revision: number): Promise<number> {
+  if (native()) return invoke("save_note", { document, revision });
   const note = await getNote();
   if (note.revision !== revision) throw new Error("저장된 메모가 변경됐어요. 현재 내용을 복사한 뒤 다시 열어 주세요.");
-  if (new TextEncoder().encode(markdown).length > 2_000_000) throw new Error("메모는 2MB까지 저장할 수 있어요.");
-  localStorage.setItem(key, JSON.stringify({ ...note, markdown, revision: revision + 1 }));
+  if (document.tabs.length < 1 || document.tabs.length > 20) throw new Error("메모 탭은 20개까지 사용할 수 있어요.");
+  if (document.tabs.reduce((bytes, tab) => bytes + new TextEncoder().encode(tab.markdown).length, 0) > 2_000_000) throw new Error("전체 메모는 2MB까지 저장할 수 있어요.");
+  localStorage.setItem(key, JSON.stringify({ ...note, ...document, revision: revision + 1 }));
   return revision + 1;
 }
 export async function setNoteMode(sticky: boolean, alwaysOnTop: boolean): Promise<void> {
@@ -40,20 +45,22 @@ export async function subscribeNoteClose(close: () => void): Promise<() => void>
 
 /** A single writer drains edits that arrive during a save before allowing close. */
 export class NoteWriter {
-  markdown: string;
-  savedMarkdown: string;
+  document: NoteDocument;
+  private saved: string;
   private pending: Promise<void> | null = null;
-  constructor(private revision: number, initial: string, private save = saveNote) {
-    this.markdown = initial;
-    this.savedMarkdown = initial;
+  constructor(private revision: number, initial: NoteDocument, private save = saveNote) {
+    this.document = initial;
+    this.saved = JSON.stringify(initial);
   }
+  get dirty(): boolean { return JSON.stringify(this.document) !== this.saved; }
   flush(): Promise<void> {
     if (this.pending) return this.pending;
     const drain = async () => {
-      while (this.markdown !== this.savedMarkdown) {
-        const content = this.markdown;
+      while (this.dirty) {
+        const content = this.document;
+        const snapshot = JSON.stringify(content);
         this.revision = await this.save(content, this.revision);
-        this.savedMarkdown = content;
+        this.saved = snapshot;
       }
     };
     this.pending = drain().finally(() => { this.pending = null; });

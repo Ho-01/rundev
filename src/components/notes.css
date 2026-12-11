@@ -10,6 +10,21 @@
 .notes-window-actions { display:flex; gap:3px; align-items:center; }
 .notes-window-actions button { width:28px; height:28px; }
 .notes-window-actions i { width:1px; height:12px; background:#303034; margin:0 4px; }
+.notes-tab-bar { display:flex; flex-shrink:0; align-items:stretch; gap:4px; padding:5px 8px 0; border-bottom:1px solid #28282c; min-width:0; }
+.notes-tabs { display:flex; gap:3px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; scrollbar-color:#39393f transparent; padding-bottom:4px; }
+.notes-tabs::-webkit-scrollbar { height:3px; }
+.notes-tabs::-webkit-scrollbar-thumb { background:#39393f; border-radius:3px; }
+.notes-tab { display:flex; flex:0 0 auto; align-items:center; max-width:155px; min-width:70px; border:1px solid transparent; border-radius:5px; }
+.notes-tab.is-active { background:#26262b; border-color:#393940; }
+.notes-tab [role=tab] { justify-content:flex-start; min-width:0; height:27px; padding:0 9px; font-size:11px; }
+.notes-tab [role=tab] span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.notes-tab [aria-selected=true] { color:#e5e5e9; }
+.notes-tab .notes-tab-close { width:21px; height:23px; margin-right:2px; color:#696973; }
+.notes-tab-bar .notes-tab-add { width:27px; height:27px; }
+.notes-tab-name { width:110px; height:25px; min-width:0; border:0; outline:1px solid #777780; border-radius:3px; background:#1a1a1e; color:#dddde3; padding:0 6px; font:11px var(--rundev-font-ui); }
+.notes-delete-confirm { display:flex; align-items:center; gap:7px; padding:7px 12px; flex-shrink:0; font-size:11px; color:#c2b5b5; background:#292123; }
+.notes-delete-confirm span { flex:1; }
+.notes-delete-confirm button { padding:3px 7px; color:#c2b5b5; }
 .notes-toolbar { display:flex; align-items:center; gap:3px; padding:6px 11px; border-bottom:1px solid #222226; flex-shrink:0; }
 .notes-toolbar button { width:29px; height:28px; }
 .notes-toolbar .notes-help-button { margin-left:auto; }
