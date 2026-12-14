@@ -9,7 +9,9 @@
 .widget-drawer-list { margin:0; padding:5px 12px 5px 8px; list-style:none; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#45454e transparent; }
 .widget-drawer-list::-webkit-scrollbar,.tray-widget-scroll::-webkit-scrollbar { width:5px; }
 .widget-drawer-list::-webkit-scrollbar-thumb,.tray-widget-scroll::-webkit-scrollbar-thumb { background:#45454e; border-radius:5px; }
-.widget-drawer-row { position:relative; display:flex; align-items:center; gap:8px; min-height:52px; border-bottom:1px solid rgba(255,255,255,.07); }
+.widget-drawer-row { position:relative; display:flex; align-items:center; gap:8px; min-height:52px; border-bottom:1px solid rgba(255,255,255,.07); cursor:grab; touch-action:none; user-select:none; }
+.widget-drawer-row:active { cursor:grabbing; }
+.widget-drawer-row img { -webkit-user-drag:none; }
 .widget-drawer-row:last-child { border-bottom:0; }
 .widget-drawer .widget-drawer-grip { cursor:grab; touch-action:none; width:22px; height:34px; flex-shrink:0; }
 .widget-drawer-grip:active { cursor:grabbing; }

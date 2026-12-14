@@ -18,7 +18,7 @@ function WidgetIcon({ id }: { id: TrayWidgetId }) {
 }
 
 type Props = { layout: TrayWidgetLayout; saving: boolean; error: string | null; onChange: (layout: TrayWidgetLayout) => void; onRetry: () => Promise<void>; onClose: () => void };
-type Drag = { id: TrayWidgetId; pointer: number; startX: number; startY: number; grip: HTMLButtonElement; target: TrayWidgetId | null; after: boolean; moved: boolean };
+type Drag = { id: TrayWidgetId; pointer: number; startX: number; startY: number; capture: HTMLElement; offsetX: number; offsetY: number; target: TrayWidgetId | null; after: boolean; moved: boolean };
 
 export function WidgetDrawer({ layout, saving, error, onChange, onRetry, onClose }: Props) {
   const root = useRef<HTMLElement>(null);
@@ -37,19 +37,20 @@ export function WidgetDrawer({ layout, saving, error, onChange, onRetry, onClose
     widgets.splice(index + (after ? 1 : 0), 0, item);
     onChange({ widgets }); setAnnouncement(`${trayWidgetNames[id]} 순서를 바꿨어요.`);
   }
-  function pointerDown(event: ReactPointerEvent<HTMLButtonElement>, id: TrayWidgetId) {
-    if (event.button !== 0) return;
+  function pointerDown(event: ReactPointerEvent<HTMLElement>, id: TrayWidgetId) {
+    if (event.button !== 0 || drag.current || (event.target as Element).closest('[role="switch"]')) return;
     event.preventDefault();
-    drag.current = { id, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, grip: event.currentTarget, target: null, after: false, moved: false };
+    const bounds = event.currentTarget.getBoundingClientRect();
+    drag.current = { id, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, capture: event.currentTarget, offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top, target: null, after: false, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
-  function pointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+  function pointerMove(event: ReactPointerEvent<HTMLElement>) {
     const current = drag.current, panel = root.current;
     if (!current || !panel || event.pointerId !== current.pointer) return;
     if (!current.moved && Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < 5) return;
     current.moved = true; event.preventDefault();
     const bounds = panel.getBoundingClientRect();
-    setGhost({ id: current.id, x: event.clientX - bounds.left - 20, y: event.clientY - bounds.top - 22, width: current.grip.closest<HTMLElement>("[data-widget-row]")!.offsetWidth });
+    setGhost({ id: current.id, x: event.clientX - bounds.left - current.offsetX, y: event.clientY - bounds.top - current.offsetY, width: current.capture.offsetWidth });
     const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-widget-row]");
     current.target = null; setIndicator(null);
     if (!row || !panel.contains(row)) return;
@@ -60,19 +61,19 @@ export function WidgetDrawer({ layout, saving, error, onChange, onRetry, onClose
     if (event.clientY < rect.top + 26) list.scrollTop -= 14;
     if (event.clientY > rect.bottom - 26) list.scrollTop += 14;
   }
-  function finish(event: ReactPointerEvent<HTMLButtonElement>, cancel = false) {
+  function finish(event: ReactPointerEvent<HTMLElement>, cancel = false) {
     const current = drag.current;
     if (!current || current.pointer !== event.pointerId) return;
     drag.current = null; setGhost(null); setIndicator(null);
-    if (current.grip.hasPointerCapture(event.pointerId)) current.grip.releasePointerCapture(event.pointerId);
+    if (current.capture.hasPointerCapture(event.pointerId)) current.capture.releasePointerCapture(event.pointerId);
     if (!cancel && current.moved && current.target) move(current.id, current.target, current.after);
   }
   return <aside ref={root} className="widget-drawer" role="dialog" aria-label="위젯 서랍" onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
     <header className="widget-drawer-header"><h2><PanelsTopLeft size={15} />위젯 서랍</h2><button ref={closeButton} type="button" aria-label="위젯 서랍 닫기" onClick={onClose}><X size={16} /></button></header>
     <ul className="widget-drawer-list" aria-label="위젯 순서와 표시 설정">
-      {layout.widgets.map(widget => <li key={widget.id} data-widget-row={widget.id} className={`widget-drawer-row${!widget.enabled ? " is-off" : ""}${ghost?.id === widget.id ? " is-dragging" : ""}${indicator?.id === widget.id ? indicator.after ? " drop-after" : " drop-before" : ""}`}>
+      {layout.widgets.map(widget => <li key={widget.id} data-widget-row={widget.id} className={`widget-drawer-row${!widget.enabled ? " is-off" : ""}${ghost?.id === widget.id ? " is-dragging" : ""}${indicator?.id === widget.id ? indicator.after ? " drop-after" : " drop-before" : ""}`}
+        onPointerDown={event => pointerDown(event, widget.id)} onPointerMove={pointerMove} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
         <button type="button" className="widget-drawer-grip" aria-label={`${trayWidgetNames[widget.id]} 순서 변경`} data-tooltip="드래그로 이동 · 방향키로도 이동" aria-keyshortcuts="ArrowUp ArrowDown"
-          onPointerDown={event => pointerDown(event, widget.id)} onPointerMove={pointerMove} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}
           onKeyDown={event => {
             if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
             event.preventDefault(); const index = layout.widgets.findIndex(item => item.id === widget.id), next = index + (event.key === "ArrowUp" ? -1 : 1);
@@ -87,7 +88,7 @@ export function WidgetDrawer({ layout, saving, error, onChange, onRetry, onClose
       </li>)}
     </ul>
     {ghost && <div className="widget-drawer-ghost" aria-hidden="true" style={{ width: ghost.width, transform: `translate(${ghost.x}px, ${ghost.y}px)` }}><GripVertical size={14} /><WidgetIcon id={ghost.id} /><strong>{trayWidgetNames[ghost.id]}</strong></div>}
-    <div className="widget-drawer-status" role="status" aria-live="polite">{saving ? <><LoaderCircle className="widget-saving" size={11} />저장 중…</> : announcement || "손잡이를 끌어 표시 순서를 바꾸세요."}</div>
+    <div className="widget-drawer-status" role="status" aria-live="polite">{saving ? <><LoaderCircle className="widget-saving" size={11} />저장 중…</> : announcement || "항목을 끌어 표시 순서를 바꾸세요."}</div>
     {error && <div className="widget-drawer-error" role="alert"><span>{error}</span><button type="button" onClick={() => void onRetry()}><RotateCcw size={12} />재시도</button></div>}
     <footer className="widget-drawer-footer">트레이 표시 설정 · 기록과 연결은 유지돼요.</footer>
   </aside>;
