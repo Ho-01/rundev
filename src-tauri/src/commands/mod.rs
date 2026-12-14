@@ -27,7 +27,7 @@ pub async fn transition_tray_layout(
     app: AppHandle,
     target: tray::layout::LayoutFrame,
     animate: bool,
-) -> Result<(), String> {
+) -> Result<tray::layout::LayoutFrame, String> {
     tray::layout::transition(app, target, animate).await
 }
 

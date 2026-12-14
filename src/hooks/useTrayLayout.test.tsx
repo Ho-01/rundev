@@ -4,6 +4,31 @@ import * as service from "../services/trayPanels";
 
 describe("tray layout", () => {
   afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
+  it("updates only phase CSS, with no React render for native resize frames, and ignores late events", async () => {
+    let phase: ((value: service.TrayPhase) => void) | undefined;
+    vi.spyOn(service, "subscribeTrayPhases").mockImplementation(async callback => { phase = callback; return () => {}; });
+    const finish: Array<() => void> = [];
+    const transition = vi.spyOn(service, "transitionTrayLayout").mockImplementation(target => new Promise(resolve => finish.push(() => resolve(target))));
+    let renders = 0;
+    const view = renderHook(() => { renders++; return useTrayLayout(176, false, true, true); });
+    await waitFor(() => expect(finish).toHaveLength(1));
+    act(() => finish[0]());
+    await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+    act(() => view.result.current.change({ left: false, right: true, summaryPinned: false }));
+    await waitFor(() => expect(finish).toHaveLength(2));
+    const root = document.createElement("main");
+    view.result.current.rootRef.current = root;
+    const target = transition.mock.calls[1][0];
+    const value: service.TrayPhase = { start: { ...target, right: 0 }, end: target, axis: "right" };
+    const before = renders;
+    act(() => phase?.(value));
+    expect(root.style.getPropertyValue("--panel-right-width")).toContain("100vw - 320px - 0px");
+    expect(renders).toBe(before);
+    act(() => finish[1]());
+    await waitFor(() => expect(root.style.getPropertyValue("--panel-right-width")).toBe("172px"));
+    act(() => phase?.({ ...value, axis: "height" }));
+    expect(root.style.getPropertyValue("--panel-right-width")).toBe("172px");
+  });
   it("keeps both panels open across hiding, reopening and remounting", async () => {
     const transition = vi.spyOn(service, "transitionTrayLayout");
     const view = renderHook(({ active }) => useTrayLayout(176, false, active, true), { initialProps: { active: true } });
@@ -20,7 +45,7 @@ describe("tray layout", () => {
   });
   it("ignores a late old transition completion after rapid clicks", async () => {
     const finish: Array<() => void> = [];
-    vi.spyOn(service, "transitionTrayLayout").mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+    vi.spyOn(service, "transitionTrayLayout").mockImplementation(target => new Promise(resolve => finish.push(() => resolve(target))));
     const view = renderHook(() => useTrayLayout(176, false, true, true));
     await waitFor(() => expect(finish).toHaveLength(1));
     act(() => finish[0]());

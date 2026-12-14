@@ -518,7 +518,6 @@ export function App() {
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
   const [traitProgress, setTraitProgress] = useState<TraitProgress | null>(null);
   const [traitDialogOpen, setTraitDialogOpen] = useState(false);
-  const [overlayHeight, setOverlayHeight] = useState(520);
   const [xpGainFx, setXpGainFx] = useState<number | null>(() =>
     new URLSearchParams(window.location.search).has("showXpFx") ? 10 : null
   );
@@ -527,7 +526,7 @@ export function App() {
   const whipCrackRef = useRef<WhipCrackApi>(null);
   const runnerRef = useRef<HTMLButtonElement>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
-  const shellRef = useRef<HTMLElement>(null);
+  const shellRef = layout.rootRef;
   const contentRef = useRef<HTMLDivElement>(null);
   const freezeRunner = new URLSearchParams(window.location.search).has("freezeRunner");
   const showXpPreview = new URLSearchParams(window.location.search).has("showXpFx");
@@ -1029,17 +1028,6 @@ export function App() {
   const currentTier = getLevelTier(character?.level ?? 1);
   const popoverWidth = Math.round(320 + layout.frame.left + layout.frame.right);
 
-  useEffect(() => {
-    const updateOverlayHeight = () => {
-      const nextHeight = shellRef.current?.clientHeight || window.innerHeight;
-      if (nextHeight >= 128 && nextHeight <= 1200) {
-        setOverlayHeight(nextHeight);
-      }
-    };
-    updateOverlayHeight();
-    window.addEventListener("resize", updateOverlayHeight);
-    return () => window.removeEventListener("resize", updateOverlayHeight);
-  }, []);
 
   useEffect(() => {
     if (!statsExpanded || !mainWindowActive) return;
@@ -1344,13 +1332,12 @@ export function App() {
   return (
     <main
       ref={shellRef}
-      style={{ "--panel-left-width": `${layout.frame.left}px`, "--panel-right-width": `${layout.frame.right}px` } as CSSProperties}
       className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${statsExpanded || systemPanelExpanded || widgetDrawerOpen ? " panel-expanded" : ""}${statsExpanded || widgetDrawerOpen ? " panel-left" : ""}${systemPanelExpanded ? " panel-right" : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
     >
       <WhipCrackOverlay
         ref={whipCrackRef}
         width={popoverWidth}
-        height={overlayHeight}
+        height={Math.round(layout.frame.height)}
       />
       <PingModeOverlay rootRef={shellRef} onWhip={performWhip} />
       <div className="tray-panel-slot tray-panel-slot-left" aria-hidden={layout.frame.left < 1} inert={layout.frame.left < 1}>

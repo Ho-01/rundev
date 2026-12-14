@@ -168,6 +168,6 @@ runner-motion.json의 캐릭터별 walkFiles/feedFiles/feeding이 확장된 포�
 
 ADR 0067에 따라 기존 트레이 본문 7개 항목의 순서와 표시 여부를 Rust app_settings에 저장한다. services/trayWidgets와 useTrayWidgets가 저장 큐·실패 재시도를 관리한다. WidgetDrawer는 토글을 제외한 행 전체의 드래그와 방향키 이동을 제공한다. 메인 열은 스크롤바와 독립된 폭을 유지하고 trayWidgetSizing은 위젯 목록의 자연 높이만 측정한다.
 
-ADR 0069의 useTrayLayout이 자연 높이·좌우 패널·서랍 상태를 합쳐 services/trayPanels로 네이티브 전환을 요청한다. 좌우 열림 상태와 요약 고정은 Rust에 저장하고 저장 요청을 직렬화한다. 패널 내부는 고정 폭으로 유지하며 네이티브 프레임 이벤트로 바깥 영역만 펼친다. 높이/패널별 별도 창 크기 요청은 사용하지 않는다.
+ADR 0069의 useTrayLayout이 자연 높이·좌우 패널·서랍 상태를 합쳐 services/trayPanels로 네이티브 전환을 요청한다. 좌우 열림 상태와 요약 고정은 Rust에 저장하고 저장 요청을 직렬화한다. 패널 내부는 고정 폭으로 유지한다. 전환 단계 시작에 CSS 폭 계산을 설정해 실제 웹뷰 viewport를 따르며, 프레임별 IPC·React 렌더·효과 캔버스 재초기화를 피한다. 높이/패널별 별도 창 크기 요청은 사용하지 않는다.
 
 ADR 0068에 따라 학습 UI, 문제은행, 관련 command와 네이티브 진입점은 제거했다. 기존 학습 관련 마이그레이션과 과거 데이터는 보존하지만 런타임에서는 읽거나 변경하지 않는다. 캐릭터의 한마디·타자 출력은 독립적으로 유지한다.

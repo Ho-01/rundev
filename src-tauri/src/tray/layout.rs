@@ -16,7 +16,8 @@ pub struct LayoutFrame {
 }
 
 fn eased(t: f64) -> f64 {
-    1.0 - (1.0 - t).powi(3)
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 /// Undecorated Windows windows with shadows still have invisible native borders.
@@ -43,20 +44,63 @@ impl FrameMargins {
     }
 }
 
-fn keyframes(start: LayoutFrame, target: LayoutFrame) -> [LayoutFrame; 2] {
-    let first = if target.height > start.height {
-        LayoutFrame {
-            height: target.height,
-            ..start
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutPhase {
+    start: LayoutFrame,
+    end: LayoutFrame,
+    axis: &'static str,
+}
+
+fn keyframes(start: LayoutFrame, target: LayoutFrame) -> Vec<LayoutFrame> {
+    let mut current = start;
+    let mut frames = Vec::new();
+    if target.height > current.height {
+        current.height = target.height;
+        frames.push(current);
+    }
+    // One horizontal axis at a time lets CSS derive its width from the actual
+    // webview viewport. No per-frame IPC or React commit is needed.
+    if target.left != current.left {
+        current.left = target.left;
+        frames.push(current);
+    }
+    if target.right != current.right {
+        current.right = target.right;
+        frames.push(current);
+    }
+    if target.height != current.height {
+        current.height = target.height;
+        frames.push(current);
+    }
+    frames
+}
+
+fn remaining_frame_budget(elapsed: std::time::Duration) -> std::time::Duration {
+    std::time::Duration::from_nanos(16_666_667).saturating_sub(elapsed)
+}
+
+fn pace_frame(started: std::time::Instant) {
+    #[cfg(windows)]
+    {
+        #[link(name = "dwmapi")]
+        extern "system" {
+            fn DwmFlush() -> i32;
         }
-    } else {
-        LayoutFrame {
-            left: target.left,
-            right: target.right,
-            ..start
+        let flush_started = std::time::Instant::now();
+        // This runs on a blocking worker, never on the UI or async executor.
+        if unsafe { DwmFlush() } == 0
+            && flush_started.elapsed() >= std::time::Duration::from_millis(1)
+        {
+            return;
         }
-    };
-    [first, target]
+    }
+    // Unsupported/disabled composition: deduct work time instead of adding a
+    // fresh 16ms delay after every resize. Never queue missed frames.
+    let remaining = remaining_frame_budget(started.elapsed());
+    if !remaining.is_zero() {
+        std::thread::sleep(remaining);
+    }
 }
 
 fn bounds(
@@ -87,35 +131,34 @@ fn bounds(
     #[cfg(target_os = "macos")]
     {
         let handle = window.clone();
+        let (send, receive) = std::sync::mpsc::sync_channel(1);
         window
             .run_on_main_thread(move || {
-                if GENERATION.load(Ordering::SeqCst) != _generation {
-                    return;
-                }
-                // AppKit uses logical points and a bottom-left origin. Apply one
-                // complete NSWindow frame instead of separate move/resize requests.
-                let Ok(ptr) = handle.ns_window() else {
-                    return;
-                };
-                let Ok(old) = handle.outer_position() else {
-                    return;
-                };
-                let Ok(old_size) = handle.outer_size() else {
-                    return;
-                };
-                let Ok(scale) = handle.scale_factor() else {
-                    return;
-                };
-                let native = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
-                let mut frame = native.frame();
-                frame.origin.x += f64::from(x - old.x) / scale;
-                frame.origin.y -=
-                    (f64::from(y - old.y) + f64::from(height) - f64::from(old_size.height)) / scale;
-                frame.size.width = f64::from(width) / scale;
-                frame.size.height = f64::from(height) / scale;
-                native.setFrame_display(frame, true);
+                let result = (|| -> Result<(), String> {
+                    if GENERATION.load(Ordering::SeqCst) != _generation {
+                        return Ok(());
+                    }
+                    // AppKit uses logical points and a bottom-left origin.
+                    let ptr = handle.ns_window().map_err(|e| e.to_string())?;
+                    let old = handle.outer_position().map_err(|e| e.to_string())?;
+                    let old_size = handle.outer_size().map_err(|e| e.to_string())?;
+                    let scale = handle.scale_factor().map_err(|e| e.to_string())?;
+                    let native = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
+                    let mut frame = native.frame();
+                    frame.origin.x += f64::from(x - old.x) / scale;
+                    frame.origin.y -= (f64::from(y - old.y) + f64::from(height)
+                        - f64::from(old_size.height))
+                        / scale;
+                    frame.size.width = f64::from(width) / scale;
+                    frame.size.height = f64::from(height) / scale;
+                    native.setFrame_display(frame, true);
+                    Ok(())
+                })();
+                let _ = send.send(result);
             })
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        // Keep at most one UI-thread resize in flight, including on slow Macs.
+        receive.recv().map_err(|e| e.to_string())?
     }
     #[cfg(not(any(windows, target_os = "macos")))]
     {
@@ -136,16 +179,26 @@ fn bounds(
 
 pub async fn transition(
     app: tauri::AppHandle,
+    target: LayoutFrame,
+    animate: bool,
+) -> Result<LayoutFrame, String> {
+    tauri::async_runtime::spawn_blocking(move || transition_blocking(app, target, animate))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn transition_blocking(
+    app: tauri::AppHandle,
     mut target: LayoutFrame,
     animate: bool,
-) -> Result<(), String> {
+) -> Result<LayoutFrame, String> {
     if ![0.0, 172.0, 320.0].contains(&target.left) || ![0.0, 52.0, 172.0].contains(&target.right) {
         return Err("Invalid tray panel geometry".into());
     }
     let generation = target.request;
     // Executor scheduling must not allow an older request to supersede a new one.
     if GENERATION.fetch_max(generation, Ordering::SeqCst) >= generation {
-        return Ok(());
+        return Ok(target);
     }
     let window = app
         .get_webview_window("main")
@@ -177,17 +230,42 @@ pub async fn transition(
     });
     let bottom = f64::from(origin.y) + f64::from(size.height);
     // Grow vertically before revealing panels; collapse panels before shrinking.
-    for end in keyframes(current, target) {
+    let phases = if animate {
+        keyframes(current, target)
+    } else {
+        vec![target]
+    };
+    for end in phases {
         let start = current;
         let changed = (start.left - end.left).abs()
             + (start.right - end.right).abs()
             + (start.height - end.height).abs()
             > 0.5;
-        let duration = if animate && changed { 220.0 } else { 0.0 };
+        let distance = (start.left - end.left).abs()
+            + (start.right - end.right).abs()
+            + (start.height - end.height).abs();
+        let duration = if animate && changed {
+            (220.0 + distance * 0.2).clamp(240.0, 300.0)
+        } else {
+            0.0
+        };
+        let axis = if !animate {
+            "settle"
+        } else if start.left != end.left {
+            "left"
+        } else if start.right != end.right {
+            "right"
+        } else {
+            "height"
+        };
+        window
+            .emit("rundev-layout-phase", LayoutPhase { start, end, axis })
+            .map_err(|e| e.to_string())?;
         let began = std::time::Instant::now();
         loop {
+            let frame_started = std::time::Instant::now();
             if GENERATION.load(Ordering::SeqCst) != generation {
-                return Ok(());
+                return Ok(current);
             }
             let t = if duration == 0.0 {
                 1.0
@@ -231,17 +309,14 @@ pub async fn transition(
                 Ordering::Relaxed,
             );
             CONTENT_HEIGHT.store(current.height.round() as u32, Ordering::Relaxed);
-            window
-                .emit("rundev-layout-frame", current)
-                .map_err(|e| e.to_string())?;
             bounds(&window, x, y, width, height, generation)?;
             if t >= 1.0 {
                 break;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(16)).await;
+            pace_frame(frame_started);
         }
     }
-    Ok(())
+    Ok(current)
 }
 
 #[cfg(test)]
@@ -303,19 +378,57 @@ mod tests {
         );
         assert_eq!(
             (open[1].left, open[1].right, open[1].height),
-            (172.0, 172.0, 480.0)
+            (172.0, 0.0, 480.0)
         );
         let close = keyframes(expanded, compact);
         assert_eq!(
-            (close[0].left, close[0].right, close[0].height),
+            (close[1].left, close[1].right, close[1].height),
             (0.0, 0.0, 480.0)
         );
-        assert_eq!(close[1].height, 176.0);
+        assert_eq!(close[2].height, 176.0);
+        assert_eq!((open[2].left, open[2].right), (172.0, 172.0));
     }
+    #[test]
+    fn resize_work_is_deducted_and_slow_frames_are_not_queued() {
+        use std::time::Duration;
+        assert_eq!(
+            remaining_frame_budget(Duration::from_millis(8)),
+            Duration::from_nanos(8_666_667)
+        );
+        assert_eq!(
+            remaining_frame_budget(Duration::from_millis(24)),
+            Duration::ZERO
+        );
+    }
+
+    #[test]
+    fn swapping_sides_without_changing_total_width_still_has_distinct_axes() {
+        let start = LayoutFrame {
+            left: 172.0,
+            right: 0.0,
+            height: 480.0,
+            request: 1,
+        };
+        let target = LayoutFrame {
+            left: 0.0,
+            right: 172.0,
+            ..start
+        };
+        let phases = keyframes(start, target);
+        assert_eq!(phases.len(), 2);
+        assert_eq!((phases[0].left, phases[0].right), (0.0, 0.0));
+        assert_eq!((phases[1].left, phases[1].right), (0.0, 172.0));
+    }
+
     #[test]
     fn easing_has_stable_endpoints_and_never_overshoots() {
         assert_eq!(eased(0.0), 0.0);
         assert_eq!(eased(1.0), 1.0);
+        assert!(
+            eased(0.05) < 0.01,
+            "start gently instead of jumping on the first frame"
+        );
+        assert!(eased(0.95) > 0.99, "decelerate gently before the next axis");
         for i in 0..100 {
             assert!(eased(i as f64 / 100.0) <= eased((i + 1) as f64 / 100.0));
         }

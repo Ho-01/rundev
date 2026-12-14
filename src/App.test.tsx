@@ -200,7 +200,7 @@ describe("App", { timeout: 15_000 }, () => {
     localStorage.clear();
     render(<App />);
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", String(window.innerHeight));
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "520");
     expect(await screen.findByRole("img", { name: "RunDev" })).toBeInTheDocument();
     const levelButton = await screen.findByRole("button", { name: /레벨 1 · 새싹 개발자 · 특성 열기/ });
     expect(levelButton).toHaveAccessibleName(/사용 가능 포인트 3/);
