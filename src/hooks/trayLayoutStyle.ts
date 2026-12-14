@@ -4,6 +4,7 @@ export function applyCanvas(root: HTMLElement | null, canvas: TrayCanvas) {
   if (!root) return;
   root.style.setProperty("--canvas-left", `${canvas.left}px`);
   root.style.setProperty("--canvas-right", `${canvas.right}px`);
+  root.style.setProperty("--canvas-height", `${canvas.height}px`);
   root.style.setProperty("--canvas-padding", `${canvas.padding}px`);
   root.style.setProperty("--drawer-width", `${Math.min(320, canvas.left)}px`);
   root.style.setProperty("--stats-width", `${Math.min(172, canvas.left)}px`);

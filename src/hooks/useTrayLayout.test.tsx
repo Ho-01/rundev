@@ -3,6 +3,16 @@ import { useTrayLayout } from "./useTrayLayout";
 import * as service from "../services/trayPanels";
 
 describe("tray layout", () => {
+  it("reserves dialog/menu height independently of the small home and side panels", async () => {
+    localStorage.clear();
+    const view = renderHook(({overlay}) => useTrayLayout(176,false,true,true,overlay), {initialProps:{overlay:false}});
+    await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+    view.rerender({overlay:true});
+    await waitFor(() => expect(view.result.current.frame.height).toBe(480));
+    expect(view.result.current.panels).toMatchObject({left:false,right:false});
+    view.rerender({overlay:false});
+    await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+  });
   afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
   it("keeps both panels open across hiding, reopening and remounting", async () => {
     const transition = vi.spyOn(service, "transitionTrayLayout");

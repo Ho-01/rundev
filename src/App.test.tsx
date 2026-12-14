@@ -9,6 +9,18 @@ configure({ asyncUtilTimeout: 3000 });
 // These integration scenarios navigate several lazy-loaded screens. Give the
 // complete scenario enough time when Rust compilation shares the CI/local CPU.
 describe("App", { timeout: 15_000 }, () => {
+  it("puts the accented pencil shortcut in the header without a footer row", async () => {
+    localStorage.clear();
+    const view = render(<App />);
+    const shortcut = await screen.findByRole("button", { name: "위젯 서랍" });
+    expect(shortcut.closest(".header-actions")).not.toBeNull();
+    expect(shortcut).toHaveClass("widget-drawer-entry");
+    expect(shortcut.querySelector(".lucide-pencil")).not.toBeNull();
+    expect(view.container.querySelector(".tray-widget-footer")).toBeNull();
+    fireEvent.click(shortcut);
+    await waitFor(() => expect(shortcut).toHaveAttribute("aria-pressed", "true"));
+    view.unmount();
+  });
   it("keeps the collection open while toggling character visibility and pointer following", async () => {
     localStorage.clear();
     const view = render(<App />);
@@ -64,8 +76,7 @@ describe("App", { timeout: 15_000 }, () => {
       expect(screen.queryByRole("region", { name: "캐릭터 한마디" })).not.toBeInTheDocument();
     } finally { view.unmount(); }
   });
-  it("opens and closes the trait modal without moving or resizing the native popover", async () => {
-    // This regression checks native layout calls, independent of cold chunk loading.
+  it("uses the full canvas for a trait modal and restores the small tray on close", async () => {
     await import("./components/TraitDialog");
     localStorage.clear();
     const resize = vi.spyOn(panelService, "transitionTrayLayout");
@@ -76,10 +87,12 @@ describe("App", { timeout: 15_000 }, () => {
       resize.mockClear();
       fireEvent.click(button);
       expect(await screen.findByRole("dialog", { name: "개발자 특성" })).toBeInTheDocument();
-      expect(resize).not.toHaveBeenCalled();
+      await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ height:480 }), false, expect.any(Object)));
+      expect(document.querySelector(".popover-shell")).toHaveClass("has-tray-overlay");
       fireEvent.click(screen.getByRole("button", { name: "특성 닫기" }));
       expect(screen.queryByRole("dialog", { name: "개발자 특성" })).not.toBeInTheDocument();
-      expect(resize).not.toHaveBeenCalled();
+      await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "128"));
+      expect(document.querySelector(".popover-shell")).not.toHaveClass("has-tray-overlay");
     } finally {
       view.unmount();
       resize.mockRestore();

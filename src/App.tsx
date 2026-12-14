@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { pointerFoilHandlers, spinTierBadge } from "./components/pointerFoil";
 import {
   Clock3,
+  Pencil,
   Cpu,
   Crown,
   Bug,
@@ -17,7 +18,6 @@ import {
   Network,
   PanelLeft,
   PanelRight,
-  PanelsTopLeft,
   Palette,
   RotateCcw,
   Sprout,
@@ -512,7 +512,8 @@ export function App() {
   const [lastWhipAt, setLastWhipAt] = useState(0);
   const [whipVariant, setWhipVariant] = useState<"a" | "b">("a");
   const [homeHeight, setHomeHeight] = useState(480);
-  const layout = useTrayLayout(homeHeight, widgetDrawerOpen, mainWindowActive, widgets.ready);
+  const [overlayHeightRequired, setOverlayHeightRequired] = useState(false);
+  const layout = useTrayLayout(homeHeight, widgetDrawerOpen, mainWindowActive, widgets.ready, overlayHeightRequired);
   const { left: statsExpanded, right: systemPanelExpanded, summaryPinned: systemSummaryPinned } = layout.panels;
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
@@ -560,6 +561,20 @@ export function App() {
   const runnerFrames = framesForRunner(runner?.runnerId ?? "coding-cat", runner?.skinId ?? "default");
 
   useEffect(() => subscribeMainWindowActivity(setMainWindowActive), []);
+
+  useLayoutEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+    const update = () => {
+      const open = Boolean(root.querySelector('[role="dialog"], [role="menu"]'));
+      root.classList.toggle("has-tray-overlay", open);
+      setOverlayHeightRequired(open);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { childList:true, subtree:true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const content = contentRef.current;
@@ -1386,8 +1401,18 @@ export function App() {
               </div>
             </div>
             <div className="header-actions">
-
-
+              <button
+                ref={widgetDrawerButton}
+                type="button"
+                className="header-action-button widget-drawer-entry"
+                aria-label="위젯 서랍"
+                aria-pressed={widgetDrawerOpen}
+                data-tooltip="위젯 편집"
+                disabled={!widgets.ready}
+                onClick={toggleWidgetDrawer}
+              >
+                <Pencil size={14} />
+              </button>
               <button
                 type="button"
                 className={`header-action-button ${statsExpanded && !widgetDrawerOpen ? "active" : ""}`}
@@ -1506,7 +1531,6 @@ export function App() {
           {widgets.ready && !widgets.layout.widgets.some(widget => widget.enabled) && <div className="tray-widget-empty">표시할 위젯이 없어요.{!widgetDrawerOpen && <button type="button" onClick={toggleWidgetDrawer}>위젯 서랍 열기</button>}</div>}
         </div>
       </div>
-      <footer className="tray-widget-footer"><button ref={widgetDrawerButton} type="button" aria-label="위젯 서랍" aria-pressed={widgetDrawerOpen} disabled={!widgets.ready} onClick={toggleWidgetDrawer}><PanelsTopLeft size={13} /><span>위젯 서랍</span><small>{widgets.layout.widgets.filter(widget => widget.enabled).length}개 표시</small></button></footer>
 
       {loading && <div className="loading-line" />}
       {error && <p className="error-message">{error}</p>}

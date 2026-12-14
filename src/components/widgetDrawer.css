@@ -35,7 +35,7 @@
 .widget-drawer-error { display:flex; gap:6px; align-items:center; padding:8px 12px; background:#332427; color:#e8b6bc; font-size:10px; flex-shrink:0; }
 .widget-drawer-error button { color:inherit; gap:4px; flex-shrink:0; }
 .widget-saving { animation:widget-saving-spin 1s linear infinite; }@keyframes widget-saving-spin {to{transform:rotate(360deg)}}
-.popover-main.tray-widget-main { display:flex; flex-direction:column; overflow:hidden; padding-bottom:0; }
+.popover-main.tray-widget-main { display:flex; flex-direction:column; overflow:hidden; padding-bottom:10px; }
 .tray-widget-main .popover-content { display:flex; flex-direction:column; flex:1; min-height:0; }
 .tray-widget-main .runner-header { flex-shrink:0; }
 .tray-widget-scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#45454e transparent; margin-top:6px; margin-right:-10px; }
@@ -51,11 +51,10 @@
 .tray-widget .provider-details { margin:0; }
 .tray-widget .salary-card { margin:0; }
 .tray-widget .provider-inline-details { z-index:30; }
-.tray-widget-footer { flex-shrink:0; display:flex; align-items:center; min-height:35px; border-top:1px solid rgba(255,255,255,.075); margin-right:0; }
-.tray-widget-footer > button { display:flex; align-items:center; gap:7px; width:100%; padding:7px 3px; color:#92929e; border:0; border-radius:4px; background:none; font:10px var(--rundev-font-ui); cursor:pointer; }
-.tray-widget-footer > button:hover,.tray-widget-footer > button[aria-pressed=true] { color:var(--rundev-accent); }
-.tray-widget-footer > button > span { flex:1; text-align:left; }
-.tray-widget-footer small { font-size:9px; }
+/* Persistent edit affordance in the former learning shortcut slot. */
+.runner-header .header-action-button.widget-drawer-entry { color:var(--rundev-accent); background:rgba(var(--rundev-accent-rgb),.13); box-shadow:inset 0 0 0 1px rgba(var(--rundev-accent-rgb),.35); }
+.runner-header .widget-drawer-entry:hover,.runner-header .widget-drawer-entry[aria-pressed=true] { background:rgba(var(--rundev-accent-rgb),.24); box-shadow:inset 0 0 0 1px rgba(var(--rundev-accent-rgb),.65); }
+.widget-drawer-entry:disabled { opacity:.45; cursor:wait; }
 .tray-widget-empty,.tray-widget-loading { padding:23px 8px; color:#81818d; text-align:center; font-size:11px; width:100%; }
 .tray-widget-empty button { display:block; margin:10px auto 0; color:var(--rundev-accent); background:none; border:0; cursor:pointer; font:inherit; }
 .popover-shell.panel-widget-drawer .dialog-backdrop { left:320px; }

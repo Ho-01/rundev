@@ -149,6 +149,16 @@ html.tray-canvas, html.tray-canvas body, html.tray-canvas #root { background: tr
 .tray-canvas .popover-main { box-shadow: inset 1px 0 rgba(255,255,255,.08), inset -1px 0 rgba(255,255,255,.08); }
 .tray-canvas .popover-shell .dialog-backdrop,
 .tray-canvas .popover-shell.panel-widget-drawer .dialog-backdrop { left: var(--canvas-left, 320px); }
+.tray-canvas .popover-shell.has-tray-overlay { height: var(--canvas-height, 480px); }
+.tray-canvas .dialog-backdrop > .account-dialog { min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #62626c transparent; }
+.tray-canvas .header-overflow-menu { max-height: calc(var(--canvas-height, 480px) - 92px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #62626c transparent; }
+.tray-canvas .dialog-backdrop > .account-dialog::-webkit-scrollbar,
+.tray-canvas .header-overflow-menu::-webkit-scrollbar { width: 4px; }
+.tray-canvas .dialog-backdrop > .account-dialog::-webkit-scrollbar-thumb,
+.tray-canvas .header-overflow-menu::-webkit-scrollbar-thumb { border-radius: 4px; background: #62626c; }
+.character-window.character-flying { animation: none; }
+.character-window.character-flying img { transform-origin: 50% 50%; }
+.character-window.character-flying > .character-control { opacity: 0; pointer-events: none; }
 .tray-canvas .stats-panel { width: var(--stats-width, 172px); }
 .tray-canvas .widget-drawer { width: var(--drawer-width, 320px); }
 .tray-canvas .system-strip.expanded { width: var(--system-width, 172px); }
