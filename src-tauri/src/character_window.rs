@@ -226,14 +226,16 @@ fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
     }
     Some(live)
 }
-fn sample_drag(window: &tauri::WebviewWindow) {
+fn sample_drag(window: &tauri::WebviewWindow) -> Option<tauri::PhysicalPosition<f64>> {
     if let Ok(p) = window.cursor_position() {
         if let Ok(mut tracker) = DRAG_TRACKER.lock() {
             if let Some((start, history)) = tracker.as_mut() {
                 history.sample(start.elapsed().as_millis() as u64, Point { x: p.x, y: p.y });
             }
         }
+        return Some(p);
     }
+    None
 }
 fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
     let session = DRAG_SESSION.load(Ordering::SeqCst);
@@ -248,7 +250,7 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
     }
     DRAGGING.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("character") {
-        sample_drag(&window);
+        let _ = sample_drag(&window);
         let velocity = DRAG_TRACKER
             .lock()
             .ok()
@@ -263,6 +265,12 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
         resize_character_window_centered(&window, window_logical_size())?;
         if let Some(velocity) = velocity {
             launch_throw(app, velocity)?;
+        } else {
+            let app = app.clone();
+            let pool = app.state::<AppState>().pool.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = save_current_position(&app, &pool).await;
+            });
         }
     } else {
         if let Ok(mut h) = DRAG_TRACKER.lock() {
@@ -1078,38 +1086,106 @@ fn next_roam_segment(
 }
 
 #[tauri::command]
-pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
-    cancel_throw(&app);
+pub fn begin_character_drag(
+    scale: f64,
+    anchor_x: Option<f64>,
+    anchor_y: Option<f64>,
+    app: AppHandle,
+) -> Result<(), String> {
     let window = app
         .get_webview_window("character")
-        .ok_or_else(|| "character window is unavailable".to_string())?;
-    let scale = if scale.is_finite() {
-        scale.clamp(1.0, 2.0)
-    } else {
-        1.0
+        .ok_or("character window is unavailable")?;
+    if !primary_mouse_button_pressed() || !window.is_visible().unwrap_or(false) {
+        return Err("Drag gesture has already ended".into());
+    }
+    // Pause automatic movement before any asynchronous native geometry change.
+    let session = DRAG_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
+    DRAGGING.store(true, Ordering::SeqCst);
+    cancel_throw(&app);
+    let setup = (|| -> Result<crate::throw_motion::DragAnchor, String> {
+        let cursor = window.cursor_position().map_err(|e| e.to_string())?;
+        let position = window.outer_position().map_err(|e| e.to_string())?;
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        let anchor = crate::throw_motion::DragAnchor::new(
+            anchor_x.unwrap_or((cursor.x - f64::from(position.x)) / f64::from(size.width.max(1))),
+            anchor_y.unwrap_or((cursor.y - f64::from(position.y)) / f64::from(size.height.max(1))),
+        );
+        let held_scale = if scale.is_finite() {
+            scale.clamp(1.0, 2.0)
+        } else {
+            1.0
+        };
+        let logical_size = window_logical_size() * held_scale;
+        let dpi = window.scale_factor().map_err(|e| e.to_string())?;
+        let physical_size = (logical_size * dpi).round();
+        let target = anchor.position(
+            Point {
+                x: cursor.x,
+                y: cursor.y,
+            },
+            physical_size,
+            physical_size,
+        );
+        resize_around_fixed_center(
+            &window,
+            logical_size,
+            (
+                (target.x * 2.0 + physical_size).round() as i64,
+                (target.y * 2.0 + physical_size).round() as i64,
+            ),
+            dpi,
+        )?;
+        *DRAG_TRACKER.lock().map_err(|e| e.to_string())? =
+            Some((Instant::now(), crate::throw_motion::DragVelocity::default()));
+        let _ = sample_drag(&window);
+        Ok(anchor)
+    })();
+    let anchor = match setup {
+        Ok(anchor) => anchor,
+        Err(error) => {
+            DRAGGING.store(false, Ordering::SeqCst);
+            return Err(error);
+        }
     };
-    resize_character_window_centered(&window, window_logical_size() * scale)?;
-    let session = DRAG_SESSION.fetch_add(1, Ordering::Relaxed) + 1;
-    DRAGGING.store(true, Ordering::Relaxed);
-    *DRAG_TRACKER.lock().map_err(|e| e.to_string())? =
-        Some((Instant::now(), crate::throw_motion::DragVelocity::default()));
-    sample_drag(&window);
     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     tauri::async_runtime::spawn(async move {
         loop {
-            if !DRAGGING.load(Ordering::Relaxed) || DRAG_SESSION.load(Ordering::Relaxed) != session
-            {
+            if !DRAGGING.load(Ordering::SeqCst) || DRAG_SESSION.load(Ordering::SeqCst) != session {
                 return;
             }
-            if let Some(window) = app.get_webview_window("character") {
-                sample_drag(&window);
+            let Some(window) = app.get_webview_window("character") else {
+                let _ = complete_drag(&app, true);
+                let _ = app.emit(DRAG_END_EVENT, ());
+                return;
+            };
+            if let (Some(cursor), Ok(size)) = (sample_drag(&window), window.outer_size()) {
+                // Absolute anchoring avoids accumulating deltas or inheriting the
+                // cursor offset from a delayed OS startDragging call. Use the
+                // current physical size so mixed-DPI monitors keep the same grip.
+                let target = anchor.position(
+                    Point {
+                        x: cursor.x,
+                        y: cursor.y,
+                    },
+                    f64::from(size.width),
+                    f64::from(size.height),
+                );
+                let target =
+                    PhysicalPosition::new(target.x.round() as i32, target.y.round() as i32);
+                if window.outer_position().ok() != Some(target) && DRAGGING.load(Ordering::SeqCst) {
+                    if window.set_position(target).is_err() {
+                        let _ = complete_drag(&app, true);
+                        let _ = app.emit(DRAG_END_EVENT, ());
+                        return;
+                    }
+                }
             }
             if !primary_mouse_button_pressed() {
                 let _ = complete_drag(&app, false);
                 let _ = app.emit(DRAG_END_EVENT, ());
                 return;
             }
-            tokio::time::sleep(Duration::from_millis(16)).await;
+            tokio::time::sleep(Duration::from_millis(8)).await;
         }
     });
     Ok(())
@@ -1117,8 +1193,8 @@ pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn end_character_drag(app: AppHandle) -> Result<(), String> {
-    // Native OS drags may cancel the browser pointer before the physical button
-    // is released. The native sampler remains authoritative in that case.
+    // Capture cancellation is not a physical release. The native drag loop
+    // remains authoritative until the user lets go of the button.
     if DRAGGING.load(Ordering::Relaxed) && primary_mouse_button_pressed() {
         return Ok(());
     }

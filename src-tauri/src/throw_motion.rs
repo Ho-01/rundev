@@ -7,6 +7,34 @@ pub const MAX_SPEED: f64 = 2200.0;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
 
+/// Relative grab point, independent of held size and monitor DPI.
+#[derive(Clone, Copy)]
+pub struct DragAnchor {
+    x: f64,
+    y: f64,
+}
+impl DragAnchor {
+    pub fn new(x: f64, y: f64) -> Self {
+        fn fraction(value: f64) -> f64 {
+            if value.is_finite() {
+                value.clamp(0.0, 1.0)
+            } else {
+                0.5
+            }
+        }
+        Self {
+            x: fraction(x),
+            y: fraction(y),
+        }
+    }
+    pub fn position(self, cursor: Point, width: f64, height: f64) -> Point {
+        Point {
+            x: cursor.x - width * self.x,
+            y: cursor.y - height * self.y,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct DragVelocity {
     samples: VecDeque<(u64, Point)>,
@@ -165,6 +193,41 @@ fn bounce(p: &mut f64, v: &mut f64, min: f64, max: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn grab_point_stays_under_cursor_through_fast_motion_size_and_dpi_changes() {
+        let anchor = DragAnchor::new(0.37, 0.22);
+        for (cursor, size) in [
+            (Point { x: 120.0, y: 80.0 }, 48.0),
+            (
+                Point {
+                    x: 1780.0,
+                    y: 950.0,
+                },
+                96.0,
+            ),
+            (
+                Point {
+                    x: -1200.0,
+                    y: -200.0,
+                },
+                144.0,
+            ),
+            (
+                Point {
+                    x: -1199.0,
+                    y: -199.0,
+                },
+                192.0,
+            ),
+        ] {
+            let position = anchor.position(cursor, size, size);
+            assert!((position.x + size * 0.37 - cursor.x).abs() < 0.001);
+            assert!((position.y + size * 0.22 - cursor.y).abs() < 0.001);
+        }
+        let position =
+            DragAnchor::new(f64::NAN, 2.0).position(Point { x: 20.0, y: 30.0 }, 40.0, 20.0);
+        assert_eq!((position.x, position.y), (0.0, 10.0));
+    }
     #[test]
     fn slow_placement_and_fast_then_hold_do_not_throw() {
         for (step, hold) in [(3.0, false), (30.0, true)] {

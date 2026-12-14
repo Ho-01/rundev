@@ -53,6 +53,7 @@ ADR은 이미 내려진 중요한 기술 결정을 기록한다. 결정이 바�
 
 | [0070](0070-stable-tray-canvas.md) | 고정된 투명 트레이 캔버스와 내부 전환 | Accepted |
 | [0071](0071-character-throw.md) | 캐릭터 던지기와 감쇠 반사 | Accepted |
+| [0072](0072-character-drag-anchor.md) | 커서 기준점을 유지하는 캐릭터 드래그 | Accepted |
 
 ## 새 ADR 작성 형식
 

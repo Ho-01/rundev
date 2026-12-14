@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview, type DragDropEvent } from "@tauri-apps/api/webview";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { RunnerSelection } from "../types/activity";
 
 export type CharacterWindowState = {
@@ -104,15 +103,9 @@ export async function requestCharacterWhip() {
   return true;
 }
 
-export async function dragCharacterWindow() {
+export async function beginCharacterDrag(scale: number, anchor: { x: number; y: number }) {
   if (!isTauri()) return;
-  await getCurrentWindow().startDragging();
-  await invoke("save_position");
-}
-
-export async function beginCharacterDrag(scale: number) {
-  if (!isTauri()) return;
-  await invoke("begin_character_drag", { scale });
+  await invoke("begin_character_drag", { scale, anchorX: anchor.x, anchorY: anchor.y });
 }
 
 export async function endCharacterDrag() {
