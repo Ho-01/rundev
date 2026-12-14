@@ -13,6 +13,7 @@ mod keyboard;
 mod learning;
 mod learning_window;
 mod notes;
+mod notes_export;
 mod notes_window;
 mod pointer_companion;
 mod progression;
@@ -45,6 +46,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_menu_event(|app, event| match event.id().as_ref() {
             "character-follow-pointer" => {
@@ -170,6 +172,7 @@ pub fn run() {
             notes_window::open_notes,
             notes_window::get_note,
             notes_window::save_note,
+            notes_window::export_note,
             notes_window::set_note_mode,
             notes_window::hide_notes,
             commands::get_activity_apps,

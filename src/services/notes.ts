@@ -27,6 +27,33 @@ export async function setNoteMode(sticky: boolean, alwaysOnTop: boolean): Promis
   const note = await getNote();
   localStorage.setItem(key, JSON.stringify({ ...note, sticky, alwaysOnTop }));
 }
+
+/** Save a snapshot of one tab; never changes the app's auto-save destination. */
+export async function exportNote(title: string, markdown: string): Promise<boolean> {
+  if (native()) return invoke("export_note", { title, markdown });
+  // Browser-only preview. The desktop app always uses its native Save As dialog.
+  const name = `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/g, "") || "메모"}`;
+  const suggestedName = /\.md$/i.test(name) ? name : `${name}.md`;
+  const picker = (window as unknown as { showSaveFilePicker?: (options: unknown) => Promise<{ createWritable(): Promise<{ write(content: string): Promise<void>; close(): Promise<void>; abort(): Promise<void> }> }> }).showSaveFilePicker;
+  if (picker) {
+    try {
+      const handle = await picker.call(window, { suggestedName, types: [{ description: "Markdown", accept: { "text/markdown": [".md"] } }] });
+      const stream = await handle.createWritable();
+      try { await stream.write(markdown); await stream.close(); }
+      catch (reason) { await stream.abort().catch(() => {}); throw reason; }
+      return true;
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") return false;
+      throw new Error("파일을 저장하지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+  const link = window.document.createElement("a");
+  link.href = url; link.download = suggestedName;
+  window.document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
 export async function openNotes(): Promise<void> {
   if (native()) return invoke("open_notes");
   window.open(`${location.origin}/#notes`, "rundev-notes", "width=420,height=560");

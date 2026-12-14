@@ -70,6 +70,7 @@
 .notes-help code { color:#dddde5; }
 .notes-error { display:flex; gap:8px; align-items:center; padding:8px 12px; background:#2b2022; color:#e3b6b6; font-size:11px; flex-shrink:0; }
 .notes-error button { gap:4px; padding:4px 6px; color:#e3b6b6; }
+.notes-file-feedback { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 14px; color:#a8adb0; font-size:11px; border-top:1px solid #242428; flex-shrink:0; }
 .notes-loading { align-items:center; justify-content:center; position:relative; color:#888891; }
 .notes-loading .notes-load-close { position:absolute; top:10px; right:10px; width:28px; height:28px; }
 .notes-loading button { padding:4px 10px; }

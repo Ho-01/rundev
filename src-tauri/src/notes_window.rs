@@ -152,6 +152,45 @@ pub async fn save_note(
 }
 
 #[tauri::command]
+pub async fn export_note(
+    window: WebviewWindow,
+    title: String,
+    markdown: String,
+) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
+    if window.label() != "notes" || markdown.len() > 2_000_000 {
+        return Err("메모를 파일로 저장할 수 없어요.".into());
+    }
+    let filename = crate::notes_export::suggested_name(&title);
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title("메모를 다른 이름으로 저장")
+        .add_filter("Markdown", &["md"])
+        .set_file_name(filename)
+        .save_file(move |path| {
+            let _ = sender.send(path);
+        });
+    let Some(path) = receiver
+        .await
+        .map_err(|_| "저장 창을 열지 못했어요.".to_string())?
+    else {
+        return Ok(false);
+    };
+    let path = path
+        .into_path()
+        .map_err(|_| "저장할 파일 위치를 확인해 주세요.".to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::notes_export::write_markdown(&path, &markdown)
+    })
+    .await
+    .map_err(|_| "파일 저장을 완료하지 못했어요.".to_string())??;
+    Ok(true)
+}
+
+#[tauri::command]
 pub async fn set_note_mode(
     app: AppHandle,
     state: State<'_, AppState>,

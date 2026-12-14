@@ -6,8 +6,8 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Image from "@tiptap/extension-image";
-import { Bold, Check, Code2, Heading2, HelpCircle, Italic, List, ListTodo, LoaderCircle, NotebookPen, PanelRightClose, Pin, Plus, Quote, RotateCcw, X } from "lucide-react";
-import { dragNotes, getNote, hideNotes, NoteWriter, setNoteMode, subscribeNoteClose, type Note, type NoteDocument } from "../services/notes";
+import { Bold, Check, Code2, FileDown, Heading2, HelpCircle, Italic, List, ListTodo, LoaderCircle, NotebookPen, PanelRightClose, Pin, Plus, Quote, RotateCcw, X } from "lucide-react";
+import { dragNotes, exportNote, getNote, hideNotes, NoteWriter, setNoteMode, subscribeNoteClose, type Note, type NoteDocument } from "../services/notes";
 import "./notes.css";
 
 // Keep image markdown round-trippable without fetching any remote resource.
@@ -53,6 +53,14 @@ function NoteEditor({ initial }: { initial: Note }) {
   const [error, setError] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const exportBusy = useRef(false);
+  const [exportFeedback, setExportFeedback] = useState<{ error: boolean; message: string } | null>(null);
+  useEffect(() => {
+    if (!exportFeedback || exportFeedback.error) return;
+    const timeout = setTimeout(() => setExportFeedback(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [exportFeedback]);
   const writer = useRef<NoteWriter>(null);
   if (!writer.current) writer.current = new NoteWriter(initial.revision, { tabs: initial.tabs, activeTabId: initial.activeTabId });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -134,7 +142,7 @@ function NoteEditor({ initial }: { initial: Note }) {
   editorRef.current = editor;
   const active = useEditorState({ editor, selector: ({ editor: e }) => ({ bold: e?.isActive("bold"), italic: e?.isActive("italic"), heading: e?.isActive("heading"), list: e?.isActive("bulletList"), task: e?.isActive("taskList"), quote: e?.isActive("blockquote"), code: e?.isActive("codeBlock") }) });
   const close = useCallback(async () => {
-    if (closing || !editor) return;
+    if (closing || exportBusy.current || !editor) return;
     setClosing(true);
     try { await flush(); await hideNotes(); }
     catch { setError(previous => previous ?? "메모장을 닫지 못했어요. 다시 시도해 주세요."); }
@@ -142,6 +150,22 @@ function NoteEditor({ initial }: { initial: Note }) {
   }, [closing, editor, flush]);
   const closeRef = useRef(close);
   closeRef.current = close;
+  async function saveAs() {
+    if (exportBusy.current || closing || composing.current || !editor) return;
+    exportBusy.current = true;
+    setExporting(true);
+    setExportFeedback(null);
+    try {
+      const latest = writer.current!.document;
+      const tab = latest.tabs.find(item => item.id === latest.activeTabId)!;
+      const markdown = editor.getMarkdown();
+      if (await exportNote(tab.title, markdown)) setExportFeedback({ error: false, message: "Markdown 파일로 저장했어요." });
+    } catch (reason) {
+      setExportFeedback({ error: true, message: typeof reason === "string" ? reason : reason instanceof Error ? reason.message : "파일을 저장하지 못했어요. 다시 시도해 주세요." });
+    } finally { exportBusy.current = false; setExporting(false); }
+  }
+  const saveAsRef = useRef(saveAs);
+  saveAsRef.current = saveAs;
   useEffect(() => {
     let disposed = false;
     let unlisten = () => {};
@@ -150,7 +174,11 @@ function NoteEditor({ initial }: { initial: Note }) {
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); void flush().catch(() => {}); }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (event.shiftKey) void saveAsRef.current();
+        else void flush().catch(() => {});
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("keydown", onKey); if (timer.current) clearTimeout(timer.current); };
@@ -167,10 +195,11 @@ function NoteEditor({ initial }: { initial: Note }) {
     }}>
       <div className="notes-title"><NotebookPen size={15} /><span>메모</span></div>
       <div className="notes-window-actions">
+        <button aria-label="다른 이름으로 저장" title="다른 이름으로 저장 (Ctrl/Cmd + Shift + S)" aria-keyshortcuts="Control+Shift+S Meta+Shift+S" disabled={exporting || closing} onClick={() => void saveAs()}>{exporting ? <LoaderCircle className="notes-spinner" size={15} /> : <FileDown size={15} />}</button>
         <button aria-label="항상 위에 표시" title="항상 위에 표시" aria-pressed={mode.alwaysOnTop} disabled={modeBusy} onClick={() => void changeMode(mode.sticky, !mode.alwaysOnTop)}><Pin size={15} /></button>
         <button aria-label="사이드 스티키" title={mode.sticky ? "가장자리 스냅 끄기" : "가장자리 스냅 켜기"} aria-pressed={mode.sticky} disabled={modeBusy} onClick={() => void changeMode(!mode.sticky, mode.alwaysOnTop)}><PanelRightClose size={16} /></button>
         <i />
-        <button aria-label="메모장 닫기" title="저장하고 닫기" disabled={closing} onClick={() => void close()}><X size={17} /></button>
+        <button aria-label="메모장 닫기" title="저장하고 닫기" disabled={closing || exporting} onClick={() => void close()}><X size={17} /></button>
       </div>
     </header>
     <div className="notes-tab-bar">
@@ -213,6 +242,7 @@ function NoteEditor({ initial }: { initial: Note }) {
     <div className="notes-scroll" id="note-panel" role="tabpanel" aria-labelledby={`note-tab-${currentTab.id}`} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; schedule(); }}>
       <EditorContent editor={editor} />
     </div>
+    {exportFeedback && <div className={`notes-file-feedback ${exportFeedback.error ? "notes-error" : ""}`} role={exportFeedback.error ? "alert" : "status"}><span>{exportFeedback.message}</span>{exportFeedback.error && <button aria-label="파일 저장 다시 시도" disabled={exporting} onClick={() => void saveAs()}><RotateCcw size={13} />재시도</button>}</div>}
     {error && <div className="notes-error" role="alert"><span>{error}</span><button aria-label="메모 저장 다시 시도" onClick={() => void flush().catch(() => {})}><RotateCcw size={13} />재시도</button></div>}
     <footer className="notes-footer"><span role="status">{status === "saving" ? <LoaderCircle className="notes-spinner" size={11} /> : status === "saved" ? <Check size={11} /> : <span className="notes-unsaved" />}{status === "saved" ? "저장됨" : status === "saving" ? "저장 중" : "저장 대기"}</span><span>{[mode.sticky && "가장자리 스냅 켜짐", mode.alwaysOnTop && "항상 위에 표시 중"].filter(Boolean).join(" · ") || "자유 배치"}</span></footer>
   </main>;
