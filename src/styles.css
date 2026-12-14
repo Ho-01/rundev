@@ -771,7 +771,6 @@ html.character-body #root { height: 100%; }
 .activity-metric .meter { height: 3px; margin-top: 2px; }
 .activity-metric:first-child .meter span { background: #88b95a; }
 .activity-metric:last-child .meter span { background: #d9a957; }
-.activity-metric small { overflow: hidden; color: #77777d; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .activity-section > .section-title,
 .activity-section > .focus-apps { display: none; }
 .info-section > .primary-stat,
@@ -1142,10 +1141,6 @@ html.character-body #root { height: 100%; }
 .growth-level:hover .growth-level-copy > span:first-child strong { color: color-mix(in srgb, var(--tier-color) 82%, white); }
 .growth-level:hover .growth-trait-link { color: #d0d0d4; }
 .growth-level:focus-visible { border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--tier-color) 55%, transparent); outline-offset: 3px; }
-.growth-next-goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.065); }
-.growth-next-goal > span { display: block; min-width: 0; overflow: hidden; color: #d2d2d5; font-size: var(--summary-font-body); text-overflow: ellipsis; white-space: nowrap; }
-.growth-next-goal small { color: #737379; font-size: var(--summary-font-min); }
-.growth-next-goal > b { color: var(--rundev-accent); font-size: var(--summary-font-body); font-weight: 600; }
 
 .emblem-showcase {
   width: 920px;

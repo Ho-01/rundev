@@ -341,16 +341,12 @@ function GrowthSummary({
   level,
   xpIntoLevel,
   xpForNextLevel,
-  nextGoal,
-  nextGoalRewardXp,
   availableTraitPoints,
   onOpenTraits
 }: {
   level: number;
   xpIntoLevel: number;
   xpForNextLevel: number;
-  nextGoal: string;
-  nextGoalRewardXp: number;
   availableTraitPoints: number;
   onOpenTraits: () => void;
 }) {
@@ -374,10 +370,6 @@ function GrowthSummary({
         <span><b>{xpIntoLevel} / {xpForNextLevel} XP</b><small>다음 레벨까지 {remainingXp} XP</small></span>
         <Meter value={progress} />
       </button>
-    </div>
-    <div className="growth-next-goal">
-      <span><small>다음 목표 : </small>{nextGoal}</span>
-      <b>{formatRewardXp(nextGoalRewardXp)}</b>
     </div>
   </section>;
 }
@@ -1079,13 +1071,6 @@ export function App() {
     (keyboard?.nextRewardAt ?? 2_000) - (keyboard?.pressCount ?? 0)
   );
   const keyboardRewardCount = Math.floor((keyboard?.pressCount ?? 0) / keyboardRewardInterval);
-  const keyboardGoalAvailable = keyboard?.status === "active" && !keyboard.permissionRequired;
-  const nextGoalKind = keyboardGoalAvailable && keyboardProgress >= focusRewardProgress
-    ? "keyboard"
-    : "focus";
-  const nextGoal = nextGoalKind === "keyboard"
-    ? `키보드 ${formatTokens(keyboardRemaining)}회 더 입력하기`
-    : `${formatRemainingMinutes(focusRewardRemaining)} 더 집중하기`;
   const boostMultiplier = xpBoost?.active
     && xpBoost.multiplier
     && (!xpBoost.endsAt || new Date(xpBoost.endsAt).getTime() > boostClock)
@@ -1094,9 +1079,6 @@ export function App() {
   const boostBonusXp = 10 * (boostMultiplier - 1);
   const nextFocusRewardXp = (traitProgress?.nextFocusRewardXp ?? 10) + boostBonusXp;
   const nextKeyboardRewardXp = (traitProgress?.nextKeyboardRewardXp ?? 10) + boostBonusXp;
-  const nextGoalRewardXp = nextGoalKind === "keyboard"
-    ? nextKeyboardRewardXp
-    : nextFocusRewardXp;
   const hasUsageDetails =
     aiUsage?.status !== "disconnected" ||
     claudeUsage?.status !== "disconnected" ||
@@ -1425,8 +1407,6 @@ export function App() {
         level={character?.level ?? 1}
         xpIntoLevel={character?.xpIntoLevel ?? 0}
         xpForNextLevel={character?.xpForNextLevel ?? 100}
-        nextGoal={nextGoal}
-        nextGoalRewardXp={nextGoalRewardXp}
         availableTraitPoints={traitProgress?.availablePoints ?? 0}
         onOpenTraits={() => void openTraits()}
       />
@@ -1447,13 +1427,11 @@ export function App() {
             <div className="activity-metric-heading"><span><Clock3 size={13} />개발 시간 <span aria-hidden="true">›</span></span>
               <strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong></div>
             <Meter value={focusRewardProgress} />
-            <small>{formatRewardXp(nextFocusRewardXp)}까지 {formatRemainingMinutes(focusRewardRemaining)}</small>
           </button>
           <div className="activity-metric">
             <div className="activity-metric-heading"><span><Keyboard size={13} />키 입력</span>
               <strong>{formatTokens(keyboard?.pressCount ?? 0)}회</strong></div>
             <Meter value={keyboardProgress} />
-            <small>{formatRewardXp(nextKeyboardRewardXp)}까지 {formatTokens(keyboardRemaining)}회</small>
           </div>
         </div>
         <details className="focus-apps">
