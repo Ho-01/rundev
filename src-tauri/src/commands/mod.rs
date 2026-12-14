@@ -8,6 +8,21 @@ use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
+pub async fn get_tray_widgets(
+    state: State<'_, AppState>,
+) -> Result<crate::tray_widgets::Layout, String> {
+    crate::tray_widgets::load(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn set_tray_widgets(
+    state: State<'_, AppState>,
+    layout: crate::tray_widgets::Layout,
+) -> Result<(), String> {
+    crate::tray_widgets::save(&state.pool, &layout).await
+}
+
+#[tauri::command]
 pub async fn get_activity_apps(
     state: State<'_, AppState>,
 ) -> Result<Vec<activity::settings::AppRule>, String> {

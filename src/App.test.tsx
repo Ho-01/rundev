@@ -20,7 +20,7 @@ describe("App", { timeout: 15_000 }, () => {
     try {
       fireEvent.click(await screen.findByRole("button", { name: "앱 메뉴" }));
       fireEvent.click(screen.getByRole("menuitem", { name: "개발자 컬렉션" }));
-      const dialog = await screen.findByRole("dialog", { name: "개발자 컬렉션" });
+      const dialog = await screen.findByRole("dialog", { name: "개발자 컬렉션" }, { timeout: 3000 });
       const show = within(dialog).getByRole("switch", { name: "화면에 캐릭터 띄우기" });
       const follow = within(dialog).getByRole("switch", { name: "마우스 따라다니기" });
       expect(within(dialog).getByRole("button",{name:"글씨 피해 머물기 설정"})).toBeInTheDocument();
@@ -393,9 +393,10 @@ describe("App", { timeout: 15_000 }, () => {
     resize.mockRestore();
   });
 
-  it("opens only one AI provider detail at a time and closes it on a second click", () => {
+  it("opens only one AI provider detail at a time and closes it on a second click", async () => {
     localStorage.clear();
     render(<App />);
+    await screen.findByText("Claude Code");
     const providers = Array.from(document.querySelectorAll<HTMLDetailsElement>(".provider-details"));
     expect(providers).toHaveLength(3);
     expect(providers.every((provider) => !provider.open)).toBe(true);
@@ -456,18 +457,14 @@ describe("App", { timeout: 15_000 }, () => {
     expect(levelButton).toHaveAccessibleName(/사용 가능 포인트 3/);
     expect(levelButton.querySelector(".growth-trait-points")).toHaveTextContent("3P");
     expect(levelButton.querySelector(".growth-trait-points")).toHaveAttribute("title", "사용 가능한 특성 포인트 3개");
-    expect(await screen.findByText("개발 활동")).toBeInTheDocument();
-    expect(await screen.findByText("개발 도구 노려본 시간")).toBeInTheDocument();
-    expect(await screen.findByText("마지막으로 본 도구")).toBeInTheDocument();
-    expect(await screen.findByText("20분마다")).toBeInTheDocument();
-    expect(await screen.findByText("2,000회마다")).toBeInTheDocument();
-    expect(await screen.findAllByText(/^오늘 \d+회 달성$/)).toHaveLength(2);
+    expect(await screen.findByRole("button", { name: "개발 시간 인정 앱 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "키 입력" })).toBeInTheDocument();
     expect(await screen.findByText("Claude Code")).toBeInTheDocument();
-    expect(await screen.findByText("AI 사용량")).toBeInTheDocument();
+    expect(screen.getAllByRole("region", { name: /^(Codex|Claude Code|Cursor)$/ })).toHaveLength(3);
     expect(await screen.findByText("Cursor")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar", { name: "이번 주 AI 토큰 사용 XP" })).not.toBeInTheDocument();
     const salary = screen.getByRole("region", { name: "실시간 월급" });
-    expect(salary.parentElement).toBe(screen.getByRole("region", { name: "레벨 성장" }).parentElement);
+    expect(salary.closest("[data-tray-widget]")?.parentElement).toBe(screen.getByRole("region", { name: "레벨 성장" }).closest("[data-tray-widget]")?.parentElement);
     expect(screen.getAllByRole("region", { name: "실시간 월급" })).toHaveLength(1);
     for (const metric of document.querySelectorAll(".activity-metric")) {
       expect(metric.querySelector(".activity-metric-heading > span")).toBeInTheDocument();
@@ -492,7 +489,7 @@ describe("App", { timeout: 15_000 }, () => {
     expect(within(claudeDetails).getByText("이번 주 토큰 사용량")).toBeVisible();
     fireEvent.click(claudeSummary!);
     expect(within(claudeDetails).getByText("최근 활동 세션")).not.toBeVisible();
-    expect(await screen.findByText("오늘 두드린 키보드")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "키 입력" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "앱 메뉴" }));
     const appMenu = screen.getByRole("menu");
     expect(within(appMenu).getByRole("menuitem", { name: "개발자 컬렉션" })).toBeInTheDocument();

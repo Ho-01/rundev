@@ -22,6 +22,7 @@ mod runner_skins;
 mod salary;
 mod screen_space;
 mod tray;
+mod tray_widgets;
 mod whip;
 mod window_lifecycle;
 mod window_pointer;
@@ -170,6 +171,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             notes_window::open_notes,
+            commands::get_tray_widgets,
+            commands::set_tray_widgets,
             notes_window::get_note,
             notes_window::save_note,
             notes_window::export_note,
