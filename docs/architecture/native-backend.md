@@ -1,5 +1,9 @@
 # 네이티브 백엔드
 
+## 트레이 전환
+
+ADR 0069의 `tray::layout`이 메인 창 크기와 위치 전환을 한 경로에서 처리한다. 확장 시 높이를 먼저, 축소 시 가로 폭을 먼저 변경하며 새 generation이 오래된 전환을 중단한다. `tray_widgets::Panels`는 독립적인 좌우 열림·요약 고정 상태를 `app_settings`에 저장한다. 위젯 표시 설정과 별개이며 활동·XP 원장을 변경하지 않는다.
+
 ## 로컬 메모장
 
 ADR 0063과 migration 0018의 `local_notepad`는 사용자가 직접 작성한 Markdown, 저장 revision, sticky/always_on_top 설정을 보관한다. `notes`는 Tauri와 무관한 DB 서비스이며 낡은 revision 쓰기와 2MB 초과 문서를 거부한다. 창 설정 갱신은 문서 revision·본문을 덮어쓰지 않는다. 본문은 로그·활동·XP에 사용하지 않는다.

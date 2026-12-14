@@ -1004,6 +1004,16 @@ html.character-body #root { height: 100%; }
 .adapter-error { margin: 7px 0 0 40px; color: #ff9a91; font-size: 10px; }
 .dialog-backdrop { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; display: grid; width: 320px; place-items: center; padding: 18px; background: rgba(0,0,0,.66); backdrop-filter: blur(3px); }
 .popover-shell.panel-left .dialog-backdrop { left: 172px; }
+.popover-shell .tray-panel-slot { position: relative; height: 100%; min-width: 0; flex-shrink: 0; overflow: hidden; }
+.popover-shell .tray-panel-slot-left { width: var(--panel-left-width, 0px); }
+.popover-shell .tray-panel-slot-right { width: var(--panel-right-width, 0px); }
+.tray-panel-slot-left > .stats-panel,
+.tray-panel-slot-left > .widget-drawer { position: absolute; right: 0; top: 0; animation: none; }
+.tray-panel-slot-right > .system-strip { position: absolute; left: 0; top: 0; height: 100%; animation: none; }
+.popover-shell .popover-main { flex-shrink: 0; }
+.popover-shell .dialog-backdrop,
+.popover-shell.panel-widget-drawer .dialog-backdrop { left: var(--panel-left-width, 0px); }
+.tray-layout-error { position: absolute; bottom: 24px; left: calc(var(--panel-left-width, 0px) + 12px); width: 292px; z-index: 30; padding: 6px; font-size: 10px; color: var(--text-muted); background: #252527; }
 .dialog-backdrop.trait-backdrop { padding: 4px; }
 .account-dialog { width: 100%; padding: 16px; background: #29292c; border: 1px solid rgba(255,255,255,.13); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.38); }
 .account-dialog h2 { margin: 0 0 13px; font-size: 14px; }

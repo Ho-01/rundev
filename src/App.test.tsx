@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { App } from "./App";
 import { useDashboardStore } from "./store/dashboard";
 import * as rundevService from "./services/rundev";
+import * as panelService from "./services/trayPanels";
+configure({ asyncUtilTimeout: 3000 });
 
 // These integration scenarios navigate several lazy-loaded screens. Give the
 // complete scenario enough time when Rust compilation shares the CI/local CPU.
@@ -66,10 +68,11 @@ describe("App", { timeout: 15_000 }, () => {
     // This regression checks native layout calls, independent of cold chunk loading.
     await import("./components/TraitDialog");
     localStorage.clear();
-    const resize = vi.spyOn(rundevService, "setSystemPanelExpanded");
+    const resize = vi.spyOn(panelService, "transitionTrayLayout");
     const view = render(<App />);
     try {
       const button = await screen.findByRole("button", { name: /특성 열기/ });
+      await waitFor(() => expect(resize).toHaveBeenCalled());
       resize.mockClear();
       fireEvent.click(button);
       expect(await screen.findByRole("dialog", { name: "개발자 특성" })).toBeInTheDocument();
@@ -101,16 +104,16 @@ describe("App", { timeout: 15_000 }, () => {
       notify = callback;
       return () => {};
     });
-    const resize = vi.spyOn(rundevService, "setSystemPanelExpanded");
+    const resize = vi.spyOn(panelService, "transitionTrayLayout");
     const view = render(<App />);
     try {
       for (let reopen = 0; reopen < 3; reopen += 1) {
         act(() => notify?.(false));
         resize.mockClear();
         act(() => notify?.(true));
-        expect(resize).toHaveBeenLastCalledWith(false, "right", undefined, true);
+        await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false));
         expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "372");
-        expect(document.querySelector(".system-strip")).toHaveClass("compact");
+        await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
       }
     } finally {
       view.unmount();
@@ -119,23 +122,23 @@ describe("App", { timeout: 15_000 }, () => {
     }
   });
 
-  it("unpins the collapsed system summary in one click and saves the collapsed width", () => {
+  it("unpins the collapsed system summary in one click and saves the collapsed width", async () => {
     localStorage.clear();
     localStorage.setItem("rundev.systemSummaryPinned", "true");
     localStorage.setItem("rundev.systemPanelExpanded", "false");
-    const resize = vi.spyOn(rundevService, "setSystemPanelExpanded");
+    const resize = vi.spyOn(panelService, "transitionTrayLayout");
     const view = render(<App />);
-    expect(screen.getByRole("button", { name: "장치 상세 펼치기" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "장치 상세 펼치기" })).toBeInTheDocument();
     const unpin = screen.getByRole("button", { name: "장치 요약 고정 해제" });
     expect(unpin).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(unpin);
-    expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument());
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(resize).toHaveBeenLastCalledWith(false, "right", undefined, false);
-    expect(localStorage.getItem("rundev.systemSummaryPinned")).toBe("false");
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("rundev.tray-panels.preview.v1")!)).toMatchObject({ summaryPinned: false }));
     view.unmount();
     render(<App />);
-    expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument());
     resize.mockRestore();
   });
 
@@ -172,32 +175,32 @@ describe("App", { timeout: 15_000 }, () => {
 
   it("keeps pinned system icons visible after collapse and restores their window width", async () => {
     localStorage.clear();
-    const resize = vi.spyOn(rundevService, "setSystemPanelExpanded");
+    const resize = vi.spyOn(panelService, "transitionTrayLayout");
     const view = render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "시스템 메트릭" }));
-    fireEvent.click(screen.getByRole("button", { name: "장치 요약 고정하기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "장치 요약 고정하기" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));
     await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "372");
-    expect(resize).toHaveBeenLastCalledWith(false, "right", "right", true);
-    expect(screen.getByRole("button", { name: "장치 상세 펼치기" })).toBeInTheDocument();
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), expect.any(Boolean));
+    expect(await screen.findByRole("button", { name: "장치 상세 펼치기" })).toBeInTheDocument();
     view.unmount();
     render(<App />);
-    expect(document.querySelector(".system-strip")).toHaveClass("compact");
-    expect(resize).toHaveBeenLastCalledWith(false, "right", undefined, true);
+    await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
+    await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 펼치기" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 요약 고정 해제" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument());
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(resize).toHaveBeenLastCalledWith(false, "right", "right", false);
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean));
     resize.mockRestore();
   });
   it("renders the starter dashboard", async () => {
     localStorage.clear();
     render(<App />);
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "520");
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", String(window.innerHeight));
     expect(await screen.findByRole("img", { name: "RunDev" })).toBeInTheDocument();
     const levelButton = await screen.findByRole("button", { name: /레벨 1 · 새싹 개발자 · 특성 열기/ });
     expect(levelButton).toHaveAccessibleName(/사용 가능 포인트 3/);
@@ -218,11 +221,11 @@ describe("App", { timeout: 15_000 }, () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "시스템 메트릭" }));
     expect(document.querySelector(".popover-shell")).toHaveClass("panel-right");
-    expect(screen.getByRole("button", { name: "장치 상세 접기" })).toHaveAttribute(
+    expect(await screen.findByRole("button", { name: "장치 상세 접기" })).toHaveAttribute(
       "aria-expanded",
       "true"
     );
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "492");
+    await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "492"));
     expect(screen.getByText("논리 코어")).toBeInTheDocument();
     expect(screen.getByText("실행 후 최고")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));

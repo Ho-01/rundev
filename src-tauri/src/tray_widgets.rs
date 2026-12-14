@@ -4,6 +4,32 @@ use sqlx::SqlitePool;
 
 const KEY: &str = "tray.widget_layout.v1";
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Panels {
+    pub left: bool,
+    pub right: bool,
+    pub summary_pinned: bool,
+}
+
+pub async fn load_panels(pool: &SqlitePool) -> Result<Option<Panels>, String> {
+    let value: Option<String> =
+        sqlx::query_scalar("SELECT value FROM app_settings WHERE key = 'tray.panels.v1'")
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| e.to_string())?;
+    value
+        .map(|json| serde_json::from_str(&json).map_err(|e| e.to_string()))
+        .transpose()
+}
+
+pub async fn save_panels(pool: &SqlitePool, panels: Panels) -> Result<(), String> {
+    let value = serde_json::to_string(&panels).map_err(|e| e.to_string())?;
+    sqlx::query("INSERT INTO app_settings (key, value) VALUES ('tray.panels.v1', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(value).execute(pool).await.map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WidgetId {
@@ -95,6 +121,29 @@ pub async fn save(pool: &SqlitePool, layout: &Layout) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn independent_panel_preferences_survive_reopening() {
+        let dir = tempfile::tempdir().unwrap();
+        let url = format!("sqlite://{}", dir.path().join("panels.db").display());
+        let pool = crate::database::connect(&url).await.unwrap();
+        assert_eq!(load_panels(&pool).await.unwrap(), None);
+        let panels = Panels {
+            left: true,
+            right: true,
+            summary_pinned: true,
+        };
+        save_panels(&pool, panels).await.unwrap();
+        pool.close().await;
+        let pool = crate::database::connect(&url).await.unwrap();
+        assert_eq!(load_panels(&pool).await.unwrap(), Some(panels));
+        let closed_left = Panels {
+            left: false,
+            ..panels
+        };
+        save_panels(&pool, closed_left).await.unwrap();
+        assert_eq!(load_panels(&pool).await.unwrap(), Some(closed_left));
+        pool.close().await;
+    }
     #[tokio::test]
     async fn order_visibility_and_all_off_survive_reopening_without_touching_activity() {
         let dir = tempfile::tempdir().unwrap();

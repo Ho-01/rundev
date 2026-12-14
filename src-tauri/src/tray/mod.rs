@@ -1,3 +1,4 @@
+pub(crate) mod layout;
 use std::sync::{
     atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering},
     Mutex, OnceLock,

@@ -8,6 +8,30 @@ use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
+pub async fn get_tray_panels(
+    state: State<'_, AppState>,
+) -> Result<Option<crate::tray_widgets::Panels>, String> {
+    crate::tray_widgets::load_panels(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn set_tray_panels(
+    state: State<'_, AppState>,
+    panels: crate::tray_widgets::Panels,
+) -> Result<(), String> {
+    crate::tray_widgets::save_panels(&state.pool, panels).await
+}
+
+#[tauri::command]
+pub async fn transition_tray_layout(
+    app: AppHandle,
+    target: tray::layout::LayoutFrame,
+    animate: bool,
+) -> Result<(), String> {
+    tray::layout::transition(app, target, animate).await
+}
+
+#[tauri::command]
 pub async fn get_tray_widgets(
     state: State<'_, AppState>,
 ) -> Result<crate::tray_widgets::Layout, String> {

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
 import { openNotes } from "./services/notes";
+import { useTrayLayout } from "./hooks/useTrayLayout";
 import { useTrayWidgets } from "./hooks/useTrayWidgets";
 import { WidgetDrawer, trayWidgetNames } from "./components/WidgetDrawer";
 import type { TrayWidgetId } from "./services/trayWidgets";
@@ -55,13 +56,11 @@ import {
   WHIP_COOLDOWN_MS,
   subscribeFocusActivity,
   subscribeKeyboardActivity,
-  setSystemPanelExpanded as resizeSystemPanel,
   subscribeSystemStats,
   subscribeUsageRefreshed,
   isMainWindowActive,
   subscribeMainWindowActivity,
-  setHostMetricsMode,
-  setMainWindowContentHeight
+  setHostMetricsMode
 } from "./services/rundev";
 import {
   getCharacterWindowState,
@@ -114,8 +113,6 @@ import openAiIcon from "./assets/providers/openai.svg";
 
 const KEYBOARD_PERMISSION_REPAIR_PENDING_KEY =
   "keyboard.macos.permissionRepairPending";
-const PANEL_TRANSITION_MS = 180;
-type ExpandedPanelSide = "left" | "right";
 import claudeIcon from "./assets/providers/claude.svg";
 import cursorIcon from "./assets/providers/cursor.svg";
 import packageJson from "../package.json";
@@ -514,17 +511,9 @@ export function App() {
   const [whipSaveError, setWhipSaveError] = useState(false);
   const [lastWhipAt, setLastWhipAt] = useState(0);
   const [whipVariant, setWhipVariant] = useState<"a" | "b">("a");
-  const [systemPanelExpanded, setSystemPanelExpanded] = useState(
-    () => localStorage.getItem("rundev.systemPanelExpanded") === "true"
-  );
-  const [closingPanelSide, setClosingPanelSide] = useState<ExpandedPanelSide | null>(null);
-  const [systemSummaryPinned, setSystemSummaryPinned] = useState(
-    () => localStorage.getItem("rundev.systemSummaryPinned") === "true"
-  );
-  const [statsExpanded, setStatsExpanded] = useState(false);
-  const systemSummaryPinnedRef = useRef(systemSummaryPinned);
-  const nativeLayoutInitialized = useRef(false);
-  const previousWidgetLayout = useRef(false);
+  const [homeHeight, setHomeHeight] = useState(480);
+  const layout = useTrayLayout(homeHeight, widgetDrawerOpen, mainWindowActive, widgets.ready);
+  const { left: statsExpanded, right: systemPanelExpanded, summaryPinned: systemSummaryPinned } = layout.panels;
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
   const [traitProgress, setTraitProgress] = useState<TraitProgress | null>(null);
@@ -538,7 +527,6 @@ export function App() {
   const whipCrackRef = useRef<WhipCrackApi>(null);
   const runnerRef = useRef<HTMLButtonElement>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
-  const panelTransitionTokenRef = useRef(0);
   const shellRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const freezeRunner = new URLSearchParams(window.location.search).has("freezeRunner");
@@ -583,11 +571,10 @@ export function App() {
     const fit = () => {
       frame = null;
       if (disposed || !widgets.ready) return;
-      const expanded = widgetDrawerOpen || statsExpanded || systemPanelExpanded || !!closingPanelSide;
-      const height = measureTrayWidgetHeight(content, expanded, systemSummaryPinned);
+      const height = measureTrayWidgetHeight(content, false, false);
       if (height === lastHeight) return;
       lastHeight = height;
-      void setMainWindowContentHeight(height).catch(() => { lastHeight = 0; });
+      setHomeHeight(height);
     };
     const schedule = () => { if (!disposed && frame === null) frame = requestAnimationFrame(fit); };
     fit();
@@ -596,7 +583,7 @@ export function App() {
     window.addEventListener("resize", schedule);
     void document.fonts?.ready.then(schedule);
     return () => { disposed = true; if (frame !== null) cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("resize", schedule); };
-  }, [widgetDrawerOpen, statsExpanded, systemPanelExpanded, closingPanelSide, systemSummaryPinned, widgets.ready]);
+  }, [widgets.ready]);
 
   useEffect(() => {
     if (!expandedAiProvider) return;
@@ -1006,18 +993,6 @@ export function App() {
   }, [mainWindowActive, setSystemStats]);
 
   useEffect(() => {
-    if (!mainWindowActive && nativeLayoutInitialized.current) return;
-    nativeLayoutInitialized.current = true;
-    // The widget drawer occupies the left side while the home panel state is retained.
-    // In particular, a delayed collapse must not leave an expanded window with
-    // only the pinned 52px summary rendered inside it.
-    const previousSide = previousWidgetLayout.current ? "left" : homePanelSide ?? undefined;
-    previousWidgetLayout.current = widgetDrawerOpen;
-    if (widgetDrawerOpen) void resizeSystemPanel(true, "left", previousSide, false, true);
-    else void resizeSystemPanel(Boolean(homePanelSide), homePanelSide ?? "right", previousSide, systemSummaryPinned);
-  }, [mainWindowActive, widgetDrawerOpen]);
-
-  useEffect(() => {
     if (!mainWindowActive) return;
     let unlisten: (() => void) | undefined;
     void subscribeUsageRefreshed(() => {
@@ -1052,18 +1027,12 @@ export function App() {
   const { speech: runnerSpeech, nextSpeech } = useRunnerSpeech(mainWindowActive);
   useEffect(() => { if (!mainWindowActive) setSpeechOpen(false); }, [mainWindowActive]);
   const currentTier = getLevelTier(character?.level ?? 1);
-  const homePanelSide = statsExpanded
-    ? "left"
-    : systemPanelExpanded
-      ? "right"
-      : closingPanelSide;
-  const renderedPanelSide = widgetDrawerOpen ? "left" : homePanelSide;
-  const popoverWidth = widgetDrawerOpen ? 640 : renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
+  const popoverWidth = Math.round(320 + layout.frame.left + layout.frame.right);
 
   useEffect(() => {
     const updateOverlayHeight = () => {
       const nextHeight = shellRef.current?.clientHeight || window.innerHeight;
-      if (nextHeight >= 400 && nextHeight <= 520) {
+      if (nextHeight >= 128 && nextHeight <= 1200) {
         setOverlayHeight(nextHeight);
       }
     };
@@ -1071,6 +1040,15 @@ export function App() {
     window.addEventListener("resize", updateOverlayHeight);
     return () => window.removeEventListener("resize", updateOverlayHeight);
   }, []);
+
+  useEffect(() => {
+    if (!statsExpanded || !mainWindowActive) return;
+    let disposed = false;
+    void Promise.all([getActivityStats("day"), getActivityStats("week")]).then(([daily, weekly]) => {
+      if (!disposed) { setDailyStats(daily); setWeeklyStats(weekly); }
+    });
+    return () => { disposed = true; };
+  }, [statsExpanded, mainWindowActive]);
 
   if (showLevelShowcase) {
     return <LevelShowcase />;
@@ -1082,98 +1060,17 @@ export function App() {
     return <TraitShowcase />;
   }
 
-  function panelTransitionDuration() {
-    return typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : PANEL_TRANSITION_MS;
-  }
-
-  function closeExpandedPanel(side: ExpandedPanelSide) {
-    const token = ++panelTransitionTokenRef.current;
-    if (side === "left") setStatsExpanded(false);
-    else {
-      setSystemPanelExpanded(false);
-      localStorage.setItem("rundev.systemPanelExpanded", "false");
-    }
-    setClosingPanelSide(side);
-    window.setTimeout(() => {
-      if (panelTransitionTokenRef.current !== token) return;
-      setClosingPanelSide(null);
-      void resizeSystemPanel(false, side, side, systemSummaryPinnedRef.current);
-    }, panelTransitionDuration());
-  }
-
-  async function openExpandedPanel(side: ExpandedPanelSide) {
-    const previousSide = widgetDrawerOpen
-      ? "left"
-      : statsExpanded
-      ? "left"
-      : systemPanelExpanded
-        ? "right"
-        : closingPanelSide ?? undefined;
-    const token = ++panelTransitionTokenRef.current;
-    setWidgetDrawerOpen(false);
-
-    if (previousSide && previousSide !== side) {
-      if (previousSide === "left") setStatsExpanded(false);
-      else {
-        setSystemPanelExpanded(false);
-        localStorage.setItem("rundev.systemPanelExpanded", "false");
-      }
-      setClosingPanelSide(previousSide);
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, panelTransitionDuration());
-      });
-      if (panelTransitionTokenRef.current !== token) return;
-      setClosingPanelSide(null);
-    }
-
-    if (side === "left") {
-      setStatsExpanded(true);
-      setSystemPanelExpanded(false);
-      localStorage.setItem("rundev.systemPanelExpanded", "false");
-    }
-    else {
-      setStatsExpanded(false);
-      setSystemPanelExpanded(true);
-      localStorage.setItem("rundev.systemPanelExpanded", "true");
-    }
-    await resizeSystemPanel(true, side, previousSide);
-  }
-
   function toggleSystemPanel() {
-    if (widgetDrawerOpen) { void openExpandedPanel("right"); return; }
-    if (systemPanelExpanded) {
-      closeExpandedPanel("right");
-      return;
-    }
-    void openExpandedPanel("right");
+    layout.change({ ...layout.panels, right: !systemPanelExpanded });
   }
 
   function changeSystemSummaryPinned(pinned: boolean) {
-    systemSummaryPinnedRef.current = pinned;
-    setSystemSummaryPinned(pinned);
-    localStorage.setItem("rundev.systemSummaryPinned", String(pinned));
-    if (!systemPanelExpanded && !statsExpanded && !closingPanelSide) {
-      void resizeSystemPanel(false, "right", undefined, pinned);
-    }
+    layout.change({ ...layout.panels, summaryPinned: pinned });
   }
 
-  async function toggleStatsPanel() {
-    if (widgetDrawerOpen) { void openExpandedPanel("left"); return; }
-    if (statsExpanded) {
-      closeExpandedPanel("left");
-      return;
-    }
-    void openExpandedPanel("left");
-    void Promise.all([
-        getActivityStats("day"),
-        getActivityStats("week")
-      ]).then(([daily, weekly]) => {
-      setDailyStats(daily);
-      setWeeklyStats(weekly);
-    });
+  function toggleStatsPanel() {
+    if (widgetDrawerOpen) setWidgetDrawerOpen(false);
+    layout.change({ ...layout.panels, left: widgetDrawerOpen || !statsExpanded });
   }
 
   async function openTraits() {
@@ -1187,15 +1084,12 @@ export function App() {
   }
 
   function closeWidgetDrawer() {
-    panelTransitionTokenRef.current++;
     setWidgetDrawerOpen(false);
     widgetDrawerButton.current?.focus();
   }
 
   function toggleWidgetDrawer() {
     if (widgetDrawerOpen) { closeWidgetDrawer(); return; }
-    panelTransitionTokenRef.current++;
-    setClosingPanelSide(null);
     setHeaderMenuOpen(false);
     setExpandedAiProvider(null);
     setSpeechOpen(false);
@@ -1450,7 +1344,8 @@ export function App() {
   return (
     <main
       ref={shellRef}
-      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
+      style={{ "--panel-left-width": `${layout.frame.left}px`, "--panel-right-width": `${layout.frame.right}px` } as CSSProperties}
+      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${statsExpanded || systemPanelExpanded || widgetDrawerOpen ? " panel-expanded" : ""}${statsExpanded || widgetDrawerOpen ? " panel-left" : ""}${systemPanelExpanded ? " panel-right" : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
     >
       <WhipCrackOverlay
         ref={whipCrackRef}
@@ -1458,8 +1353,9 @@ export function App() {
         height={overlayHeight}
       />
       <PingModeOverlay rootRef={shellRef} onWhip={performWhip} />
-      {widgetDrawerOpen && <WidgetDrawer layout={widgets.layout} saving={widgets.saving} error={widgets.error} onChange={widgets.change} onRetry={widgets.retry} onClose={closeWidgetDrawer} />}
-      {!widgetDrawerOpen && (statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
+      <div className="tray-panel-slot tray-panel-slot-left" aria-hidden={layout.frame.left < 1} inert={layout.frame.left < 1}>
+        {layout.shown.drawer ? <WidgetDrawer layout={widgets.layout} saving={widgets.saving} error={widgets.error} onChange={widgets.change} onRetry={widgets.retry} onClose={closeWidgetDrawer} /> : layout.shown.left ? <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} onClose={toggleStatsPanel} /></Suspense> : null}
+      </div>
       <div className="popover-main tray-widget-main">
       <div className="popover-content" ref={contentRef}>
       <header className="runner-header">
@@ -1517,9 +1413,9 @@ export function App() {
               </button>
               <button
                 type="button"
-                className={`header-action-button ${systemPanelExpanded && !widgetDrawerOpen ? "active" : ""}`}
+                className={`header-action-button ${systemPanelExpanded ? "active" : ""}`}
                 aria-label="시스템 메트릭"
-                aria-pressed={systemPanelExpanded && !widgetDrawerOpen}
+                aria-pressed={systemPanelExpanded}
                 data-tooltip={systemPanelExpanded ? "시스템 메트릭 닫기" : "시스템 메트릭 열기"}
                 onClick={toggleSystemPanel}
               >
@@ -1629,14 +1525,10 @@ export function App() {
       {error && <p className="error-message">{error}</p>}
       </div>
       </div>
-      {!widgetDrawerOpen && <SystemStatusStrip
-        stats={systemStats}
-        expanded={systemPanelExpanded || closingPanelSide === "right"}
-        closing={closingPanelSide === "right"}
-        pinned={systemSummaryPinned && !statsExpanded && closingPanelSide !== "left"}
-        onToggle={toggleSystemPanel}
-        onPinnedChange={changeSystemSummaryPinned}
-      />}
+      <div className="tray-panel-slot tray-panel-slot-right" aria-hidden={layout.frame.right < 1} inert={layout.frame.right < 1}>
+        <SystemStatusStrip stats={systemStats} expanded={layout.shown.right} pinned={layout.shown.pinned} onToggle={toggleSystemPanel} onPinnedChange={changeSystemSummaryPinned} />
+      </div>
+      {layout.error && <p className="tray-layout-error" role="status">{layout.error}</p>}
       {traitDialogOpen && traitProgress && <Suspense fallback={null}><TraitDialog progress={traitProgress} onUpgrade={improveTrait} onClose={() => setTraitDialogOpen(false)} /></Suspense>}
       {infoDialogOpen && (
         <div className="dialog-backdrop" role="presentation">
