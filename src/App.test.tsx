@@ -72,7 +72,7 @@ describe("App", { timeout: 15_000 }, () => {
     const view = render(<App />);
     try {
       const button = await screen.findByRole("button", { name: /특성 열기/ });
-      await waitFor(() => expect(resize).toHaveBeenCalled());
+      await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "128"));
       resize.mockClear();
       fireEvent.click(button);
       expect(await screen.findByRole("dialog", { name: "개발자 특성" })).toBeInTheDocument();
@@ -107,12 +107,13 @@ describe("App", { timeout: 15_000 }, () => {
     const resize = vi.spyOn(panelService, "transitionTrayLayout");
     const view = render(<App />);
     try {
+      await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "320"));
       for (let reopen = 0; reopen < 3; reopen += 1) {
         act(() => notify?.(false));
         resize.mockClear();
         act(() => notify?.(true));
-        await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false));
-        expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "372");
+        await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false, expect.any(Object)));
+        await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812"));
         await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
       }
     } finally {
@@ -133,8 +134,8 @@ describe("App", { timeout: 15_000 }, () => {
     expect(unpin).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(unpin);
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument());
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean));
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812");
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean), expect.any(Object));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("rundev.tray-panels.preview.v1")!)).toMatchObject({ summaryPinned: false }));
     view.unmount();
     render(<App />);
@@ -181,25 +182,25 @@ describe("App", { timeout: 15_000 }, () => {
     fireEvent.click(await screen.findByRole("button", { name: "장치 요약 고정하기" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));
     await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "372");
-    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), expect.any(Boolean));
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812");
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), expect.any(Boolean), expect.any(Object));
     expect(await screen.findByRole("button", { name: "장치 상세 펼치기" })).toBeInTheDocument();
     view.unmount();
     render(<App />);
     await waitFor(() => expect(document.querySelector(".system-strip")).toHaveClass("compact"));
-    await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false));
+    await waitFor(() => expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 52 }), false, expect.any(Object)));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 펼치기" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 요약 고정 해제" }));
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "장치 상태" })).not.toBeInTheDocument());
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
-    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean));
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812");
+    expect(resize).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0, right: 0 }), expect.any(Boolean), expect.any(Object));
     resize.mockRestore();
   });
   it("renders the starter dashboard", async () => {
     localStorage.clear();
     render(<App />);
-    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "320");
+    expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812");
     expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "520");
     expect(await screen.findByRole("img", { name: "RunDev" })).toBeInTheDocument();
     const levelButton = await screen.findByRole("button", { name: /레벨 1 · 새싹 개발자 · 특성 열기/ });
@@ -225,7 +226,7 @@ describe("App", { timeout: 15_000 }, () => {
       "aria-expanded",
       "true"
     );
-    await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "492"));
+    await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("width", "812"));
     expect(screen.getByText("논리 코어")).toBeInTheDocument();
     expect(screen.getByText("실행 후 최고")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "장치 상세 접기" }));

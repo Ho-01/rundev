@@ -327,6 +327,13 @@ fn open_main_window(app: &tauri::AppHandle, tray_rect: Option<Rect>) {
     // WebView2 creation can deadlock inside synchronous native event handlers.
     std::thread::spawn(move || {
         if let Ok(window) = crate::window_lifecycle::ensure(&app, "main") {
+            let canvas_tray_rect = tray_rect.or_else(|| {
+                app.tray_by_id("rundev-tray")
+                    .and_then(|t| t.rect().ok().flatten())
+            });
+            if let Err(error) = layout::configure_for_open(&app, &window, canvas_tray_rect) {
+                tracing::warn!(%error,"Tray canvas setup failed");
+            }
             if let Some(rect) = tray_rect {
                 position_near_tray(&app, &window, rect);
             } else if let Some(tray) = app.tray_by_id("rundev-tray") {

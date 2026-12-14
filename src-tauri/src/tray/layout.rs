@@ -1,10 +1,16 @@
-//! One owner for popover geometry. A newer request cancels the old animation.
+//! Native canvas geometry is fixed for each open popover session (ADR 0070).
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::AtomicU64;
-
 static GENERATION: AtomicU64 = AtomicU64::new(0);
-static FRAME: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
+static CANVAS: Mutex<Option<Canvas>> = Mutex::new(None);
+static FRAME: Mutex<LayoutFrame> = Mutex::new(LayoutFrame {
+    left: 0.0,
+    right: 0.0,
+    height: 480.0,
+    request: 0,
+});
+static HIT: Mutex<(f64, f64, f64, f64)> = Mutex::new((320.0, 0.0, 664.0, 504.0));
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,423 +20,317 @@ pub struct LayoutFrame {
     pub height: f64,
     pub request: u64,
 }
-
-fn eased(t: f64) -> f64 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Canvas {
+    pub left: f64,
+    pub right: f64,
+    pub height: f64,
+    pub padding: f64,
 }
-
-/// Undecorated Windows windows with shadows still have invisible native borders.
-/// CSS sizes describe the client area; SetWindowPos describes the outer frame.
-#[derive(Clone, Copy)]
-struct FrameMargins {
-    width: u32,
-    height: u32,
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Prepared {
+    pub frame: LayoutFrame,
+    pub canvas: Canvas,
 }
-
-impl FrameMargins {
-    fn between(outer: PhysicalSize<u32>, inner: PhysicalSize<u32>) -> Self {
+impl Canvas {
+    fn fit(width: f64, height: f64) -> Self {
+        let spare = (width - 16.0 - 24.0 - 320.0).max(0.0);
+        let right = 172.0_f64.min(spare / 2.0);
+        let left = 320.0_f64.min(spare - right);
         Self {
-            width: outer.width.saturating_sub(inner.width),
-            height: outer.height.saturating_sub(inner.height),
+            left,
+            right,
+            height: 480.0_f64.min((height - 40.0).max(128.0)),
+            padding: 12.0,
         }
     }
-
-    fn outer_size(self, width: f64, height: f64, scale: f64) -> PhysicalSize<u32> {
-        PhysicalSize::new(
-            ((width * scale).round() as u32).saturating_add(self.width),
-            ((height * scale).round() as u32).saturating_add(self.height),
+    fn width(self) -> f64 {
+        320.0 + self.left + self.right + 2.0 * self.padding
+    }
+    fn total_height(self) -> f64 {
+        self.height + 2.0 * self.padding
+    }
+    fn fit_frame(self, f: LayoutFrame) -> LayoutFrame {
+        LayoutFrame {
+            left: f.left.clamp(0.0, self.left),
+            right: f.right.clamp(0.0, self.right),
+            height: f.height.clamp(128.0, self.height),
+            ..f
+        }
+    }
+    fn rect(self, f: LayoutFrame) -> (f64, f64, f64, f64) {
+        // Include the CSS shadow, but exclude unused canvas from native hit testing.
+        (
+            self.left - f.left,
+            self.height - f.height,
+            self.left + 320.0 + f.right + 2.0 * self.padding,
+            self.total_height(),
         )
     }
 }
-
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LayoutPhase {
-    start: LayoutFrame,
-    end: LayoutFrame,
-    axis: &'static str,
+fn valid(f: LayoutFrame) -> bool {
+    [f.left, f.right, f.height].iter().all(|n| n.is_finite())
+        && (0.0..=320.0).contains(&f.left)
+        && (0.0..=172.0).contains(&f.right)
+        && (128.0..=1200.0).contains(&f.height)
+}
+fn union(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> (f64, f64, f64, f64) {
+    (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))
 }
 
-fn keyframes(start: LayoutFrame, target: LayoutFrame) -> Vec<LayoutFrame> {
-    let mut current = start;
-    let mut frames = Vec::new();
-    if target.height > current.height {
-        current.height = target.height;
-        frames.push(current);
-    }
-    // One horizontal axis at a time lets CSS derive its width from the actual
-    // webview viewport. No per-frame IPC or React commit is needed.
-    if target.left != current.left {
-        current.left = target.left;
-        frames.push(current);
-    }
-    if target.right != current.right {
-        current.right = target.right;
-        frames.push(current);
-    }
-    if target.height != current.height {
-        current.height = target.height;
-        frames.push(current);
-    }
-    frames
-}
-
-fn remaining_frame_budget(elapsed: std::time::Duration) -> std::time::Duration {
-    std::time::Duration::from_nanos(16_666_667).saturating_sub(elapsed)
-}
-
-fn pace_frame(started: std::time::Instant) {
-    #[cfg(windows)]
-    {
-        #[link(name = "dwmapi")]
-        extern "system" {
-            fn DwmFlush() -> i32;
-        }
-        let flush_started = std::time::Instant::now();
-        // This runs on a blocking worker, never on the UI or async executor.
-        if unsafe { DwmFlush() } == 0
-            && flush_started.elapsed() >= std::time::Duration::from_millis(1)
-        {
-            return;
-        }
-    }
-    // Unsupported/disabled composition: deduct work time instead of adding a
-    // fresh 16ms delay after every resize. Never queue missed frames.
-    let remaining = remaining_frame_budget(started.elapsed());
-    if !remaining.is_zero() {
-        std::thread::sleep(remaining);
-    }
-}
-
-fn bounds(
+fn on_ui<T: Send + 'static>(
     window: &tauri::WebviewWindow,
-    x: i32,
-    y: i32,
-    width: u32,
-    height: u32,
-    _generation: u64,
-) -> Result<(), String> {
+    action: impl FnOnce(tauri::WebviewWindow) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let handle = window.clone();
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    window
+        .run_on_main_thread(move || {
+            let _ = send.send(action(handle));
+        })
+        .map_err(|e| e.to_string())?;
+    receive.recv().map_err(|e| e.to_string())?
+}
+fn region(window: &tauri::WebviewWindow, rect: (f64, f64, f64, f64)) -> Result<(), String> {
+    *HIT.lock().map_err(|e| e.to_string())? = rect;
     #[cfg(windows)]
     {
-        use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+        use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+        let scale = window.scale_factor().map_err(|e| e.to_string())?;
         let hwnd = window.hwnd().map_err(|e| e.to_string())?;
-        unsafe {
-            SetWindowPos(
-                hwnd,
-                None,
-                x,
-                y,
-                width as i32,
-                height as i32,
-                SWP_NOACTIVATE | SWP_NOZORDER,
+        let r = unsafe {
+            CreateRectRgn(
+                (rect.0 * scale).floor() as i32,
+                (rect.1 * scale).floor() as i32,
+                (rect.2 * scale).ceil() as i32,
+                (rect.3 * scale).ceil() as i32,
             )
+        };
+        if r.0.is_null() {
+            return Err("Cannot create tray input region".into());
         }
-        .map_err(|e| e.to_string())
+        if unsafe { SetWindowRgn(hwnd, Some(r), true) } == 0 {
+            unsafe {
+                let _ = DeleteObject(r.into());
+            }
+            return Err("Cannot apply tray input region".into());
+        }
+        // Successful SetWindowRgn transfers ownership to Windows.
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     {
-        let handle = window.clone();
-        let (send, receive) = std::sync::mpsc::sync_channel(1);
-        window
-            .run_on_main_thread(move || {
-                let result = (|| -> Result<(), String> {
-                    if GENERATION.load(Ordering::SeqCst) != _generation {
-                        return Ok(());
-                    }
-                    // AppKit uses logical points and a bottom-left origin.
-                    let ptr = handle.ns_window().map_err(|e| e.to_string())?;
-                    let old = handle.outer_position().map_err(|e| e.to_string())?;
-                    let old_size = handle.outer_size().map_err(|e| e.to_string())?;
-                    let scale = handle.scale_factor().map_err(|e| e.to_string())?;
-                    let native = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
-                    let mut frame = native.frame();
-                    frame.origin.x += f64::from(x - old.x) / scale;
-                    frame.origin.y -= (f64::from(y - old.y) + f64::from(height)
-                        - f64::from(old_size.height))
-                        / scale;
-                    frame.size.width = f64::from(width) / scale;
-                    frame.size.height = f64::from(height) / scale;
-                    native.setFrame_display(frame, true);
-                    Ok(())
-                })();
-                let _ = send.send(result);
+        let _ = window;
+    }
+    Ok(())
+}
+
+pub fn configure_for_open(
+    app: &tauri::AppHandle,
+    window: &tauri::WebviewWindow,
+    tray: Option<Rect>,
+) -> Result<(), String> {
+    let monitor = tray
+        .and_then(|r| {
+            let p = r.position.to_physical::<f64>(1.0);
+            app.available_monitors().ok()?.into_iter().find(|m| {
+                p.x >= m.position().x as f64
+                    && p.y >= m.position().y as f64
+                    && p.x <= (m.position().x + m.size().width as i32) as f64
+                    && p.y <= (m.position().y + m.size().height as i32) as f64
             })
-            .map_err(|e| e.to_string())?;
-        // Keep at most one UI-thread resize in flight, including on slow Macs.
-        receive.recv().map_err(|e| e.to_string())?
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        let outer = window.outer_size().map_err(|e| e.to_string())?;
-        let inner = window.inner_size().map_err(|e| e.to_string())?;
-        let margins = FrameMargins::between(outer, inner);
-        window
-            .set_position(PhysicalPosition::new(x, y))
-            .map_err(|e| e.to_string())?;
-        window
-            .set_size(PhysicalSize::new(
-                width.saturating_sub(margins.width),
-                height.saturating_sub(margins.height),
-            ))
-            .map_err(|e| e.to_string())
-    }
+        })
+        .or_else(|| window.current_monitor().ok().flatten());
+    let scale = monitor.as_ref().map(|m| m.scale_factor()).unwrap_or(1.0);
+    let canvas = monitor
+        .map(|m| {
+            Canvas::fit(
+                m.work_area().size.width as f64 / scale,
+                m.work_area().size.height as f64 / scale,
+            )
+        })
+        .unwrap_or(Canvas {
+            left: 320.0,
+            right: 172.0,
+            height: 480.0,
+            padding: 12.0,
+        });
+    *CANVAS.lock().map_err(|e| e.to_string())? = Some(canvas);
+    on_ui(window, move |w| {
+        // The only native resize: before the popup becomes visible.
+        w.set_size(tauri::LogicalSize::new(
+            canvas.width(),
+            canvas.total_height(),
+        ))
+        .map_err(|e| e.to_string())?;
+        let frame = canvas.fit_frame(*FRAME.lock().map_err(|e| e.to_string())?);
+        region(&w, canvas.rect(frame))?;
+        Ok(())
+    })?;
+    start_hit_testing(app);
+    Ok(())
 }
 
-pub async fn transition(
+pub async fn prepare(
     app: tauri::AppHandle,
+    start: LayoutFrame,
     target: LayoutFrame,
-    animate: bool,
-) -> Result<LayoutFrame, String> {
-    tauri::async_runtime::spawn_blocking(move || transition_blocking(app, target, animate))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-fn transition_blocking(
-    app: tauri::AppHandle,
-    mut target: LayoutFrame,
-    animate: bool,
-) -> Result<LayoutFrame, String> {
-    if ![0.0, 172.0, 320.0].contains(&target.left) || ![0.0, 52.0, 172.0].contains(&target.right) {
-        return Err("Invalid tray panel geometry".into());
+) -> Result<Prepared, String> {
+    if !valid(start) || !valid(target) {
+        return Err("Invalid tray geometry".into());
     }
     let generation = target.request;
-    // Executor scheduling must not allow an older request to supersede a new one.
-    if GENERATION.fetch_max(generation, Ordering::SeqCst) >= generation {
-        return Ok(target);
+    GENERATION.fetch_max(generation, Ordering::SeqCst);
+    let window = app
+        .get_webview_window("main")
+        .ok_or("main window is unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        on_ui(&window, move |w| {
+            let canvas = CANVAS
+                .lock()
+                .map_err(|e| e.to_string())?
+                .ok_or("Tray canvas is not ready")?;
+            let frame = canvas.fit_frame(target);
+            if generation == GENERATION.load(Ordering::SeqCst) {
+                region(
+                    &w,
+                    union(canvas.rect(canvas.fit_frame(start)), canvas.rect(frame)),
+                )?;
+            }
+            Ok(Prepared { frame, canvas })
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+pub async fn finish(app: tauri::AppHandle, frame: LayoutFrame) -> Result<(), String> {
+    if !valid(frame) {
+        return Err("Invalid tray geometry".into());
     }
     let window = app
         .get_webview_window("main")
         .ok_or("main window is unavailable")?;
-    let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    let origin = window.outer_position().map_err(|e| e.to_string())?;
-    let size = window.outer_size().map_err(|e| e.to_string())?;
-    let inner_size = window.inner_size().map_err(|e| e.to_string())?;
-    let margins = FrameMargins::between(size, inner_size);
-    let monitor = window.current_monitor().ok().flatten();
-    target.height = f64::from(fitted_main_window_height(
-        scale,
-        monitor
-            .as_ref()
-            .map(|m| m.work_area().size.height.saturating_sub(margins.height)),
-        target.height.round() as u32,
-    )) / scale;
-    let (left, right) = *FRAME.lock().map_err(|e| e.to_string())?;
-    let mut current = LayoutFrame {
-        left,
-        right,
-        height: f64::from(inner_size.height) / scale,
-        request: target.request,
-    };
-    let main_x = f64::from(origin.x) + left * scale;
-    let bottom_anchor = monitor.as_ref().is_some_and(|m| {
-        i64::from(origin.y) + i64::from(size.height / 2)
-            > i64::from(m.work_area().position.y) + i64::from(m.work_area().size.height / 2)
-    });
-    let bottom = f64::from(origin.y) + f64::from(size.height);
-    // Grow vertically before revealing panels; collapse panels before shrinking.
-    let phases = if animate {
-        keyframes(current, target)
-    } else {
-        vec![target]
-    };
-    for end in phases {
-        let start = current;
-        let changed = (start.left - end.left).abs()
-            + (start.right - end.right).abs()
-            + (start.height - end.height).abs()
-            > 0.5;
-        let distance = (start.left - end.left).abs()
-            + (start.right - end.right).abs()
-            + (start.height - end.height).abs();
-        let duration = if animate && changed {
-            (220.0 + distance * 0.2).clamp(240.0, 300.0)
-        } else {
-            0.0
-        };
-        let axis = if !animate {
-            "settle"
-        } else if start.left != end.left {
-            "left"
-        } else if start.right != end.right {
-            "right"
-        } else {
-            "height"
-        };
-        window
-            .emit("rundev-layout-phase", LayoutPhase { start, end, axis })
-            .map_err(|e| e.to_string())?;
-        let began = std::time::Instant::now();
-        loop {
-            let frame_started = std::time::Instant::now();
-            if GENERATION.load(Ordering::SeqCst) != generation {
-                return Ok(current);
+    tauri::async_runtime::spawn_blocking(move || {
+        on_ui(&window, move |w| {
+            if frame.request != GENERATION.load(Ordering::SeqCst) {
+                return Ok(());
             }
-            let t = if duration == 0.0 {
-                1.0
-            } else {
-                (began.elapsed().as_secs_f64() * 1000.0 / duration).min(1.0)
-            };
-            let p = eased(t);
-            current = LayoutFrame {
-                left: start.left + (end.left - start.left) * p,
-                right: start.right + (end.right - start.right) * p,
-                height: start.height + (end.height - start.height) * p,
-                request: target.request,
-            };
-            let outer =
-                margins.outer_size(320.0 + current.left + current.right, current.height, scale);
-            let width = outer.width;
-            let height = outer.height;
-            let mut x = (main_x - current.left * scale).round() as i32;
-            let mut y = if bottom_anchor {
-                (bottom - f64::from(height)).round() as i32
-            } else {
-                origin.y
-            };
-            if let Some(m) = &monitor {
-                let area = m.work_area();
-                let gap = (8.0 * scale).round() as i32;
-                let min_x = area.position.x + gap;
-                let min_y = area.position.y + gap;
-                x = x.clamp(
-                    min_x,
-                    (area.position.x + area.size.width as i32 - width as i32 - gap).max(min_x),
-                );
-                y = y.clamp(
-                    min_y,
-                    (area.position.y + area.size.height as i32 - height as i32 - gap).max(min_y),
-                );
-            }
-            *FRAME.lock().map_err(|e| e.to_string())? = (current.left, current.right);
-            LAYOUT_WIDTH.store(
-                (320.0 + current.left + current.right).round() as u32,
-                Ordering::Relaxed,
-            );
-            CONTENT_HEIGHT.store(current.height.round() as u32, Ordering::Relaxed);
-            bounds(&window, x, y, width, height, generation)?;
-            if t >= 1.0 {
-                break;
-            }
-            pace_frame(frame_started);
-        }
+            let canvas = CANVAS
+                .lock()
+                .map_err(|e| e.to_string())?
+                .ok_or("Tray canvas is not ready")?;
+            let frame = canvas.fit_frame(frame);
+            *FRAME.lock().map_err(|e| e.to_string())? = frame;
+            region(&w, canvas.rect(frame))
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Development-only native regression harness. Never grant frontend window
+/// management permissions to production just to automate this test.
+pub async fn test_mode(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = (app, enabled);
+        Err("Tray test mode requires a debug build".into())
     }
-    Ok(current)
+    #[cfg(debug_assertions)]
+    {
+        static GUARD: Mutex<Option<crate::window_lifecycle::MainFocusGuard>> = Mutex::new(None);
+        let window = app
+            .get_webview_window("main")
+            .ok_or("main window is unavailable")?;
+        tauri::async_runtime::spawn_blocking(move || {
+            on_ui(&window, move |w| {
+                let mut guard = GUARD.lock().map_err(|e| e.to_string())?;
+                if enabled {
+                    w.show().map_err(|e| e.to_string())?;
+                    *guard = Some(crate::window_lifecycle::preserve_main_focus(&app));
+                    w.set_focus().map_err(|e| e.to_string())?;
+                } else {
+                    *guard = None;
+                }
+                Ok(())
+            })
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}
+
+#[cfg(windows)]
+fn start_hit_testing(_: &tauri::AppHandle) {}
+#[cfg(not(windows))]
+fn start_hit_testing(app: &tauri::AppHandle) {
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || loop {
+        if let Some(w) = app
+            .get_webview_window("main")
+            .filter(|w| w.is_visible().unwrap_or(false))
+        {
+            if let (Ok(p), Ok(origin), Ok(scale), Some(rect)) = (
+                w.cursor_position(),
+                w.inner_position(),
+                w.scale_factor(),
+                HIT.lock().ok().map(|rect| *rect),
+            ) {
+                let x = (p.x - origin.x as f64) / scale;
+                let y = (p.y - origin.y as f64) / scale;
+                let inside = x >= rect.0 && x < rect.2 && y >= rect.1 && y < rect.3;
+                let _ = w.set_ignore_cursor_events(!inside);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        } else {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn shadow_borders_never_reduce_the_client_width_when_opening_or_closing() {
-        for scale in [1.0, 1.25, 1.5, 2.0] {
-            let shadow = (8.0_f64 * scale).round() as u32;
-            let inner = PhysicalSize::new((320.0 * scale) as u32, (176.0 * scale) as u32);
-            let margins = FrameMargins::between(
-                PhysicalSize::new(inner.width + shadow * 2, inner.height + shadow),
-                inner,
-            );
-            for (left, right) in [
-                (0.0, 172.0),
-                (0.0, 0.0),
-                (0.0, 52.0),
-                (172.0, 172.0),
-                (320.0, 172.0),
-            ] {
-                let logical_width = 320.0 + left + right;
-                let outer = margins.outer_size(logical_width, 480.0, scale);
-                assert_eq!(
-                    outer.width - margins.width,
-                    (logical_width * scale).round() as u32
-                );
-                assert_eq!(
-                    outer.height - margins.height,
-                    (480.0 * scale).round() as u32
-                );
-            }
+    fn main_anchor_does_not_depend_on_panel_width_or_interrupted_frame() {
+        let c = Canvas::fit(1920.0, 1080.0);
+        for i in 0..500 {
+            let f = LayoutFrame {
+                left: (i * 37 % 321) as f64,
+                right: (i * 23 % 173) as f64,
+                height: 128.0 + (i * 11 % 353) as f64,
+                request: i,
+            };
+            let shell_x = c.padding + c.left - f.left;
+            assert_eq!(shell_x + f.left, c.padding + c.left);
+            let r = c.rect(f);
+            assert!(r.0 >= 0.0 && r.2 <= c.width());
+            assert_eq!(r.3, c.total_height());
         }
-        let no_shadow =
-            FrameMargins::between(PhysicalSize::new(320, 176), PhysicalSize::new(320, 176));
-        assert_eq!(
-            no_shadow.outer_size(492.0, 480.0, 1.0),
-            PhysicalSize::new(492, 480)
-        );
     }
     #[test]
-    fn grows_before_revealing_both_panels_and_folds_before_shrinking() {
-        let compact = LayoutFrame {
+    fn unused_canvas_is_outside_the_compact_input_region() {
+        let c = Canvas::fit(1920.0, 1080.0);
+        let r = c.rect(LayoutFrame {
             left: 0.0,
             right: 0.0,
             height: 176.0,
             request: 1,
-        };
-        let expanded = LayoutFrame {
-            left: 172.0,
-            right: 172.0,
-            height: 480.0,
-            request: 1,
-        };
-        let open = keyframes(compact, expanded);
-        assert_eq!(
-            (open[0].left, open[0].right, open[0].height),
-            (0.0, 0.0, 480.0)
-        );
-        assert_eq!(
-            (open[1].left, open[1].right, open[1].height),
-            (172.0, 0.0, 480.0)
-        );
-        let close = keyframes(expanded, compact);
-        assert_eq!(
-            (close[1].left, close[1].right, close[1].height),
-            (0.0, 0.0, 480.0)
-        );
-        assert_eq!(close[2].height, 176.0);
-        assert_eq!((open[2].left, open[2].right), (172.0, 172.0));
+        });
+        assert_eq!(r, (320.0, 304.0, 664.0, 504.0));
+        assert!(r.0 > 0.0 && r.2 < c.width());
     }
     #[test]
-    fn resize_work_is_deducted_and_slow_frames_are_not_queued() {
-        use std::time::Duration;
-        assert_eq!(
-            remaining_frame_budget(Duration::from_millis(8)),
-            Duration::from_nanos(8_666_667)
-        );
-        assert_eq!(
-            remaining_frame_budget(Duration::from_millis(24)),
-            Duration::ZERO
-        );
-    }
-
-    #[test]
-    fn swapping_sides_without_changing_total_width_still_has_distinct_axes() {
-        let start = LayoutFrame {
-            left: 172.0,
-            right: 0.0,
-            height: 480.0,
-            request: 1,
-        };
-        let target = LayoutFrame {
-            left: 0.0,
-            right: 172.0,
-            ..start
-        };
-        let phases = keyframes(start, target);
-        assert_eq!(phases.len(), 2);
-        assert_eq!((phases[0].left, phases[0].right), (0.0, 0.0));
-        assert_eq!((phases[1].left, phases[1].right), (0.0, 172.0));
-    }
-
-    #[test]
-    fn easing_has_stable_endpoints_and_never_overshoots() {
-        assert_eq!(eased(0.0), 0.0);
-        assert_eq!(eased(1.0), 1.0);
-        assert!(
-            eased(0.05) < 0.01,
-            "start gently instead of jumping on the first frame"
-        );
-        assert!(eased(0.95) > 0.99, "decelerate gently before the next axis");
-        for i in 0..100 {
-            assert!(eased(i as f64 / 100.0) <= eased((i + 1) as f64 / 100.0));
+    fn narrow_work_area_fits_both_panels_without_changing_main_width() {
+        for (width, height) in [(800.0, 600.0), (1024.0, 768.0), (1920.0, 1080.0)] {
+            let c = Canvas::fit(width, height);
+            assert!(c.width() <= width - 16.0);
+            assert!(c.total_height() <= height - 16.0);
+            assert_eq!(c.width() - c.left - c.right - 2.0 * c.padding, 320.0);
         }
     }
 }

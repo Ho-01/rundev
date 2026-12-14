@@ -2,7 +2,7 @@
 
 ## 트레이 전환
 
-ADR 0069의 `tray::layout`이 메인 창 크기와 위치 전환을 한 경로에서 처리한다. 확장 시 높이를 먼저, 축소 시 가로 폭을 먼저 변경하며 새 generation이 오래된 전환을 중단한다. blocking worker가 화면 표시 주기(Windows DwmFlush) 또는 작업 시간을 뺀 프레임 간격으로 진행하며, 단계 시작만 웹뷰에 전달한다. `tray_widgets::Panels`는 독립적인 좌우 열림·요약 고정 상태를 `app_settings`에 저장한다. 위젯 표시 설정과 별개이며 활동·XP 원장을 변경하지 않는다.
+ADR 0070의 `tray::layout`이 트레이 표시 전 투명 캔버스를 배치하고, 표시 중에는 위치·크기를 유지한다. prepare/finish는 요청 세대를 검증해 시작·목표 화면의 입력 영역과 최종 입력 영역만 설정한다. Windows는 SetWindowRgn, 다른 플랫폼은 표시 중 커서의 일시적 입력 판정을 사용한다. `tray_widgets::Panels`는 독립적인 좌우 열림·요약 고정 상태를 app_settings에 저장한다. 활동·XP 원장은 변경하지 않는다.
 
 ## 로컬 메모장
 

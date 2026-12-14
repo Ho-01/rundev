@@ -86,6 +86,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
 git diff --check
 ```
 
+트레이 캔버스·패널 전환을 변경했다면 `docs/architecture/development.md`의 실제 Windows 창 검사(`node scripts/check-tray-canvas.cjs`, `--rapid`)도 수행한다. 미리보기만으로 네이티브 위치·잘림·성능 검증을 대체하지 않는다.
+
 DB 또는 Rust 도메인 로직을 변경했다면:
 
 ```powershell

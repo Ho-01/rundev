@@ -49,7 +49,9 @@ ADR은 이미 내려진 중요한 기술 결정을 기록한다. 결정이 바�
 | [0044](0044-retire-token-xp.md) | AI 토큰 XP 적립 종료 | Accepted |
 | [0045](0045-content-fit-popover.md) | 내용에 맞춘 창 높이와 AI 상세 오버레이 | Accepted |
 
-| [0069](0069-tray-panel-transitions.md) | 트레이 패널의 독립 상태와 단일 크기 전환 | Accepted |
+| [0069](0069-tray-panel-transitions.md) | 트레이 패널의 독립 상태와 단일 크기 전환 | Superseded |
+
+| [0070](0070-stable-tray-canvas.md) | 고정된 투명 트레이 캔버스와 내부 전환 | Accepted |
 
 ## 새 ADR 작성 형식
 

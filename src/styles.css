@@ -132,6 +132,27 @@ html.character-body #root { height: 100%; }
   border: 1px solid rgba(255,255,255,.1);
 }
 
+html.tray-canvas, html.tray-canvas body, html.tray-canvas #root { background: transparent; height: 100%; }
+.tray-canvas .popover-shell {
+  position: absolute;
+  left: var(--canvas-padding, 12px);
+  bottom: var(--canvas-padding, 12px);
+  width: calc(320px + var(--canvas-left, 320px) + var(--canvas-right, 172px));
+  height: var(--tray-height, 480px);
+  visibility: var(--canvas-visibility, hidden);
+  clip-path: inset(0px calc(var(--canvas-right, 172px) - var(--panel-right-width, 0px)) 0px calc(var(--canvas-left, 320px) - var(--panel-left-width, 0px)));
+  will-change: clip-path;
+}
+.tray-canvas #root { filter: drop-shadow(0 3px 6px rgba(0,0,0,.38)); }
+.tray-canvas .popover-shell .tray-panel-slot-left { width: var(--canvas-left, 320px); }
+.tray-canvas .popover-shell .tray-panel-slot-right { width: var(--canvas-right, 172px); }
+.tray-canvas .popover-main { box-shadow: inset 1px 0 rgba(255,255,255,.08), inset -1px 0 rgba(255,255,255,.08); }
+.tray-canvas .popover-shell .dialog-backdrop,
+.tray-canvas .popover-shell.panel-widget-drawer .dialog-backdrop { left: var(--canvas-left, 320px); }
+.tray-canvas .stats-panel { width: var(--stats-width, 172px); }
+.tray-canvas .widget-drawer { width: var(--drawer-width, 320px); }
+.tray-canvas .system-strip.expanded { width: var(--system-width, 172px); }
+
 .popover-shell.ping-mode-active,
 .popover-shell.ping-mode-active * {
   cursor: crosshair !important;

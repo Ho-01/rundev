@@ -31,14 +31,16 @@
         "label": "main",
         "create": false,
         "title": "RunDev",
-        "width": 320,
-        "height": 520,
+        "width": 836,
+        "height": 504,
         "resizable": false,
         "visible": false,
         "decorations": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "shadow": true
+        "shadow": false,
+        "transparent": true,
+        "backgroundColor": "#00000000"
       },
       {
         "label": "character",

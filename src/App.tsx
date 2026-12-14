@@ -1026,7 +1026,7 @@ export function App() {
   const { speech: runnerSpeech, nextSpeech } = useRunnerSpeech(mainWindowActive);
   useEffect(() => { if (!mainWindowActive) setSpeechOpen(false); }, [mainWindowActive]);
   const currentTier = getLevelTier(character?.level ?? 1);
-  const popoverWidth = Math.round(320 + layout.frame.left + layout.frame.right);
+  const popoverWidth = Math.round(layout.canvasWidth);
 
 
   useEffect(() => {

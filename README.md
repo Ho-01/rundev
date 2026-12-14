@@ -136,6 +136,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 git diff --check
 ```
 
+트레이 전환을 변경했다면 [실제 Windows 창 회귀 검사](docs/architecture/development.md#windows-트레이-전환의-실제-창-검사)도 실행합니다.
+
 보안 검사는 배포 의존성의 모든 취약점을 차단합니다. 승인된 개발 전용 보안 공지
 1건의 한시 예외와 만료일은 [릴리스 정책](docs/releases/versioning.md)에 기록합니다.
 

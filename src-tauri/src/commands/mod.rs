@@ -23,12 +23,24 @@ pub async fn set_tray_panels(
 }
 
 #[tauri::command]
-pub async fn transition_tray_layout(
+pub async fn prepare_tray_layout(
     app: AppHandle,
+    start: tray::layout::LayoutFrame,
     target: tray::layout::LayoutFrame,
-    animate: bool,
-) -> Result<tray::layout::LayoutFrame, String> {
-    tray::layout::transition(app, target, animate).await
+) -> Result<tray::layout::Prepared, String> {
+    tray::layout::prepare(app, start, target).await
+}
+#[tauri::command]
+pub async fn finish_tray_layout(
+    app: AppHandle,
+    frame: tray::layout::LayoutFrame,
+) -> Result<(), String> {
+    tray::layout::finish(app, frame).await
+}
+
+#[tauri::command]
+pub async fn set_tray_test_mode(app: AppHandle, enabled: bool) -> Result<(), String> {
+    tray::layout::test_mode(app, enabled).await
 }
 
 #[tauri::command]
