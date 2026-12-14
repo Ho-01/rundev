@@ -151,42 +151,6 @@ html.character-body #root { height: 100%; }
 }
 
 .popover-main::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.learning-side-panel { flex:0 0 320px; width:320px; min-width:0; height:100%; overflow:hidden; border-right:1px solid rgba(255,255,255,.1); background:#1c1c1e; animation:learning-panel-enter 180ms cubic-bezier(.2,.8,.2,1) both; }
-.learning-side-panel .daily-learning { width:100%; font-family:var(--rundev-font-ui); font-size:11px; }
-.learning-side-panel .daily-learning .learning-header { height:42px; padding-inline:10px; }
-.learning-side-panel .daily-learning .learning-title { font-size:12px; }
-.learning-side-panel .daily-learning .learning-kind-tabs button { padding:4px 7px; font-size:10px; }
-.learning-side-panel .daily-learning .learning-field-context { min-height:34px; padding:4px 10px; }
-.learning-side-panel .daily-learning .learning-field-trigger { font-size:11px; }
-.learning-side-panel .daily-learning .learning-hub { padding:10px; }
-.learning-side-panel .daily-learning .learning-hub-heading > h1 { font-size:14px; }
-.learning-side-panel .daily-learning .learning-field-tile { min-height:49px; }
-.learning-side-panel .daily-learning .learning-field-name { font-size:11px; }
-.learning-side-panel .daily-learning .learning-field-counts { font-size:9px; }
-.learning-side-panel .daily-learning .daily-body { padding:16px 14px 10px; }
-.learning-side-panel .daily-learning .daily-question { margin:auto 0 18px; }
-.learning-side-panel .daily-learning .daily-question h1 { font-size:15px; line-height:1.6; margin-top:8px; }
-.learning-side-panel .daily-learning .daily-choices { gap:8px; }
-.learning-side-panel .daily-learning .daily-choices button { min-height:54px; padding:8px; }
-.learning-side-panel .daily-learning .daily-choices b { font-size:25px; }
-.learning-side-panel .daily-learning .daily-choices span { font-size:10px; }
-.learning-side-panel .daily-learning .daily-body.revealed { padding-top:12px; }
-.learning-side-panel .daily-learning .daily-body.revealed .daily-question { margin:0 0 12px; }
-.learning-side-panel .daily-learning .daily-body.revealed h1 { font-size:14px; }
-.learning-side-panel .daily-learning .daily-body.revealed .daily-choices button { min-height:44px; padding:6px; }
-.learning-side-panel .daily-learning .daily-body.revealed .daily-choices b { font-size:21px; }
-.learning-side-panel .daily-learning .daily-explanation { margin-top:13px; padding-top:10px; }
-.learning-side-panel .daily-learning .daily-explanation > strong { font-size:11px; }
-.learning-side-panel .daily-learning .daily-explanation p { font-size:11px; }
-.learning-side-panel .daily-learning .daily-footer { padding:8px 14px 12px; gap:7px; }
-.learning-side-panel .daily-learning .daily-primary { min-height:32px; padding:6px 10px; font-size:11px; }
-.learning-side-panel .daily-learning .learning-catalog { padding:12px; }
-.learning-side-panel .daily-learning .learning-catalog > h1 { font-size:15px; }
-.learning-side-panel .daily-learning .daily-done { padding:18px 14px; gap:10px; }
-.learning-side-panel .daily-learning .daily-done h1 { font-size:15px; }
-.popover-shell.panel-learning .dialog-backdrop { left:320px; }
-@keyframes learning-panel-enter { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:translateX(0); } }
-@media (prefers-reduced-motion:reduce) { .learning-side-panel { animation:none; } }
 .popover-content { display: flow-root; }
 
 .stats-panel { flex: 0 0 172px; width: 172px; min-width: 0; height: 100%; padding: 12px 10px; overflow-x: hidden; overflow-y: auto; background: #18181a; border-right: 1px solid rgba(255,255,255,.1); animation: stats-panel-enter 180ms cubic-bezier(.2,.8,.2,1) both; scrollbar-width: none; }
@@ -1346,7 +1310,6 @@ html.character-body #root { height: 100%; }
 .salary-character-bubble { padding: calc(2px * var(--salary-bubble-scale, 1)) calc(4px * var(--salary-bubble-scale, 1)); border: calc(1px * var(--salary-bubble-scale, 1)) solid rgba(255,255,255,.28); border-radius: calc(5px * var(--salary-bubble-scale, 1)); background: rgba(34,34,38,.94); color: #fff; font-size: calc(7px * var(--salary-bubble-scale, 1)); line-height: 1.3; text-align: center; overflow-wrap: anywhere; box-shadow: 0 2px 5px #0004; font-variant-numeric: tabular-nums; }
 .character-salary-window .salary-character-bubble::after { content: ""; position: absolute; left: var(--salary-tail-x, 50%); bottom: calc(-4px * var(--salary-bubble-scale, 1)); width: calc(6px * var(--salary-bubble-scale, 1)); height: calc(6px * var(--salary-bubble-scale, 1)); background: #242428; border-right: calc(1px * var(--salary-bubble-scale, 1)) solid rgba(255,255,255,.28); border-bottom: calc(1px * var(--salary-bubble-scale, 1)) solid rgba(255,255,255,.28); transform: translateX(-50%) rotate(45deg); }
 .character-salary-window[data-bubble-below="true"] .salary-character-bubble::after { bottom: auto; top: calc(-4px * var(--salary-bubble-scale, 1)); transform: translateX(-50%) rotate(225deg); }
-.daily-entry-loading{margin:auto;padding:20px;font-size:11px;color:#9999a5}
 /* Status keeps its own line; optional speech floats without changing the layout. */
 .runner-header{position:relative}
 .runner-header-content{gap:4px}
@@ -1355,22 +1318,15 @@ html.character-body #root { height: 100%; }
 .header-activity-row .activity-status{align-items:baseline;min-width:0}
 .header-activity-row .activity-status>span{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:10px}
 .header-activity-row .status-dot{align-self:center}
-.runner-learning-button{color:var(--rundev-accent)}
 .runner-speech-panel{position:absolute;z-index:22;top:calc(100% + 6px);left:4px;width:calc(100% - 8px);padding:10px 14px;background:#2a2a2e;border:1px solid #ffffff26;border-radius:10px;box-shadow:0 8px 22px #0007;font-family:var(--rundev-font-ui);color:#eeeef3}
 .runner-speech-panel::before{content:"";position:absolute;width:9px;height:9px;top:-5px;left:23px;transform:rotate(45deg);background:#2a2a2e;border-left:1px solid #ffffff26;border-top:1px solid #ffffff26}
 .runner-speech-close{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:22px;height:22px;padding:0;background:none;color:#a5a5af;border:0;border-radius:4px;cursor:pointer}
 .runner-speech-close:hover{background:#ffffff0c;color:white}
 .runner-speech-reserve{visibility:hidden;pointer-events:none;user-select:none}
 .runner-speech-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.runner-speech-message:focus-visible,.runner-speech-close:focus-visible,.runner-speech-learn:focus-visible{outline:1px solid var(--rundev-accent);outline-offset:2px}
+.runner-speech-message:focus-visible,.runner-speech-close:focus-visible{outline:1px solid var(--rundev-accent);outline-offset:2px}
 /* Attention is fixed across themes; progress and completion stay neutral. */
 .growth-trait-points{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:16px;padding:0 4px;border:1px solid color-mix(in srgb,var(--rundev-attention) 30%,transparent);border-radius:4px;background:color-mix(in srgb,var(--rundev-attention) 12%,transparent);color:var(--rundev-attention);font-size:9px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-.runner-header .runner-learning-button.has-progress{width:32px}
-.runner-learning-button>.learning-progress-badge{position:absolute;right:0;bottom:0;display:block;padding:1px 2px;border-radius:3px;background:#1c1c1e;color:var(--rundev-status-muted);font-size:7px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
-.runner-learning-button>.learning-completed-mark{position:absolute;right:0;bottom:0;padding:0;border-radius:2px;background:#1c1c1e;color:var(--rundev-status-muted);stroke-width:3}
 .runner-speech-text-layout{display:grid;padding:0 17px 0 0;font-family:var(--rundev-font-ui);font-size:12px;font-weight:500;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}
 .runner-speech-text-layout>div{grid-area:1/1;white-space:pre-wrap}
 .runner-speech-message{display:inline;padding:0;color:inherit;font:inherit;cursor:pointer;white-space:pre-wrap}
-.runner-speech-learn,.runner-speech-learn-reserve{display:inline-grid;place-items:center;vertical-align:middle;width:20px;height:20px;margin-left:4px;padding:0;border:0;border-radius:4px}
-.runner-speech-learn{background:transparent;color:var(--rundev-accent);cursor:pointer}
-.runner-speech-learn:hover{background:#ffffff0d}

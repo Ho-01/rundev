@@ -348,7 +348,7 @@ pub(crate) fn set_system_panel_expanded(
     expansion_side: Option<&str>,
     previous_expansion_side: Option<&str>,
     summary_pinned: bool,
-    learning_panel: bool,
+    wide_left_panel: bool,
 ) -> Result<(), String> {
     let window = app
         .get_webview_window("main")
@@ -358,9 +358,9 @@ pub(crate) fn set_system_panel_expanded(
     let current_position = window.outer_position().map_err(|error| error.to_string())?;
     let previous_width = LAYOUT_WIDTH.load(Ordering::Relaxed);
     let target_width =
-        (main_window_width(expanded, summary_pinned, learning_panel) * scale).round() as u32;
+        (main_window_width(expanded, summary_pinned, wide_left_panel) * scale).round() as u32;
     LAYOUT_WIDTH.store(
-        main_window_width(expanded, summary_pinned, learning_panel) as u32,
+        main_window_width(expanded, summary_pinned, wide_left_panel) as u32,
         Ordering::Relaxed,
     );
     let target_height = desired_main_window_height(
@@ -377,7 +377,7 @@ pub(crate) fn set_system_panel_expanded(
         previous_expansion_side == Some("left"),
     );
     let target_left_inset = left_panel_inset(
-        main_window_width(expanded, summary_pinned, learning_panel) as u32,
+        main_window_width(expanded, summary_pinned, wide_left_panel) as u32,
         scale,
         expanded && expansion_side == Some("left"),
     );
@@ -387,9 +387,9 @@ pub(crate) fn set_system_panel_expanded(
     let anchor = COMPACT_MAIN_X.get_or_init(|| Mutex::new(None));
     let main_x = {
         let mut saved = anchor.lock().map_err(|error| error.to_string())?;
-        // A right panel may have been clamped by the screen edge. Learning
+        // A right panel may have been clamped by the screen edge. The widget drawer
         // anchors to the main panel's current position, not the older origin.
-        if learning_panel || (expanded && saved.is_none()) {
+        if wide_left_panel || (expanded && saved.is_none()) {
             *saved = Some(inferred_main_x);
         }
         saved.unwrap_or(inferred_main_x)
@@ -430,8 +430,8 @@ pub(crate) fn set_system_panel_expanded(
     Ok(())
 }
 
-fn main_window_width(expanded: bool, summary_pinned: bool, learning_panel: bool) -> f64 {
-    if learning_panel {
+fn main_window_width(expanded: bool, summary_pinned: bool, wide_left_panel: bool) -> f64 {
+    if wide_left_panel {
         COMPACT_WIDTH + 320.0
     } else if expanded {
         EXPANDED_WIDTH
@@ -626,7 +626,7 @@ mod tests {
     };
 
     #[test]
-    fn learning_uses_the_visible_main_position_without_native_shadow_margins() {
+    fn wide_left_panel_uses_the_visible_main_position_without_native_shadow_margins() {
         for scale in [1.0, 1.25, 1.5, 2.0] {
             let main_x = 1200;
             for old_width in [320, 372, 492, 640] {
@@ -634,9 +634,9 @@ mod tests {
                     let previous_inset = left_panel_inset(old_width, scale, old_left) as i32;
                     let window_x = main_x - previous_inset;
                     let inferred_main_x = window_x + previous_inset;
-                    let learning_inset = left_panel_inset(640, scale, true) as i32;
-                    let learning_window_x = inferred_main_x - learning_inset;
-                    assert_eq!(learning_window_x + learning_inset, main_x);
+                    let drawer_inset = left_panel_inset(640, scale, true) as i32;
+                    let drawer_window_x = inferred_main_x - drawer_inset;
+                    assert_eq!(drawer_window_x + drawer_inset, main_x);
                 }
             }
         }

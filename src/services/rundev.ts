@@ -505,7 +505,7 @@ export async function setSystemPanelExpanded(
   expansionSide: "left" | "right" = "right",
   previousExpansionSide?: "left" | "right",
   summaryPinned = false,
-  learningPanel = false
+  wideLeftPanel = false
 ) {
   if (!isTauri()) return;
   await invoke("set_system_panel_expanded", {
@@ -513,7 +513,7 @@ export async function setSystemPanelExpanded(
     expansionSide,
     previousExpansionSide,
     summaryPinned,
-    learningPanel
+    wideLeftPanel
   });
 }
 

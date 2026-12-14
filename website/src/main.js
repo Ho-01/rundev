@@ -10,8 +10,7 @@ const copy = {
     title: "RunDev — 트레이 앱",
     intro:
       "집중 시간, 급여, AI 도구 사용량을 확인하는 Windows·macOS 트레이 앱입니다.",
-    introDetail:
-      "필요할 때 트레이를 열어 기록을 확인하고, 짧은 O/X 문제를 풀거나 메모를 남길 수 있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.",
+    introDetail: "트레이에서 기록을 확인하고, 필요한 위젯만 꺼내 놓거나 메모를 남길 수 있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.",
     basicTray: "트레이에서 실행",
     basicAccount: "별도 RunDev 계정 없음",
     basicAI: "AI 도구 연결은 선택",
@@ -23,14 +22,13 @@ const copy = {
     aiTitle: "AI 도구 사용량",
     aiBody:
       "Codex, Claude Code, Cursor를 선택해 연결할 수 있습니다. 도구마다 제공하는 집계 사용량과 계정 한도를 확인합니다. 연결하지 않아도 다른 기능을 사용할 수 있습니다.",
-    learningTitle: "오늘의 3문제",
-    learningBody:
-      "CS 분야별 O/X 문제를 한 번에 하나씩 풉니다. 해설과 용어 설명, 내 정답률을 확인하고 무한 모드로 더 풀 수 있습니다. 풀던 상태는 기기에 저장됩니다.",
+    widgetsTitle: "위젯 서랍",
+    widgetsBody: "티어, 활동 시간, 키 입력, AI 도구와 급여 중 원하는 항목만 표시합니다. 토글로 켜고 끄고, 서랍에서 항목을 끌어 순서를 바꿉니다. 표시 설정은 다음 실행에도 유지됩니다.",
     notesTitle: "마크다운 메모장",
     notesBody:
       "제목, 목록, 체크리스트를 입력하면서 서식을 바로 확인합니다. 항상 위 표시와 가장자리 스냅을 지원하고, 창을 닫아도 작성한 내용은 남습니다.",
-    learningCaption: "메인 화면 옆에서 문제풀이",
-    learningCaptionDetail: "해설·용어 설명·풀이 기록",
+    widgetsCaption: "필요한 항목만 보이는 트레이",
+    widgetsCaptionDetail: "원클릭 토글 · 드래그 정렬 · 표시 설정 저장",
     notesCaption: "따로 띄워두는 메모",
     notesCaptionDetail: "자동 저장·항상 위·가장자리 스냅",
     charactersTitle: "캐릭터와 스킨",
@@ -46,8 +44,7 @@ const copy = {
     collectionCaption: "컬렉션에서 외형과 동작 설정",
     privacyTitle: "어떤 데이터를 다루나요?",
     storedTitle: "기기에 저장하는 기록",
-    storedBody:
-      "활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량, 학습 기록과 메모를 기기의 SQLite에 저장합니다. RunDev 계정이나 별도 동기화 서버는 없습니다.",
+    storedBody: "활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량과 메모를 기기의 SQLite에 저장합니다. RunDev 계정이나 별도 동기화 서버는 없습니다.",
     contentTitle: "입력 내용과 작업 원문",
     contentBody:
       "키 입력 내용이나 클립보드를 읽지 않습니다. AI 프롬프트·응답 원문과 소스 코드를 활동 기록에 수집하지 않습니다. 메모장에는 직접 작성한 내용만 저장합니다.",
@@ -61,8 +58,7 @@ const copy = {
     installNote:
       "macOS 배포본은 아직 공증되지 않았습니다. 처음 실행할 때 보안 안내가 표시될 수 있으니 릴리스의 설치 안내를 확인해 주세요.",
     faqAIQuestion: "AI 도구를 연결해야 사용할 수 있나요?",
-    faqAIAnswer:
-      "아니요. 활동 기록, 급여, 학습, 메모장과 캐릭터는 AI 도구 연결 없이 사용할 수 있습니다.",
+    faqAIAnswer: "아니요. 활동 기록, 급여, 메모장과 캐릭터는 AI 도구 연결 없이 사용할 수 있습니다.",
     faqCharacterQuestion: "캐릭터를 화면에 계속 띄워둬야 하나요?",
     faqCharacterAnswer:
       "아니요. 화면 표시를 끄고 트레이만 사용할 수 있습니다. 캐릭터 표시와 마우스 따라다니기는 컬렉션에서 바꿀 수 있습니다.",
@@ -73,7 +69,7 @@ const copy = {
     docs: "문서",
     issues: "문제 제보",
     trayAlt: "RunDev 트레이 화면 — 예시 데이터",
-    learningAlt: "트레이 옆에서 한 문제씩 푸는 학습 화면",
+    widgetsAlt: "실제 트레이 옆에 열린 위젯 서랍 화면",
     notesAlt: "마크다운 메모장 화면",
     collectionAlt: "캐릭터와 스킨을 선택하는 컬렉션 화면",
   },
@@ -88,8 +84,7 @@ const copy = {
     title: "RunDev — Tray app",
     intro:
       "A Windows and macOS tray app for focus time, salary estimates and AI tool usage.",
-    introDetail:
-      "Open the tray to check your records, answer a short CS question or write a note. Desktop characters can be shown or hidden.",
+    introDetail: "Open the tray to check your records, choose visible widgets or write a note. Desktop characters can be shown or hidden.",
     basicTray: "Runs in your tray",
     basicAccount: "No RunDev account",
     basicAI: "Optional AI connections",
@@ -101,14 +96,13 @@ const copy = {
     aiTitle: "AI tool usage",
     aiBody:
       "Optionally connect Codex, Claude Code or Cursor to see the usage totals and account limits each tool provides. Other features work without these connections.",
-    learningTitle: "Three questions a day",
-    learningBody:
-      "Answer one CS true-or-false question at a time. Review explanations, terms and your accuracy, or keep practicing in unlimited mode. Your progress stays on your device.",
+    widgetsTitle: "Widget drawer",
+    widgetsBody: "Show the tier, focus time, key count, AI tools and salary widgets you need. Toggle individual items and drag rows in the drawer to change their order. Your layout is restored when you reopen the app.",
     notesTitle: "Markdown notes",
     notesBody:
       "Write headings, lists and checklists with formatting applied as you type. Notes support always-on-top and edge snapping. Closing the window keeps your content.",
-    learningCaption: "Questions beside the main tray",
-    learningCaptionDetail: "Explanations, terms and answer history",
+    widgetsCaption: "Choose what appears in the tray",
+    widgetsCaptionDetail: "One-click toggles, drag to reorder, saved layout",
     notesCaption: "A separate notes window",
     notesCaptionDetail: "Autosave, always-on-top and edge snapping",
     charactersTitle: "Characters and skins",
@@ -124,8 +118,7 @@ const copy = {
     collectionCaption: "Choose appearance and movement in the collection",
     privacyTitle: "What data does it use?",
     storedTitle: "Records on your device",
-    storedBody:
-      "Activity time, key-press counts, connected AI usage totals, learning progress and notes are stored in local SQLite. There is no RunDev account or separate sync server.",
+    storedBody: "Activity time, key-press counts, connected AI usage totals and notes are stored in local SQLite. There is no RunDev account or separate sync server.",
     contentTitle: "Typing and work content",
     contentBody:
       "The app does not read typed characters or your clipboard. Activity records do not collect raw AI prompts, responses or source code. The notes window saves what you write there.",
@@ -139,8 +132,7 @@ const copy = {
     installNote:
       "The macOS builds are not notarized yet. macOS may show a security notice on first launch; see the installation notes in the release.",
     faqAIQuestion: "Do I have to connect an AI tool?",
-    faqAIAnswer:
-      "No. Activity records, salary estimates, learning, notes and characters work without AI tool connections.",
+    faqAIAnswer: "No. Activity records, salary estimates, notes and characters work without AI tool connections.",
     faqCharacterQuestion: "Does a character have to stay on screen?",
     faqCharacterAnswer:
       "No. You can hide the desktop character and use the tray alone. Display and pointer-following settings are in the collection.",
@@ -151,7 +143,7 @@ const copy = {
     docs: "Documentation",
     issues: "Report an issue",
     trayAlt: "RunDev tray with sample data",
-    learningAlt: "One-question learning panel beside the tray",
+    widgetsAlt: "Widget drawer beside the RunDev tray",
     notesAlt: "Markdown notes window",
     collectionAlt: "Character and skin selection",
   },

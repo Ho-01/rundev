@@ -4,14 +4,11 @@ mod appearance;
 mod character_salary;
 mod character_window;
 mod commands;
-mod daily_learning;
 mod database;
 mod diagnostics;
 mod file_drop;
 mod host_metrics;
 mod keyboard;
-mod learning;
-mod learning_window;
 mod notes;
 mod notes_export;
 mod notes_window;
@@ -182,18 +179,6 @@ pub fn run() {
             commands::set_activity_app,
             commands::reset_activity_apps,
             commands::discover_activity_apps,
-            learning_window::open_learning,
-            commands::open_learning_practice,
-            commands::answer_learning_practice,
-            commands::next_learning_practice,
-            commands::get_daily_learning,
-            commands::answer_daily_learning,
-            commands::next_daily_learning,
-            learning_window::take_learning_request,
-            commands::get_learning_completions,
-            commands::get_learning_stats,
-            commands::record_learning_completions,
-            learning_window::open_learning_reference,
             commands::get_accent_theme,
             commands::set_accent_theme,
             commands::get_salary_settings,

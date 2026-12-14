@@ -2,8 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { pointerFoilHandlers, spinTierBadge } from "./components/pointerFoil";
 import {
   Clock3,
-  Check,
-  BookOpen,
   Cpu,
   Crown,
   Bug,
@@ -31,13 +29,11 @@ import {
   X
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
-import { subscribeLearningRequests } from "./services/learning";
 import { openNotes } from "./services/notes";
 import { useTrayWidgets } from "./hooks/useTrayWidgets";
 import { WidgetDrawer, trayWidgetNames } from "./components/WidgetDrawer";
 import type { TrayWidgetId } from "./services/trayWidgets";
 import { measureTrayWidgetHeight } from "./components/trayWidgetSizing";
-import { useDailyLearning } from "./hooks/useDailyLearning";
 import { useRunnerSpeech } from "./hooks/useRunnerSpeech";
 import { RunnerSpeech, type RunnerSpeechHandle } from "./components/RunnerSpeech";
 import { tierEmblemAsset } from "./assets/emblems";
@@ -109,7 +105,6 @@ import type {
   ,TraitProgress
 } from "./types/activity";
 import { runnerFrames as framesForRunner } from "./assets/runners";
-const DailyLearning = lazy(() => import("./components/DailyLearning").then(module => ({ default: module.DailyLearning })));
 const StatsPanel = lazy(() => import("./components/StatsPanel").then((module) => ({ default: module.StatsPanel })));
 const TraitDialog = lazy(() => import("./components/TraitDialog").then((module) => ({ default: module.TraitDialog })));
 const RunnerCollectionDialog = lazy(() => import("./components/RunnerCollectionDialog").then((module) => ({ default: module.RunnerCollectionDialog })));
@@ -470,16 +465,10 @@ export function App() {
   const [speechOpen, setSpeechOpen] = useState(false);
   const speechRef = useRef<RunnerSpeechHandle>(null);
   const closeSpeech = useCallback(() => setSpeechOpen(false), []);
-  const [learningOpen, setLearningOpen] = useState(() => new URLSearchParams(window.location.search).get("view") === "learning");
   const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
   const widgets = useTrayWidgets();
   const salaryWidgetVisible = widgets.ready && widgets.layout.widgets.some(widget => widget.id === "salary" && widget.enabled);
   const widgetDrawerButton = useRef<HTMLButtonElement>(null);
-  const learning = useDailyLearning(mainWindowActive);
-  const learningCompleted = !!learning.session && learning.session.cursor === learning.session.questionIds.length;
-  const learningStarted = !!learning.session && (learning.session.cursor > 0 || learning.session.answer !== null);
-  const learningProgress = learning.session ? Math.min(learning.session.cursor + (learning.session.answer === null ? 0 : 1), learning.session.questionIds.length) : 0;
-  const leaveLearning = useCallback(() => setLearningOpen(false), []);
   const usageLimits = useUsageLimits(mainWindowActive);
   const salarySnapshot = useSalarySnapshot(mainWindowActive);
   const todaySalaryLabel = salarySnapshot
@@ -535,7 +524,7 @@ export function App() {
   const [statsExpanded, setStatsExpanded] = useState(false);
   const systemSummaryPinnedRef = useRef(systemSummaryPinned);
   const nativeLayoutInitialized = useRef(false);
-  const previousLearningLayout = useRef(learningOpen);
+  const previousWidgetLayout = useRef(false);
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
   const [traitProgress, setTraitProgress] = useState<TraitProgress | null>(null);
@@ -583,23 +572,6 @@ export function App() {
   } = useDashboardStore();
   const runnerFrames = framesForRunner(runner?.runnerId ?? "coding-cat", runner?.skinId ?? "default");
 
-  const enterLearning = useCallback(() => {
-    setWidgetDrawerOpen(false);
-    panelTransitionTokenRef.current += 1;
-    setClosingPanelSide(null);
-    setHeaderMenuOpen(false);
-    setExpandedAiProvider(null);
-    setSpeechOpen(false);
-    setLearningOpen(true);
-  }, []);
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    void subscribeLearningRequests(enterLearning).then(dispose => {
-      if (disposed) dispose(); else unlisten = dispose;
-    }).catch(() => {});
-    return () => { disposed = true; unlisten?.(); };
-  }, [enterLearning]);
   useEffect(() => subscribeMainWindowActivity(setMainWindowActive), []);
 
   useEffect(() => {
@@ -611,7 +583,7 @@ export function App() {
     const fit = () => {
       frame = null;
       if (disposed || !widgets.ready) return;
-      const expanded = learningOpen || widgetDrawerOpen || statsExpanded || systemPanelExpanded || !!closingPanelSide;
+      const expanded = widgetDrawerOpen || statsExpanded || systemPanelExpanded || !!closingPanelSide;
       const height = measureTrayWidgetHeight(content, expanded, systemSummaryPinned);
       if (height === lastHeight) return;
       lastHeight = height;
@@ -624,7 +596,7 @@ export function App() {
     window.addEventListener("resize", schedule);
     void document.fonts?.ready.then(schedule);
     return () => { disposed = true; if (frame !== null) cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("resize", schedule); };
-  }, [learningOpen, widgetDrawerOpen, statsExpanded, systemPanelExpanded, closingPanelSide, systemSummaryPinned, widgets.ready]);
+  }, [widgetDrawerOpen, statsExpanded, systemPanelExpanded, closingPanelSide, systemSummaryPinned, widgets.ready]);
 
   useEffect(() => {
     if (!expandedAiProvider) return;
@@ -898,7 +870,7 @@ export function App() {
       UPDATE_CHECK_INTERVAL_MS
     );
     return () => window.clearInterval(timer);
-  }, [mainWindowActive, learningOpen]);
+  }, [mainWindowActive]);
 
   useEffect(() => {
     if (!infoDialogOpen) return;
@@ -1036,14 +1008,14 @@ export function App() {
   useEffect(() => {
     if (!mainWindowActive && nativeLayoutInitialized.current) return;
     nativeLayoutInitialized.current = true;
-    // Learning occupies the left side while the home panel state is retained.
+    // The widget drawer occupies the left side while the home panel state is retained.
     // In particular, a delayed collapse must not leave an expanded window with
     // only the pinned 52px summary rendered inside it.
-    const previousSide = previousLearningLayout.current ? "left" : homePanelSide ?? undefined;
-    previousLearningLayout.current = learningOpen || widgetDrawerOpen;
-    if (learningOpen || widgetDrawerOpen) void resizeSystemPanel(true, "left", previousSide, false, true);
+    const previousSide = previousWidgetLayout.current ? "left" : homePanelSide ?? undefined;
+    previousWidgetLayout.current = widgetDrawerOpen;
+    if (widgetDrawerOpen) void resizeSystemPanel(true, "left", previousSide, false, true);
     else void resizeSystemPanel(Boolean(homePanelSide), homePanelSide ?? "right", previousSide, systemSummaryPinned);
-  }, [mainWindowActive, learningOpen, widgetDrawerOpen]);
+  }, [mainWindowActive, widgetDrawerOpen]);
 
   useEffect(() => {
     if (!mainWindowActive) return;
@@ -1063,7 +1035,7 @@ export function App() {
       170
     );
     return () => window.clearInterval(timer);
-  }, [freezeRunner, mainWindowActive, learningOpen, runnerFrames.length]);
+  }, [freezeRunner, mainWindowActive, runnerFrames.length]);
 
   const focusRewardProgress = ((summary?.activeSeconds ?? 0) % 1_200) / 12;
   const keyboardRewardInterval = keyboard?.pressesPerReward ?? 2_000;
@@ -1085,8 +1057,8 @@ export function App() {
     : systemPanelExpanded
       ? "right"
       : closingPanelSide;
-  const renderedPanelSide = learningOpen || widgetDrawerOpen ? "left" : homePanelSide;
-  const popoverWidth = learningOpen || widgetDrawerOpen ? 640 : renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
+  const renderedPanelSide = widgetDrawerOpen ? "left" : homePanelSide;
+  const popoverWidth = widgetDrawerOpen ? 640 : renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
 
   useEffect(() => {
     const updateOverlayHeight = () => {
@@ -1133,7 +1105,7 @@ export function App() {
   }
 
   async function openExpandedPanel(side: ExpandedPanelSide) {
-    const previousSide = learningOpen || widgetDrawerOpen
+    const previousSide = widgetDrawerOpen
       ? "left"
       : statsExpanded
       ? "left"
@@ -1141,7 +1113,6 @@ export function App() {
         ? "right"
         : closingPanelSide ?? undefined;
     const token = ++panelTransitionTokenRef.current;
-    setLearningOpen(false);
     setWidgetDrawerOpen(false);
 
     if (previousSide && previousSide !== side) {
@@ -1173,7 +1144,6 @@ export function App() {
 
   function toggleSystemPanel() {
     if (widgetDrawerOpen) { void openExpandedPanel("right"); return; }
-    if (learningOpen && systemPanelExpanded) { leaveLearning(); return; }
     if (systemPanelExpanded) {
       closeExpandedPanel("right");
       return;
@@ -1192,7 +1162,6 @@ export function App() {
 
   async function toggleStatsPanel() {
     if (widgetDrawerOpen) { void openExpandedPanel("left"); return; }
-    if (learningOpen && statsExpanded) { leaveLearning(); return; }
     if (statsExpanded) {
       closeExpandedPanel("left");
       return;
@@ -1230,7 +1199,6 @@ export function App() {
     setHeaderMenuOpen(false);
     setExpandedAiProvider(null);
     setSpeechOpen(false);
-    setLearningOpen(false);
     setWidgetDrawerOpen(true);
   }
 
@@ -1482,7 +1450,7 @@ export function App() {
   return (
     <main
       ref={shellRef}
-      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}${learningOpen ? " panel-learning" : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
+      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
     >
       <WhipCrackOverlay
         ref={whipCrackRef}
@@ -1490,9 +1458,8 @@ export function App() {
         height={overlayHeight}
       />
       <PingModeOverlay rootRef={shellRef} onWhip={performWhip} />
-      {learningOpen && <aside className="learning-side-panel" aria-label="학습 패널"><Suspense fallback={<div className="daily-entry-loading" role="status">문제를 준비하고 있어요…</div>}><DailyLearning learning={learning} onHome={leaveLearning} /></Suspense></aside>}
       {widgetDrawerOpen && <WidgetDrawer layout={widgets.layout} saving={widgets.saving} error={widgets.error} onChange={widgets.change} onRetry={widgets.retry} onClose={closeWidgetDrawer} />}
-      {!learningOpen && !widgetDrawerOpen && (statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
+      {!widgetDrawerOpen && (statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
       <div className="popover-main tray-widget-main">
       <div className="popover-content" ref={contentRef}>
       <header className="runner-header">
@@ -1536,19 +1503,13 @@ export function App() {
               </div>
             </div>
             <div className="header-actions">
-              <button type="button" className={`header-action-button runner-learning-button${learningOpen ? " active" : ""}${!learningCompleted && learningStarted ? " has-progress" : ""}`} onClick={learningOpen ? leaveLearning : enterLearning}
-                aria-label="학습 열기"
-                aria-pressed={learningOpen}
-                data-tooltip={learning.session?.practice ? "학습 · 풀던 문제 있음" : learningCompleted ? "학습 · 오늘 완료" : learningStarted ? `학습 · 오늘 ${learningProgress}/${learning.session?.questionIds.length}` : "학습"}>
-                <BookOpen size={14} />
-                {learningCompleted ? <Check className="learning-completed-mark" size={9} aria-hidden="true" /> : learningStarted ? <span className="learning-progress-badge" aria-hidden="true">{learningProgress}/{learning.session?.questionIds.length}</span> : null}
-              </button>
+
 
               <button
                 type="button"
-                className={`header-action-button ${statsExpanded && !learningOpen && !widgetDrawerOpen ? "active" : ""}`}
+                className={`header-action-button ${statsExpanded && !widgetDrawerOpen ? "active" : ""}`}
                 aria-label="활동 통계"
-                aria-pressed={statsExpanded && !learningOpen && !widgetDrawerOpen}
+                aria-pressed={statsExpanded && !widgetDrawerOpen}
                 data-tooltip={statsExpanded ? "활동 통계 닫기" : "활동 통계 열기"}
                 onClick={() => void toggleStatsPanel()}
               >
@@ -1556,9 +1517,9 @@ export function App() {
               </button>
               <button
                 type="button"
-                className={`header-action-button ${systemPanelExpanded && !learningOpen && !widgetDrawerOpen ? "active" : ""}`}
+                className={`header-action-button ${systemPanelExpanded && !widgetDrawerOpen ? "active" : ""}`}
                 aria-label="시스템 메트릭"
-                aria-pressed={systemPanelExpanded && !learningOpen && !widgetDrawerOpen}
+                aria-pressed={systemPanelExpanded && !widgetDrawerOpen}
                 data-tooltip={systemPanelExpanded ? "시스템 메트릭 닫기" : "시스템 메트릭 열기"}
                 onClick={toggleSystemPanel}
               >
@@ -1651,7 +1612,7 @@ export function App() {
             {whipSaveError ? <em className="whip-save-error">저장 실패</em> : null}
           </div>
         </div>
-        {speechOpen && <RunnerSpeech ref={speechRef} speech={runnerSpeech} session={learning.session} onLearn={enterLearning} onNext={nextSpeech} onClose={closeSpeech} />}
+        {speechOpen && <RunnerSpeech ref={speechRef} speech={runnerSpeech} onNext={nextSpeech} onClose={closeSpeech} />}
       </header>
 
 
@@ -1668,7 +1629,7 @@ export function App() {
       {error && <p className="error-message">{error}</p>}
       </div>
       </div>
-      {!learningOpen && !widgetDrawerOpen && <SystemStatusStrip
+      {!widgetDrawerOpen && <SystemStatusStrip
         stats={systemStats}
         expanded={systemPanelExpanded || closingPanelSide === "right"}
         closing={closingPanelSide === "right"}

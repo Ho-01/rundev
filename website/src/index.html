@@ -7,7 +7,7 @@
     <title>RunDev — 트레이 앱</title>
     <meta
       name="description"
-      content="Windows와 macOS에서 집중 시간, 급여, AI 사용량을 확인하는 트레이 앱. O/X 학습, 마크다운 메모장과 데스크톱 캐릭터를 제공합니다."
+      content="Windows와 macOS에서 집중 시간, 급여, AI 사용량을 확인하는 트레이 앱. 위젯 서랍, 마크다운 메모장과 데스크톱 캐릭터를 제공합니다."
     />
     <meta property="og:title" content="RunDev" />
     <meta
@@ -70,8 +70,8 @@
             앱입니다.
           </p>
           <p class="intro-detail" data-i18n="introDetail">
-            필요할 때 트레이를 열어 기록을 확인하고, 짧은 O/X 문제를 풀거나
-            메모를 남길 수 있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.
+            트레이에서 기록을 확인하고, 필요한 위젯만 꺼내 놓거나 메모를 남길 수
+            있습니다. 캐릭터는 화면에 띄우거나 꺼둘 수 있습니다.
           </p>
           <div class="hero-actions">
             <a class="button primary" href="#download"
@@ -134,14 +134,7 @@
               다른 기능을 사용할 수 있습니다.
             </p>
           </article>
-          <article>
-            <h3 data-i18n="learningTitle">오늘의 3문제</h3>
-            <p data-i18n="learningBody">
-              CS 분야별 O/X 문제를 한 번에 하나씩 풉니다. 해설과 용어 설명, 내
-              정답률을 확인하고 무한 모드로 더 풀 수 있습니다. 풀던 상태는
-              기기에 저장됩니다.
-            </p>
-          </article>
+          <article><h3 data-i18n="widgetsTitle">위젯 서랍</h3><p data-i18n="widgetsBody">티어, 활동 시간, 키 입력, AI 도구와 급여 중 원하는 항목만 표시합니다. 토글로 켜고 끄고, 서랍에서 항목을 끌어 순서를 바꿉니다. 표시 설정은 다음 실행에도 유지됩니다.</p></article>
           <article>
             <h3 data-i18n="notesTitle">마크다운 메모장</h3>
             <p data-i18n="notesBody">
@@ -153,20 +146,20 @@
         </div>
         <div class="screen-pair">
           <figure>
-            <a href="/assets/learning.png" target="_blank" rel="noreferrer"
+            <a href="/assets/widget-drawer.png" target="_blank" rel="noreferrer"
               ><img
-                src="/assets/learning.png"
-                alt="트레이 옆에서 한 문제씩 푸는 학습 화면"
-                data-alt="learningAlt"
+                src="/assets/widget-drawer.png"
+                alt="실제 트레이 옆에 열린 위젯 서랍 화면"
+                data-alt="widgetsAlt"
                 loading="lazy"
                 width="660"
                 height="480"
             /></a>
             <figcaption>
-              <strong data-i18n="learningCaption"
-                >메인 화면 옆에서 문제풀이</strong
-              ><span data-i18n="learningCaptionDetail"
-                >해설·용어 설명·풀이 기록</span
+              <strong data-i18n="widgetsCaption"
+                >필요한 항목만 보이는 트레이</strong
+              ><span data-i18n="widgetsCaptionDetail"
+                >원클릭 토글 · 드래그 정렬 · 표시 설정 저장</span
               >
             </figcaption>
           </figure>
@@ -296,8 +289,8 @@
           <article>
             <h3 data-i18n="storedTitle">기기에 저장하는 기록</h3>
             <p data-i18n="storedBody">
-              활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량, 학습
-              기록과 메모를 기기의 SQLite에 저장합니다. RunDev 계정이나 별도
+              활동 시간, 키를 누른 횟수, 연결한 AI 도구의 집계 사용량과 메모를
+              기기의 SQLite에 저장합니다. RunDev 계정이나 별도
               동기화 서버는 없습니다.
             </p>
           </article>
@@ -378,7 +371,7 @@
               AI 도구를 연결해야 사용할 수 있나요?
             </summary>
             <p data-i18n="faqAIAnswer">
-              아니요. 활동 기록, 급여, 학습, 메모장과 캐릭터는 AI 도구 연결 없이
+              아니요. 활동 기록, 급여, 메모장과 캐릭터는 AI 도구 연결 없이
               사용할 수 있습니다.
             </p>
           </details>
