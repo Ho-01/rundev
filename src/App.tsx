@@ -36,6 +36,7 @@ import { openNotes } from "./services/notes";
 import { useTrayWidgets } from "./hooks/useTrayWidgets";
 import { WidgetDrawer, trayWidgetNames } from "./components/WidgetDrawer";
 import type { TrayWidgetId } from "./services/trayWidgets";
+import { measureTrayWidgetHeight } from "./components/trayWidgetSizing";
 import { useDailyLearning } from "./hooks/useDailyLearning";
 import { useRunnerSpeech } from "./hooks/useRunnerSpeech";
 import { RunnerSpeech, type RunnerSpeechHandle } from "./components/RunnerSpeech";
@@ -604,16 +605,26 @@ export function App() {
   useEffect(() => {
     const content = contentRef.current;
     if (!content) return;
+    let lastHeight = 0;
+    let frame: number | null = null;
+    let disposed = false;
     const fit = () => {
-      // Widget changes scroll inside the fixed popover instead of resizing it.
-      void setMainWindowContentHeight(480).catch(() => {});
+      frame = null;
+      if (disposed || !widgets.ready) return;
+      const expanded = learningOpen || widgetDrawerOpen || statsExpanded || systemPanelExpanded || !!closingPanelSide;
+      const height = measureTrayWidgetHeight(content, expanded, systemSummaryPinned);
+      if (height === lastHeight) return;
+      lastHeight = height;
+      void setMainWindowContentHeight(height).catch(() => { lastHeight = 0; });
     };
+    const schedule = () => { if (!disposed && frame === null) frame = requestAnimationFrame(fit); };
     fit();
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(fit);
-    observer?.observe(content);
-    window.addEventListener("resize", fit);
-    return () => { observer?.disconnect(); window.removeEventListener("resize", fit); };
-  }, [learningOpen]);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    [content, ...content.querySelectorAll(".tray-widget-list, .runner-header, .tray-widget-footer")].forEach(element => observer?.observe(element));
+    window.addEventListener("resize", schedule);
+    void document.fonts?.ready.then(schedule);
+    return () => { disposed = true; if (frame !== null) cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("resize", schedule); };
+  }, [learningOpen, widgetDrawerOpen, statsExpanded, systemPanelExpanded, closingPanelSide, systemSummaryPinned, widgets.ready]);
 
   useEffect(() => {
     if (!expandedAiProvider) return;

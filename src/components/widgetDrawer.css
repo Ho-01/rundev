@@ -36,8 +36,8 @@
 .popover-main.tray-widget-main { display:flex; flex-direction:column; overflow:hidden; padding-bottom:0; }
 .tray-widget-main .popover-content { display:flex; flex-direction:column; flex:1; min-height:0; }
 .tray-widget-main .runner-header { flex-shrink:0; }
-.tray-widget-scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#45454e transparent; margin-top:6px; }
-.tray-widget-list { display:flex; flex-wrap:wrap; align-content:flex-start; gap:0; padding-right:4px; }
+.tray-widget-scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#45454e transparent; margin-top:6px; margin-right:-10px; }
+.tray-widget-list { display:flex; flex-wrap:wrap; align-content:flex-start; gap:0; padding-right:4px; width:var(--tray-widget-content-width, 294px); }
 .tray-widget { flex:1 1 100%; min-width:0; width:100%; padding-block:6px; border-top:1px solid rgba(255,255,255,.065); }
 .tray-widget--metric { flex:1 1 calc(50% - 1px); width:auto; padding-right:8px; }
 .tray-widget--metric + .tray-widget--metric { padding-left:8px; padding-right:0; }

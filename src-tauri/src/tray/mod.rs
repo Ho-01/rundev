@@ -474,7 +474,7 @@ fn fitted_main_window_height(
     work_area_height: Option<u32>,
     content_height: u32,
 ) -> u32 {
-    let desired = (f64::from(content_height.clamp(200, 1200)) * scale).ceil() as u32;
+    let desired = (f64::from(content_height.clamp(128, 1200)) * scale).ceil() as u32;
     let gap = (WORK_AREA_GAP * 2.0 * scale).ceil() as u32;
     work_area_height
         .map(|height| desired.min(height.saturating_sub(gap).max(1)))
@@ -496,7 +496,7 @@ pub(crate) fn set_main_window_content_height(
     app: &tauri::AppHandle,
     height: u32,
 ) -> Result<(), String> {
-    CONTENT_HEIGHT.store(height.clamp(200, 1200), Ordering::Relaxed);
+    CONTENT_HEIGHT.store(height.clamp(128, 1200), Ordering::Relaxed);
     let window = app
         .get_webview_window("main")
         .ok_or("main window is unavailable")?;
@@ -662,6 +662,9 @@ mod tests {
 
     #[test]
     fn fits_measured_content_and_clamps_to_monitor_work_area() {
+        assert_eq!(fitted_main_window_height(1.0, Some(800), 164), 164);
+        assert_eq!(fitted_main_window_height(1.5, Some(1200), 164), 246);
+        assert_eq!(fitted_main_window_height(1.0, Some(800), 0), 128);
         assert_eq!(fitted_main_window_height(1.0, Some(800), 446), 446);
         assert_eq!(fitted_main_window_height(1.5, Some(1200), 446), 669);
         assert_eq!(fitted_main_window_height(1.0, Some(430), 446), 414);
