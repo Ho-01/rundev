@@ -1,5 +1,9 @@
 # 네이티브 백엔드
 
+## 트레이 전환
+
+ADR 0070의 `tray::layout`이 트레이 표시 전 투명 캔버스를 배치하고, 표시 중에는 위치·크기를 유지한다. prepare/finish는 요청 세대를 검증해 시작·목표 화면의 입력 영역과 최종 입력 영역만 설정한다. Windows는 SetWindowRgn, 다른 플랫폼은 표시 중 커서의 일시적 입력 판정을 사용한다. `tray_widgets::Panels`는 독립적인 좌우 열림·요약 고정 상태를 app_settings에 저장한다. 활동·XP 원장은 변경하지 않는다.
+
 ## 로컬 메모장
 
 ADR 0063과 migration 0018의 `local_notepad`는 사용자가 직접 작성한 Markdown, 저장 revision, sticky/always_on_top 설정을 보관한다. `notes`는 Tauri와 무관한 DB 서비스이며 낡은 revision 쓰기와 2MB 초과 문서를 거부한다. 창 설정 갱신은 문서 revision·본문을 덮어쓰지 않는다. 본문은 로그·활동·XP에 사용하지 않는다.

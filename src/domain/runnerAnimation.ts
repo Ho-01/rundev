@@ -2,6 +2,7 @@ import motion from "../content/runner-motion.json";
 import type { RunnerId, RunnerSkinId } from "../types/activity";
 
 export type FrameClip = { frames: number[]; durations: number[] };
+export const flyingClip: FrameClip = motion.flying;
 export const heldClip: FrameClip = motion.grabbed;
 export const feedClip: FrameClip = motion.feeding;
 export const typingClip: FrameClip = motion.typing;

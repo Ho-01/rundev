@@ -51,6 +51,227 @@ static FILE_DROP_ACTIVE: AtomicBool = AtomicBool::new(false);
 static FOLLOW_PREFERENCES: std::sync::Mutex<FollowPreferences> =
     std::sync::Mutex::new(FollowPreferences::DEFAULT);
 
+static THROW: std::sync::Mutex<Option<ActiveThrow>> = std::sync::Mutex::new(None);
+static DRAG_TRACKER: std::sync::Mutex<Option<(Instant, crate::throw_motion::DragVelocity)>> =
+    std::sync::Mutex::new(None);
+static FINISHED_DRAG: AtomicU64 = AtomicU64::new(0);
+const THROW_EVENT: &str = "character-window-throw-changed";
+struct ActiveThrow {
+    preview_origin: Option<PhysicalPosition<i32>>,
+    motion: crate::throw_motion::Flight,
+    scale: f64,
+    tick: Instant,
+    emitted: Instant,
+}
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterThrowState {
+    flying: bool,
+    spin_rate: f64,
+    impacts: u32,
+}
+fn throw_view(active: &ActiveThrow) -> CharacterThrowState {
+    CharacterThrowState {
+        flying: true,
+        spin_rate: active.motion.spin * (active.motion.speed() / 800.0).clamp(0.15, 2.8),
+        impacts: active.motion.impacts,
+    }
+}
+#[tauri::command]
+pub fn get_character_throw_state() -> CharacterThrowState {
+    THROW
+        .lock()
+        .ok()
+        .and_then(|a| a.as_ref().map(throw_view))
+        .unwrap_or(CharacterThrowState {
+            flying: false,
+            spin_rate: 0.0,
+            impacts: 0,
+        })
+}
+fn cancel_throw(app: &AppHandle) {
+    let canceled = THROW.lock().map(|mut active| active.take()).unwrap_or(None);
+    if let Some(canceled) = canceled {
+        if let (Some(origin), Some(window)) =
+            (canceled.preview_origin, app.get_webview_window("character"))
+        {
+            let _ = window.set_position(origin);
+        }
+        let _ = app.emit(THROW_EVENT, get_character_throw_state());
+        emit_motion(app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+    }
+}
+fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
+    let window = app
+        .get_webview_window("character")
+        .ok_or("character window is unavailable")?;
+    if !window.is_visible().unwrap_or(false)
+        || FILE_DROP_ACTIVE.load(Ordering::Relaxed)
+        || RESIZING.load(Ordering::Relaxed)
+    {
+        return Ok(());
+    }
+    resize_character_window_centered(&window, window_logical_size())?;
+    let p = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+    let monitor = window
+        .current_monitor()
+        .map_err(|e| e.to_string())?
+        .ok_or("monitor is unavailable")?;
+    let area = monitor.work_area();
+    let gap = 2.0;
+    let bounds = Bounds {
+        left: area.position.x as f64 / scale + gap,
+        top: area.position.y as f64 / scale + gap,
+        right: (area.position.x as f64 + area.size.width as f64 - size.width as f64) / scale - gap,
+        bottom: (area.position.y as f64 + area.size.height as f64 - size.height as f64) / scale
+            - gap,
+    };
+    let motion = crate::throw_motion::Flight::new(
+        Point {
+            x: p.x as f64 / scale,
+            y: p.y as f64 / scale,
+        },
+        velocity,
+        bounds,
+    );
+    *THROW.lock().map_err(|e| e.to_string())? = Some(ActiveThrow {
+        preview_origin: None,
+        motion,
+        scale,
+        tick: Instant::now(),
+        emitted: Instant::now(),
+    });
+    emit_motion(app, true, if velocity.x < 0.0 { -1 } else { 1 });
+    let _ = app.emit(THROW_EVENT, get_character_throw_state());
+    Ok(())
+}
+#[tauri::command]
+pub fn preview_character_throw(app: AppHandle, vx: f64, vy: f64) -> Result<(), String> {
+    if !cfg!(debug_assertions) {
+        return Err("Throw preview requires a debug build".into());
+    }
+    if !vx.is_finite() || !vy.is_finite() {
+        return Err("Invalid throw velocity".into());
+    }
+    let speed = vx.hypot(vy);
+    if speed < crate::throw_motion::RELEASE_SPEED {
+        return Err("Preview throw is too slow".into());
+    }
+    let factor = (crate::throw_motion::MAX_SPEED / speed).min(1.0);
+    let origin = app
+        .get_webview_window("character")
+        .and_then(|w| w.outer_position().ok());
+    launch_throw(
+        &app,
+        Point {
+            x: vx * factor,
+            y: vy * factor,
+        },
+    )?;
+    if let Ok(mut active) = THROW.lock() {
+        if let Some(active) = active.as_mut() {
+            active.preview_origin = origin;
+        }
+    }
+    Ok(())
+}
+fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
+    let (position, live, notify, view, preview) = {
+        let mut guard = THROW.lock().ok()?;
+        let active = guard.as_mut()?;
+        let now = Instant::now();
+        let dt = now.duration_since(active.tick).as_secs_f64();
+        active.tick = now;
+        let impacts = active.motion.impacts;
+        let live = active.motion.step(dt);
+        let mut position = PhysicalPosition::new(
+            (active.motion.position.x * active.scale).round() as i32,
+            (active.motion.position.y * active.scale).round() as i32,
+        );
+        let notify = !live
+            || active.motion.impacts != impacts
+            || active.emitted.elapsed() >= Duration::from_millis(100);
+        if notify {
+            active.emitted = now;
+        }
+        let mut view = throw_view(active);
+        view.flying = live;
+        let preview = active.preview_origin.is_some();
+        if !live {
+            if let Some(origin) = active.preview_origin {
+                position = origin;
+            }
+            view.spin_rate = 0.0;
+            *guard = None;
+        }
+        (position, live, notify, view, preview)
+    };
+    if !DRAGGING.load(Ordering::Relaxed) {
+        let _ = window.set_position(position);
+    }
+    if notify {
+        let _ = app.emit(THROW_EVENT, view);
+    }
+    if !live {
+        emit_motion(app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
+    }
+    if !live && !preview {
+        let app = app.clone();
+        let pool = app.state::<AppState>().pool.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = save_current_position(&app, &pool).await;
+        });
+    }
+    Some(live)
+}
+fn sample_drag(window: &tauri::WebviewWindow) {
+    if let Ok(p) = window.cursor_position() {
+        if let Ok(mut tracker) = DRAG_TRACKER.lock() {
+            if let Some((start, history)) = tracker.as_mut() {
+                history.sample(start.elapsed().as_millis() as u64, Point { x: p.x, y: p.y });
+            }
+        }
+    }
+}
+fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
+    let session = DRAG_SESSION.load(Ordering::SeqCst);
+    let previous = FINISHED_DRAG.load(Ordering::SeqCst);
+    if session == 0
+        || previous >= session
+        || FINISHED_DRAG
+            .compare_exchange(previous, session, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+    {
+        return Ok(());
+    }
+    DRAGGING.store(false, Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window("character") {
+        sample_drag(&window);
+        let velocity = DRAG_TRACKER
+            .lock()
+            .ok()
+            .and_then(|mut h| h.take())
+            .and_then(|(_, mut h)| {
+                if cancel {
+                    None
+                } else {
+                    h.release_scaled(window.scale_factor().unwrap_or(1.0))
+                }
+            });
+        resize_character_window_centered(&window, window_logical_size())?;
+        if let Some(velocity) = velocity {
+            launch_throw(app, velocity)?;
+        }
+    } else {
+        if let Ok(mut h) = DRAG_TRACKER.lock() {
+            *h = None;
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn get_follow_preferences() -> FollowPreferences {
     *FOLLOW_PREFERENCES
@@ -324,6 +545,10 @@ pub async fn set_visible(
     }
     save_setting(&state.pool, VISIBLE_KEY, visible.to_string()).await?;
     if !visible {
+        cancel_throw(&app);
+        if let Ok(mut h) = DRAG_TRACKER.lock() {
+            *h = None;
+        }
         DRAGGING.store(false, Ordering::Relaxed);
         RESIZING.store(false, Ordering::Relaxed);
         FILE_DROP_ACTIVE.store(false, Ordering::Relaxed);
@@ -370,6 +595,7 @@ pub fn start_pointer_follower(app: AppHandle) {
             ^ 0x9e37_79b9;
         loop {
             let Some(window) = app.get_webview_window("character") else {
+                cancel_throw(&app);
                 quiet_planner.interrupt();
                 quiet_segment = None;
                 quiet_hold = None;
@@ -379,6 +605,7 @@ pub fn start_pointer_follower(app: AppHandle) {
                 continue;
             };
             if !window.is_visible().unwrap_or(false) {
+                cancel_throw(&app);
                 quiet_planner.interrupt();
                 quiet_segment = None;
                 quiet_hold = None;
@@ -388,6 +615,33 @@ pub fn start_pointer_follower(app: AppHandle) {
                 }
                 last_position = None;
                 tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                continue;
+            }
+
+            if DRAGGING.load(Ordering::Relaxed)
+                || RESIZING.load(Ordering::Relaxed)
+                || FILE_DROP_ACTIVE.load(Ordering::Relaxed)
+                || CONTEXT_MENU_OPEN.load(Ordering::Relaxed)
+            {
+                cancel_throw(&app);
+            }
+            let throw_tick = Instant::now();
+            if let Some(live) = tick_throw(&app, &window) {
+                quiet_planner.interrupt();
+                quiet_segment = None;
+                quiet_hold = None;
+                quiet_follow_origin = None;
+                roam_segment = None;
+                companion.reset();
+                last_position = None;
+                was_dragging = false;
+                if !live {
+                    next_roam_at = Instant::now() + Duration::from_millis(900);
+                }
+                let wait = Duration::from_nanos(16_666_667).saturating_sub(throw_tick.elapsed());
+                if !wait.is_zero() {
+                    tokio::time::sleep(wait).await;
+                }
                 continue;
             }
 
@@ -825,6 +1079,7 @@ fn next_roam_segment(
 
 #[tauri::command]
 pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
+    cancel_throw(&app);
     let window = app
         .get_webview_window("character")
         .ok_or_else(|| "character window is unavailable".to_string())?;
@@ -836,6 +1091,9 @@ pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
     resize_character_window_centered(&window, window_logical_size() * scale)?;
     let session = DRAG_SESSION.fetch_add(1, Ordering::Relaxed) + 1;
     DRAGGING.store(true, Ordering::Relaxed);
+    *DRAG_TRACKER.lock().map_err(|e| e.to_string())? =
+        Some((Instant::now(), crate::throw_motion::DragVelocity::default()));
+    sample_drag(&window);
     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     tauri::async_runtime::spawn(async move {
         loop {
@@ -843,8 +1101,11 @@ pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
             {
                 return;
             }
+            if let Some(window) = app.get_webview_window("character") {
+                sample_drag(&window);
+            }
             if !primary_mouse_button_pressed() {
-                DRAGGING.store(false, Ordering::Relaxed);
+                let _ = complete_drag(&app, false);
                 let _ = app.emit(DRAG_END_EVENT, ());
                 return;
             }
@@ -856,16 +1117,17 @@ pub fn begin_character_drag(scale: f64, app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn end_character_drag(app: AppHandle) -> Result<(), String> {
-    DRAGGING.store(false, Ordering::Relaxed);
-    DRAG_SESSION.fetch_add(1, Ordering::Relaxed);
-    if let Some(window) = app.get_webview_window("character") {
-        resize_character_window_centered(&window, window_logical_size())?;
+    // Native OS drags may cancel the browser pointer before the physical button
+    // is released. The native sampler remains authoritative in that case.
+    if DRAGGING.load(Ordering::Relaxed) && primary_mouse_button_pressed() {
+        return Ok(());
     }
-    Ok(())
+    complete_drag(&app, false)
 }
 
 #[tauri::command]
 pub fn resize_character_window(size: f64, app: AppHandle) -> Result<f64, String> {
+    cancel_throw(&app);
     let window = app
         .get_webview_window("character")
         .ok_or_else(|| "character window is unavailable".to_string())?;
@@ -902,6 +1164,7 @@ pub async fn finish_character_resize(
 
 #[tauri::command]
 pub async fn begin_character_file_drop(app: AppHandle) -> Result<(), String> {
+    cancel_throw(&app);
     let window = app
         .get_webview_window("character")
         .ok_or_else(|| "character window is unavailable".to_string())?;
@@ -937,6 +1200,7 @@ pub fn trash_dropped_files(paths: Vec<String>) -> Result<u32, String> {
 
 #[tauri::command]
 pub fn show_context_menu(app: AppHandle) -> Result<(), String> {
+    cancel_throw(&app);
     let window = app
         .get_webview_window("character")
         .ok_or_else(|| "character window is unavailable".to_string())?;
@@ -1283,6 +1547,11 @@ pub async fn save_position(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<(), String> {
+    // A native drag can return after the release watcher launched the flight.
+    // Persist its resting position in tick_throw, never an in-flight point.
+    if get_character_throw_state().flying {
+        return Ok(());
+    }
     save_current_position(&app, &state.pool).await
 }
 

@@ -23,6 +23,9 @@ def main():
         if hashlib.sha256(p.read_bytes()).hexdigest()!=record['outputSha256']:failures.append(prefix+': hash')
         box=im.getchannel('A').getbbox()
         if not box or min(box[0],box[1],256-box[2],256-box[3])<8:failures.append(prefix+': clipping/padding')
+        if record['file'].startswith('flight'):
+            yy,xx=np.where(a[:,:,3]>0)
+            if len(xx) and np.max(np.hypot(xx-128,yy-128))>121:failures.append(prefix+': rotated clipping')
         if record['variant'].startswith('coding-chubby-cat'):soft_frames+=1;continue
         pixel_frames+=1
         if not set(np.unique(a[:,:,3])).issubset({0,255}):failures.append(prefix+': non-binary alpha')
@@ -32,7 +35,7 @@ def main():
         labels,n=ndi.label(a[:,:,3]>0,np.ones((3,3)));sizes=np.bincount(labels.ravel())[1:]
         if np.any(sizes<=4):failures.append(prefix+': isolated pixel cluster')
     for variant in manifest['variants']:
-        for action in ['idle','typing','roaming','left','grabbed','ready','feeding','reaction']:
+        for action in ['idle','typing','roaming','left','grabbed','ready','feeding','reaction','flying']:
             dest=OUT/'rendered'/variant['id']/action
             data=json.loads((dest/'animation.json').read_text());gif=Image.open(dest/'animation.gif')
             duration=0
@@ -52,13 +55,13 @@ def main():
         base=np.array(frames[0].crop(region));changed=[int(np.any(np.array(frame.crop(region))!=base,axis=2).sum()) for frame in frames]
         panels.append({'variant':variant['id'],'stationaryCore':region,'changedPixels':changed})
         if any(changed):failures.append(variant['id']+': monitor pixels move')
-    if len(manifest['variants'])-len(preview_ids)!=11 or len(manifest['records'])!=177:failures.append('roster/frame count')
+    if len(manifest['variants'])-len(preview_ids)!=11 or len(manifest['records'])!=210:failures.append('roster/frame count')
     if any(v['id']=='coding-fish' for v in manifest['variants']):failures.append('removed fish remains')
     if 'coding-vtuber/santa' in preview_ids:failures.append('Santa was not promoted to runtime')
     pool='coding-hacker/pool-party'
     if any(item['id']==pool for item in manifest['variants']):
         records=[record for record in manifest['records'] if record['variant']==pool]
-        if len(records)!=19:failures.append(pool+': full skin does not contain 19 poses')
+        if len(records)!=22:failures.append(pool+': full skin does not contain 22 poses')
         if pool in preview_ids:failures.append(pool+': approved skin not in runtime')
         files=manifest['motion']['runners'][pool]['walkFiles']
         frames=[Image.open(variant_root(pool)/file).convert('RGBA') for file in files]
@@ -75,7 +78,7 @@ def main():
     for variant in ['coding-cat/space-cat','coding-shrimp/crispy-shrimp']:
         if not any(item['id']==variant for item in manifest['variants']):continue
         records=[r for r in manifest['records'] if r['variant']==variant]
-        if len(records)!=15:failures.append(variant+': incomplete preview poses')
+        if len(records)!=18:failures.append(variant+': incomplete preview poses')
         if variant in preview_ids:failures.append(variant+': approved skin missing from runtime')
         centers=[]
         for file in ['roam.png','roam-02.png','roam-03.png','roam-04.png']:

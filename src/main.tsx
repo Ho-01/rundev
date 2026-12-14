@@ -30,6 +30,8 @@ if (isCharacterWindow || isSalaryWindow) {
   document.body.classList.add("character-body");
 }
 
+if (!isCharacterWindow && !isSalaryWindow && !isNotesWindow) document.documentElement.classList.add("tray-canvas");
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Suspense fallback={null}><View /></Suspense>

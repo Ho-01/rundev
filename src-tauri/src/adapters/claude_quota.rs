@@ -117,6 +117,7 @@ impl Failure {
 struct Credential {
     token: Zeroizing<String>,
     source: Source,
+    expired_hint: bool,
 }
 fn parse_credential(text: &str, source: Source, now_ms: i64) -> Result<Credential, Failure> {
     #[derive(Deserialize)]
@@ -138,13 +139,10 @@ fn parse_credential(text: &str, source: Source, now_ms: i64) -> Result<Credentia
     if parsed.oauth.access_token.trim().is_empty() {
         return Err(Failure::new(Code::Missing, source));
     }
-    if parsed
+    let expired_hint = parsed
         .oauth
         .expires_at
-        .is_some_and(|expiry| expiry > 0 && expiry <= now_ms)
-    {
-        return Err(Failure::new(Code::Expired, source));
-    }
+        .is_some_and(|expiry| expiry > 0 && expiry <= now_ms);
     if parsed
         .oauth
         .scopes
@@ -155,6 +153,7 @@ fn parse_credential(text: &str, source: Source, now_ms: i64) -> Result<Credentia
     Ok(Credential {
         token: Zeroizing::new(parsed.oauth.access_token.to_owned()),
         source,
+        expired_hint,
     })
 }
 
@@ -217,13 +216,40 @@ async fn selected_keychain_text(location: &Location) -> Result<Option<Zeroizing<
         .filter(|v| !v.is_empty())
         .or_else(|| std::env::var("LOGNAME").ok().filter(|v| !v.is_empty()))
         .ok_or_else(|| Failure::new(Code::KeychainUnavailable, Source::Keychain))?;
-    if let Some(text) = keychain_text(&location.service, &user).await? {
-        return Ok(Some(text));
+    let primary = keychain_text(&location.service, &user).await?;
+    let now = chrono::Utc::now().timestamp_millis();
+    if user != "claude-code-user"
+        && primary
+            .as_ref()
+            .is_none_or(|text| needs_alternative(text, now))
+    {
+        let legacy = keychain_text(&location.service, "claude-code-user").await?;
+        return Ok(prefer_live_keychain(primary, legacy, now));
     }
-    if user != "claude-code-user" {
-        return keychain_text(&location.service, "claude-code-user").await;
+    Ok(primary)
+}
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn needs_alternative(text: &str, now: i64) -> bool {
+    match parse_credential(text, Source::Keychain, now) {
+        Ok(value) => value.expired_hint,
+        Err(failure) => failure.code == Code::Missing,
     }
-    Ok(None)
+}
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn prefer_live_keychain(
+    primary: Option<Zeroizing<String>>,
+    legacy: Option<Zeroizing<String>>,
+    now: i64,
+) -> Option<Zeroizing<String>> {
+    if primary.is_none() {
+        return legacy;
+    }
+    if legacy.as_ref().is_some_and(|text| {
+        parse_credential(text, Source::Keychain, now).is_ok_and(|value| !value.expired_hint)
+    }) {
+        return legacy;
+    }
+    primary
 }
 #[cfg(not(target_os = "macos"))]
 async fn selected_keychain_text(
@@ -238,7 +264,21 @@ where
     F: FnOnce() -> Result<Zeroizing<String>, Failure>,
 {
     if let Some(text) = keychain.await? {
-        return parse_credential(&text, Source::Keychain, now_ms);
+        let primary = parse_credential(&text, Source::Keychain, now_ms);
+        // A stale/cleared item can survive a CLI refresh written to the file.
+        // Stay within the selected profile; never bypass denied keychain access.
+        if matches!(&primary,Ok(value) if value.expired_hint)
+            || matches!(&primary,Err(failure) if failure.code==Code::Missing)
+        {
+            if let Ok(candidate) =
+                file().and_then(|text| parse_credential(&text, Source::File, now_ms))
+            {
+                if !candidate.expired_hint {
+                    return Ok(candidate);
+                }
+            }
+        }
+        return primary;
     }
     parse_credential(&file()?, Source::File, now_ms)
 }
@@ -381,10 +421,25 @@ where
         let refreshed = load().await?;
         // Let Claude Code own token rotation. Never refresh or overwrite it ourselves.
         if refreshed.token.as_str() != credential.token.as_str() {
-            return request_quota(client, endpoint, &refreshed).await;
+            return confirm_expiration(
+                request_quota(client, endpoint, &refreshed).await,
+                &refreshed,
+            );
         }
     }
-    result
+    confirm_expiration(result, &credential)
+}
+fn confirm_expiration(
+    result: Result<Vec<UsageWindow>, Failure>,
+    credential: &Credential,
+) -> Result<Vec<UsageWindow>, Failure> {
+    result.map_err(|failure| {
+        if failure.code == Code::Unauthorized && credential.expired_hint {
+            Failure::http(Code::Expired, credential.source, 401)
+        } else {
+            failure
+        }
+    })
 }
 pub(super) async fn fetch() -> Result<Vec<UsageWindow>, String> {
     let result = async {
@@ -536,15 +591,103 @@ mod tests {
         let expired = Zeroizing::new(
             r#"{"claudeAiOauth":{"accessToken":"fake-old","expiresAt":1}}"#.to_string(),
         );
-        let error = select_credentials(
+        let selected = select_credentials(
             std::future::ready(Ok(Some(expired))),
-            || panic!("must not switch from authoritative store"),
+            || Err(Failure::new(Code::Missing, Source::File)),
             2,
         )
         .await
-        .err()
+        .ok()
         .unwrap();
-        assert_eq!(error.code, Code::Expired);
+        assert!(selected.expired_hint);
+        assert_eq!(selected.source, Source::Keychain);
+    }
+    #[tokio::test]
+    async fn expired_or_cleared_keychain_does_not_shadow_a_live_file_in_the_same_profile() {
+        for token in ["fake-old", ""] {
+            let old = Zeroizing::new(
+                serde_json::json!({"claudeAiOauth":{"accessToken":token,"expiresAt":1}})
+                    .to_string(),
+            );
+            let selected = select_credentials(
+                std::future::ready(Ok(Some(old))),
+                || Ok(login("fake-current-file")),
+                2,
+            )
+            .await
+            .ok()
+            .unwrap();
+            assert_eq!(selected.source, Source::File);
+            assert_eq!(selected.token.as_str(), "fake-current-file");
+            assert!(!selected.expired_hint);
+        }
+        let expired = || {
+            Zeroizing::new(
+                r#"{"claudeAiOauth":{"accessToken":"fake-stale","expiresAt":1}}"#.to_owned(),
+            )
+        };
+        let selected =
+            select_credentials(std::future::ready(Ok(Some(expired()))), || Ok(expired()), 2)
+                .await
+                .ok()
+                .unwrap();
+        assert_eq!(selected.source, Source::Keychain);
+        assert!(selected.expired_hint);
+    }
+    #[test]
+    fn only_a_live_scoped_legacy_item_replaces_a_stale_current_user_item() {
+        let expired = || {
+            Zeroizing::new(
+                r#"{"claudeAiOauth":{"accessToken":"fake-stale","expiresAt":1}}"#.to_owned(),
+            )
+        };
+        assert!(needs_alternative(&expired(), 2));
+        assert!(!needs_alternative(&login("fake-live"), 2));
+        let selected =
+            prefer_live_keychain(Some(expired()), Some(login("fake-legacy")), 2).unwrap();
+        assert_eq!(
+            parse_credential(&selected, Source::Keychain, 2)
+                .ok()
+                .unwrap()
+                .token
+                .as_str(),
+            "fake-legacy"
+        );
+        let selected = prefer_live_keychain(Some(expired()), Some(expired()), 2).unwrap();
+        assert!(
+            parse_credential(&selected, Source::Keychain, 2)
+                .ok()
+                .unwrap()
+                .expired_hint
+        );
+    }
+    #[tokio::test]
+    async fn stored_expiry_cannot_block_a_server_valid_token_or_hide_other_http_errors() {
+        for (status, body, expected) in [
+            (200, QUOTA, None),
+            (401, "{}", Some(Code::Expired)),
+            (429, "{}", Some(Code::RateLimited)),
+        ] {
+            let (url, count, task) = server(vec![(status, "application/json", body)]).await;
+            let result = fetch_with_credentials(&client(), &url, || {
+                std::future::ready(parse_credential(
+                    r#"{"claudeAiOauth":{"accessToken":"fake-clock-skew","expiresAt":1}}"#,
+                    Source::Keychain,
+                    2,
+                ))
+            })
+            .await;
+            match expected {
+                None => assert!(result.is_ok()),
+                Some(code) => {
+                    let failure = result.err().unwrap();
+                    assert_eq!(failure.code, code);
+                    assert_eq!(failure.status, Some(status));
+                }
+            }
+            assert_eq!(count.load(Ordering::SeqCst), 1);
+            task.abort();
+        }
     }
     #[test]
     fn credential_validation_and_diagnostics_never_expose_raw_values() {

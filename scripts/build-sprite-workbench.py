@@ -173,6 +173,30 @@ def rendered_exports(variant):
                 typing=MOTION['effects']['typing'];dy=-typing['liftPx'] if index%2==0 else 0;angle=(-typing['tiltDeg'] if index==0 else typing['tiltDeg'] if index==2 else 0)
             frames.append(pose(load(source,frame),dx,dy,flip,profile['heldScale'] if action=='grabbed' else 1,angle))
         exports(frames,durations,OUT/'rendered'/variant/action)
+    if (OUT/'improved'/variant/'flying/00.png').exists():
+        clip=MOTION['flying'];times=list(range(0,700,40));frames=[]
+        for ms in times:
+            time=ms%sum(clip['durations']);index=0
+            for frame,delay in zip(clip['frames'],clip['durations']):
+                if time<delay:index=frame;break
+                time-=delay
+            frames.append(pose(load('flying',index),angle=ms/700*360))
+        exports(frames,[b-a for a,b in zip(times,times[1:]+[700])],OUT/'rendered'/variant/'flying')
+
+
+def publish_flights(manifest):
+    manifest['motion']=MOTION
+    for item in manifest['variants']:
+        variant=item['id'];files=['flight.png','flight-2.png','flight-3.png']
+        paths=[NORMAL/variant/file for file in files]
+        if not all(p.exists() for p in paths):raise ValueError('Missing flight poses: '+variant)
+        frames=[Image.open(p).convert('RGBA') for p in paths]
+        for side in ['original','improved']:exports(frames,[140]*3,OUT/side/variant/'flying')
+        for field in ['actions','originalActions']:item[field]['flying']={'count':3,'durations':[140]*3}
+        manifest['records']=[r for r in manifest['records'] if not (r['variant']==variant and r['file'] in files)]
+        for path,file,frame in zip(paths,files,frames):
+            manifest['records'].append({'variant':variant,'file':file,'sourceSha256':hashlib.sha256((RETOUCHED/variant/file).read_bytes()).hexdigest(),'outputSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'retouched':True,'scale':1,'bounds':bounds(frame)})
+        rendered_exports(variant)
 
 def pack_review():
     with zipfile.ZipFile(OUT/'rundev-sprites-review.zip','w',zipfile.ZIP_DEFLATED) as archive:
@@ -196,10 +220,15 @@ def publish_skin_concepts(manifest):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--refresh-motion',action='store_true')
-    parser.add_argument('--variant',choices=list(NAMES)+list(TRIALS));args=parser.parse_args()
+    parser.add_argument('--variant',choices=list(NAMES)+list(TRIALS));parser.add_argument('--flight-only',action='store_true');args=parser.parse_args()
+    if args.flight_only:
+        manifest=json.loads((OUT/'manifest.json').read_text(encoding='utf-8'));publish_flights(manifest)
+        (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
+        for file in ['index.html','preview.js','preview.css','effects.css']:shutil.copy2(ROOT/'scripts/sprite-workbench'/file,OUT/file)
+        pack_review();print('Published 33 flight poses; existing runtime pixels preserved');return
     if args.refresh_motion:
         manifest=json.loads((OUT/'manifest.json').read_text(encoding='utf-8'));manifest['motion']=MOTION
-        for item in manifest['variants']:rendered_exports(item['id'])
+        publish_flights(manifest)
         publish_skin_concepts(manifest)
         (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
         for file in ['index.html','preview.js','preview.css','effects.css']:shutil.copy2(ROOT/'scripts/sprite-workbench'/file,OUT/file)
@@ -272,6 +301,7 @@ def main():
             exports(cleaned,item['actions'][action]['durations'],OUT/'improved'/variant/action)
         rendered_exports(variant)
         manifest['variants'].append(item)
+    publish_flights(manifest)
     manifest['variants'].sort(key=lambda item:list(NAMES|TRIALS).index(item['id']))
     publish_skin_concepts(manifest)
     (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')

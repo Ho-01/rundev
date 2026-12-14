@@ -4,15 +4,13 @@ mod appearance;
 mod character_salary;
 mod character_window;
 mod commands;
-mod daily_learning;
 mod database;
 mod diagnostics;
 mod file_drop;
 mod host_metrics;
 mod keyboard;
-mod learning;
-mod learning_window;
 mod notes;
+mod notes_export;
 mod notes_window;
 mod pointer_companion;
 mod progression;
@@ -20,7 +18,9 @@ mod quiet_space;
 mod runner_skins;
 mod salary;
 mod screen_space;
+mod throw_motion;
 mod tray;
+mod tray_widgets;
 mod whip;
 mod window_lifecycle;
 mod window_pointer;
@@ -45,6 +45,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_menu_event(|app, event| match event.id().as_ref() {
             "character-follow-pointer" => {
@@ -168,26 +169,17 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             notes_window::open_notes,
+            commands::get_tray_widgets,
+            commands::set_tray_widgets,
             notes_window::get_note,
             notes_window::save_note,
+            notes_window::export_note,
             notes_window::set_note_mode,
             notes_window::hide_notes,
             commands::get_activity_apps,
             commands::set_activity_app,
             commands::reset_activity_apps,
             commands::discover_activity_apps,
-            learning_window::open_learning,
-            commands::open_learning_practice,
-            commands::answer_learning_practice,
-            commands::next_learning_practice,
-            commands::get_daily_learning,
-            commands::answer_daily_learning,
-            commands::next_daily_learning,
-            learning_window::take_learning_request,
-            commands::get_learning_completions,
-            commands::get_learning_stats,
-            commands::record_learning_completions,
-            learning_window::open_learning_reference,
             commands::get_accent_theme,
             commands::set_accent_theme,
             commands::get_salary_settings,
@@ -231,6 +223,8 @@ pub fn run() {
             character_window::save_position,
             character_window::show_context_menu,
             character_window::begin_character_drag,
+            character_window::get_character_throw_state,
+            character_window::preview_character_throw,
             character_window::end_character_drag,
             character_window::resize_character_window,
             character_window::finish_character_resize,
@@ -242,6 +236,11 @@ pub fn run() {
             commands::set_host_metrics_mode,
             commands::set_system_panel_expanded,
             commands::set_main_window_content_height,
+            commands::get_tray_panels,
+            commands::set_tray_panels,
+            commands::prepare_tray_layout,
+            commands::finish_tray_layout,
+            commands::set_tray_test_mode,
             commands::get_whip_stats,
             commands::record_whip,
             commands::preview_xp_coupon,

@@ -155,8 +155,28 @@ macOS:
 
 ## 자동 검증
 
+### Windows 트레이 전환의 실제 창 검사
+
+트레이 캔버스·패널 전환 변경은 브라우저 미리보기만으로 끝내지 않는다. 개발 빌드를 WebView2 CDP에 연결해 실제 창 위치/크기, 메인 좌표, 투명 배경, 전환 프레임 간격을 검사한다. 빌드·테스트를 병행하면 프레임 계측을 왜곡하므로 모두 끝난 뒤 실행한다.
+
+```powershell
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1'
+npm.cmd run tauri -- dev --no-watch
+# 트레이를 열고, 별도 터미널에서 실행
+node scripts/check-tray-canvas.cjs
+node scripts/check-tray-canvas.cjs --rapid
+```
+
+이 검사는 개발 빌드에서만 허용되는 `set_tray_test_mode`로 검사 중 창의 자동 숨김을 잠시 막는다. 배포 빌드에서는 해당 명령을 거부한다. Core 창 표시·포커스 권한을 추가하지 않는다. 현재 위젯과 패널 표시 설정을 `tmp/tray-canvas-preferences-backup.json`에 백업하고 finally에서 복원한다. 앱이 중단되면 백업을 보존하고 설정을 복원한 뒤 재검사한다. 검사 종료 후 앱을 종료하고 환경 변수를 제거한 일반 로컬 앱으로 다시 기동한다. CDP 포트는 배포 설정에 포함하지 않는다.
+
+```powershell
+Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+```
+
 - `CI`: PR과 `main` 푸시에서 Windows 빌드, 프론트/Rust 테스트, 버전 일치와 npm
   audit을 검사한다.
 - `macOS test build`: 릴리스 태그에서 Apple Silicon과 Intel용 DMG를 각각 만든다.
 - `Release RunDev`: `v*` 태그에서 태그와 앱 버전을 확인하고 Windows NSIS와 macOS
   두 macOS DMG를 GitHub Release 자산으로 업로드한다.
+
+작은 트레이의 모달·메뉴와 던지기는 같은 개발용 CDP 환경에서 `node scripts/check-desktop-interactions.cjs`로 검사한다. 4개 패널 조합에서 모달·메뉴의 경계와 높이 복원을 확인하고 캐릭터 비행·감속·벽 반사·파일 드롭 취소를 검증한다. 테스트용 비행은 위치를 원상 복원하며 비행 전 설정을 보존한다.

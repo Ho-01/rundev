@@ -2,8 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { pointerFoilHandlers, spinTierBadge } from "./components/pointerFoil";
 import {
   Clock3,
-  Check,
-  BookOpen,
+  Pencil,
   Cpu,
   Crown,
   Bug,
@@ -30,9 +29,12 @@ import {
   X
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
-import { subscribeLearningRequests } from "./services/learning";
 import { openNotes } from "./services/notes";
-import { useDailyLearning } from "./hooks/useDailyLearning";
+import { useTrayLayout } from "./hooks/useTrayLayout";
+import { useTrayWidgets } from "./hooks/useTrayWidgets";
+import { WidgetDrawer, trayWidgetNames } from "./components/WidgetDrawer";
+import type { TrayWidgetId } from "./services/trayWidgets";
+import { measureTrayWidgetHeight } from "./components/trayWidgetSizing";
 import { useRunnerSpeech } from "./hooks/useRunnerSpeech";
 import { RunnerSpeech, type RunnerSpeechHandle } from "./components/RunnerSpeech";
 import { tierEmblemAsset } from "./assets/emblems";
@@ -54,13 +56,11 @@ import {
   WHIP_COOLDOWN_MS,
   subscribeFocusActivity,
   subscribeKeyboardActivity,
-  setSystemPanelExpanded as resizeSystemPanel,
   subscribeSystemStats,
   subscribeUsageRefreshed,
   isMainWindowActive,
   subscribeMainWindowActivity,
-  setHostMetricsMode,
-  setMainWindowContentHeight
+  setHostMetricsMode
 } from "./services/rundev";
 import {
   getCharacterWindowState,
@@ -104,7 +104,6 @@ import type {
   ,TraitProgress
 } from "./types/activity";
 import { runnerFrames as framesForRunner } from "./assets/runners";
-const DailyLearning = lazy(() => import("./components/DailyLearning").then(module => ({ default: module.DailyLearning })));
 const StatsPanel = lazy(() => import("./components/StatsPanel").then((module) => ({ default: module.StatsPanel })));
 const TraitDialog = lazy(() => import("./components/TraitDialog").then((module) => ({ default: module.TraitDialog })));
 const RunnerCollectionDialog = lazy(() => import("./components/RunnerCollectionDialog").then((module) => ({ default: module.RunnerCollectionDialog })));
@@ -114,8 +113,6 @@ import openAiIcon from "./assets/providers/openai.svg";
 
 const KEYBOARD_PERMISSION_REPAIR_PENDING_KEY =
   "keyboard.macos.permissionRepairPending";
-const PANEL_TRANSITION_MS = 180;
-type ExpandedPanelSide = "left" | "right";
 import claudeIcon from "./assets/providers/claude.svg";
 import cursorIcon from "./assets/providers/cursor.svg";
 import packageJson from "../package.json";
@@ -176,20 +173,12 @@ function formatRequestUnits(requests: number | null | undefined) {
   }).format(requests);
 }
 
-function formatRemainingMinutes(seconds: number) {
-  return `${Math.max(1, Math.ceil(seconds / 60))}분`;
-}
-
 function formatSyncTime(value: string | null | undefined) {
   if (!value) return "동기화 중";
   return new Intl.DateTimeFormat("ko-KR", {
     hour: "2-digit",
     minute: "2-digit"
   }).format(new Date(value));
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="section-title">{children}</h2>;
 }
 
 function ProviderInlineDetails({
@@ -341,16 +330,12 @@ function GrowthSummary({
   level,
   xpIntoLevel,
   xpForNextLevel,
-  nextGoal,
-  nextGoalRewardXp,
   availableTraitPoints,
   onOpenTraits
 }: {
   level: number;
   xpIntoLevel: number;
   xpForNextLevel: number;
-  nextGoal: string;
-  nextGoalRewardXp: number;
   availableTraitPoints: number;
   onOpenTraits: () => void;
 }) {
@@ -374,10 +359,6 @@ function GrowthSummary({
         <span><b>{xpIntoLevel} / {xpForNextLevel} XP</b><small>다음 레벨까지 {remainingXp} XP</small></span>
         <Meter value={progress} />
       </button>
-    </div>
-    <div className="growth-next-goal">
-      <span><small>다음 목표 : </small>{nextGoal}</span>
-      <b>{formatRewardXp(nextGoalRewardXp)}</b>
     </div>
   </section>;
 }
@@ -481,12 +462,10 @@ export function App() {
   const [speechOpen, setSpeechOpen] = useState(false);
   const speechRef = useRef<RunnerSpeechHandle>(null);
   const closeSpeech = useCallback(() => setSpeechOpen(false), []);
-  const [learningOpen, setLearningOpen] = useState(() => new URLSearchParams(window.location.search).get("view") === "learning");
-  const learning = useDailyLearning(mainWindowActive);
-  const learningCompleted = !!learning.session && learning.session.cursor === learning.session.questionIds.length;
-  const learningStarted = !!learning.session && (learning.session.cursor > 0 || learning.session.answer !== null);
-  const learningProgress = learning.session ? Math.min(learning.session.cursor + (learning.session.answer === null ? 0 : 1), learning.session.questionIds.length) : 0;
-  const leaveLearning = useCallback(() => setLearningOpen(false), []);
+  const [widgetDrawerOpen, setWidgetDrawerOpen] = useState(false);
+  const widgets = useTrayWidgets();
+  const salaryWidgetVisible = widgets.ready && widgets.layout.widgets.some(widget => widget.id === "salary" && widget.enabled);
+  const widgetDrawerButton = useRef<HTMLButtonElement>(null);
   const usageLimits = useUsageLimits(mainWindowActive);
   const salarySnapshot = useSalarySnapshot(mainWindowActive);
   const todaySalaryLabel = salarySnapshot
@@ -532,22 +511,14 @@ export function App() {
   const [whipSaveError, setWhipSaveError] = useState(false);
   const [lastWhipAt, setLastWhipAt] = useState(0);
   const [whipVariant, setWhipVariant] = useState<"a" | "b">("a");
-  const [systemPanelExpanded, setSystemPanelExpanded] = useState(
-    () => localStorage.getItem("rundev.systemPanelExpanded") === "true"
-  );
-  const [closingPanelSide, setClosingPanelSide] = useState<ExpandedPanelSide | null>(null);
-  const [systemSummaryPinned, setSystemSummaryPinned] = useState(
-    () => localStorage.getItem("rundev.systemSummaryPinned") === "true"
-  );
-  const [statsExpanded, setStatsExpanded] = useState(false);
-  const systemSummaryPinnedRef = useRef(systemSummaryPinned);
-  const nativeLayoutInitialized = useRef(false);
-  const previousLearningLayout = useRef(learningOpen);
+  const [homeHeight, setHomeHeight] = useState(480);
+  const [overlayHeightRequired, setOverlayHeightRequired] = useState(false);
+  const layout = useTrayLayout(homeHeight, widgetDrawerOpen, mainWindowActive, widgets.ready, overlayHeightRequired);
+  const { left: statsExpanded, right: systemPanelExpanded, summaryPinned: systemSummaryPinned } = layout.panels;
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<ActivityStats | null>(null);
   const [traitProgress, setTraitProgress] = useState<TraitProgress | null>(null);
   const [traitDialogOpen, setTraitDialogOpen] = useState(false);
-  const [overlayHeight, setOverlayHeight] = useState(520);
   const [xpGainFx, setXpGainFx] = useState<number | null>(() =>
     new URLSearchParams(window.location.search).has("showXpFx") ? 10 : null
   );
@@ -556,8 +527,7 @@ export function App() {
   const whipCrackRef = useRef<WhipCrackApi>(null);
   const runnerRef = useRef<HTMLButtonElement>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
-  const panelTransitionTokenRef = useRef(0);
-  const shellRef = useRef<HTMLElement>(null);
+  const shellRef = layout.rootRef;
   const contentRef = useRef<HTMLDivElement>(null);
   const freezeRunner = new URLSearchParams(window.location.search).has("freezeRunner");
   const showXpPreview = new URLSearchParams(window.location.search).has("showXpFx");
@@ -566,7 +536,6 @@ export function App() {
   const showTraitShowcase = new URLSearchParams(window.location.search).has("traitShowcase");
   const {
     summary,
-    focus,
     currentActivity,
     activityHistory,
     character,
@@ -591,43 +560,44 @@ export function App() {
   } = useDashboardStore();
   const runnerFrames = framesForRunner(runner?.runnerId ?? "coding-cat", runner?.skinId ?? "default");
 
-  const enterLearning = useCallback(() => {
-    panelTransitionTokenRef.current += 1;
-    setClosingPanelSide(null);
-    setHeaderMenuOpen(false);
-    setExpandedAiProvider(null);
-    setSpeechOpen(false);
-    setLearningOpen(true);
-  }, []);
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    void subscribeLearningRequests(enterLearning).then(dispose => {
-      if (disposed) dispose(); else unlisten = dispose;
-    }).catch(() => {});
-    return () => { disposed = true; unlisten?.(); };
-  }, [enterLearning]);
   useEffect(() => subscribeMainWindowActivity(setMainWindowActive), []);
+
+  useLayoutEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+    const update = () => {
+      const open = Boolean(root.querySelector('[role="dialog"], [role="menu"]'));
+      root.classList.toggle("has-tray-overlay", open);
+      setOverlayHeightRequired(open);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { childList:true, subtree:true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const content = contentRef.current;
     if (!content) return;
     let lastHeight = 0;
+    let frame: number | null = null;
+    let disposed = false;
     const fit = () => {
-      const contentHeight = content.getBoundingClientRect().height;
-      if (!contentHeight) return;
-      const style = getComputedStyle(content.parentElement!);
-      const height = Math.ceil(contentHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 2);
+      frame = null;
+      if (disposed || !widgets.ready) return;
+      const height = measureTrayWidgetHeight(content, false, false);
       if (height === lastHeight) return;
       lastHeight = height;
-      void setMainWindowContentHeight(height).catch(() => { lastHeight = 0; });
+      setHomeHeight(height);
     };
+    const schedule = () => { if (!disposed && frame === null) frame = requestAnimationFrame(fit); };
     fit();
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(fit);
-    observer?.observe(content);
-    window.addEventListener("resize", fit);
-    return () => { observer?.disconnect(); window.removeEventListener("resize", fit); };
-  }, [learningOpen]);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    [content, ...content.querySelectorAll(".tray-widget-list, .runner-header, .tray-widget-footer")].forEach(element => observer?.observe(element));
+    window.addEventListener("resize", schedule);
+    void document.fonts?.ready.then(schedule);
+    return () => { disposed = true; if (frame !== null) cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("resize", schedule); };
+  }, [widgets.ready]);
 
   useEffect(() => {
     if (!expandedAiProvider) return;
@@ -901,7 +871,7 @@ export function App() {
       UPDATE_CHECK_INTERVAL_MS
     );
     return () => window.clearInterval(timer);
-  }, [mainWindowActive, learningOpen]);
+  }, [mainWindowActive]);
 
   useEffect(() => {
     if (!infoDialogOpen) return;
@@ -1037,18 +1007,6 @@ export function App() {
   }, [mainWindowActive, setSystemStats]);
 
   useEffect(() => {
-    if (!mainWindowActive && nativeLayoutInitialized.current) return;
-    nativeLayoutInitialized.current = true;
-    // Learning occupies the left side while the home panel state is retained.
-    // In particular, a delayed collapse must not leave an expanded window with
-    // only the pinned 52px summary rendered inside it.
-    const previousSide = previousLearningLayout.current ? "left" : homePanelSide ?? undefined;
-    previousLearningLayout.current = learningOpen;
-    if (learningOpen) void resizeSystemPanel(true, "left", previousSide, false, true);
-    else void resizeSystemPanel(Boolean(homePanelSide), homePanelSide ?? "right", previousSide, systemSummaryPinned);
-  }, [mainWindowActive, learningOpen]);
-
-  useEffect(() => {
     if (!mainWindowActive) return;
     let unlisten: (() => void) | undefined;
     void subscribeUsageRefreshed(() => {
@@ -1066,37 +1024,11 @@ export function App() {
       170
     );
     return () => window.clearInterval(timer);
-  }, [freezeRunner, mainWindowActive, learningOpen, runnerFrames.length]);
+  }, [freezeRunner, mainWindowActive, runnerFrames.length]);
 
   const focusRewardProgress = ((summary?.activeSeconds ?? 0) % 1_200) / 12;
-  const focusRewardRemaining =
-    1_200 - ((summary?.activeSeconds ?? 0) % 1_200);
-  const focusRewardCount = Math.floor((summary?.activeSeconds ?? 0) / 1_200);
   const keyboardRewardInterval = keyboard?.pressesPerReward ?? 2_000;
   const keyboardProgress = ((keyboard?.pressCount ?? 0) % keyboardRewardInterval) / keyboardRewardInterval * 100;
-  const keyboardRemaining = Math.max(
-    0,
-    (keyboard?.nextRewardAt ?? 2_000) - (keyboard?.pressCount ?? 0)
-  );
-  const keyboardRewardCount = Math.floor((keyboard?.pressCount ?? 0) / keyboardRewardInterval);
-  const keyboardGoalAvailable = keyboard?.status === "active" && !keyboard.permissionRequired;
-  const nextGoalKind = keyboardGoalAvailable && keyboardProgress >= focusRewardProgress
-    ? "keyboard"
-    : "focus";
-  const nextGoal = nextGoalKind === "keyboard"
-    ? `키보드 ${formatTokens(keyboardRemaining)}회 더 입력하기`
-    : `${formatRemainingMinutes(focusRewardRemaining)} 더 집중하기`;
-  const boostMultiplier = xpBoost?.active
-    && xpBoost.multiplier
-    && (!xpBoost.endsAt || new Date(xpBoost.endsAt).getTime() > boostClock)
-    ? xpBoost.multiplier
-    : 1;
-  const boostBonusXp = 10 * (boostMultiplier - 1);
-  const nextFocusRewardXp = (traitProgress?.nextFocusRewardXp ?? 10) + boostBonusXp;
-  const nextKeyboardRewardXp = (traitProgress?.nextKeyboardRewardXp ?? 10) + boostBonusXp;
-  const nextGoalRewardXp = nextGoalKind === "keyboard"
-    ? nextKeyboardRewardXp
-    : nextFocusRewardXp;
   const hasUsageDetails =
     aiUsage?.status !== "disconnected" ||
     claudeUsage?.status !== "disconnected" ||
@@ -1109,25 +1041,17 @@ export function App() {
   const { speech: runnerSpeech, nextSpeech } = useRunnerSpeech(mainWindowActive);
   useEffect(() => { if (!mainWindowActive) setSpeechOpen(false); }, [mainWindowActive]);
   const currentTier = getLevelTier(character?.level ?? 1);
-  const homePanelSide = statsExpanded
-    ? "left"
-    : systemPanelExpanded
-      ? "right"
-      : closingPanelSide;
-  const renderedPanelSide = learningOpen ? "left" : homePanelSide;
-  const popoverWidth = learningOpen ? 640 : renderedPanelSide ? 492 : systemSummaryPinned ? 372 : 320;
+  const popoverWidth = Math.round(layout.canvasWidth);
+
 
   useEffect(() => {
-    const updateOverlayHeight = () => {
-      const nextHeight = shellRef.current?.clientHeight || window.innerHeight;
-      if (nextHeight >= 400 && nextHeight <= 520) {
-        setOverlayHeight(nextHeight);
-      }
-    };
-    updateOverlayHeight();
-    window.addEventListener("resize", updateOverlayHeight);
-    return () => window.removeEventListener("resize", updateOverlayHeight);
-  }, []);
+    if (!statsExpanded || !mainWindowActive) return;
+    let disposed = false;
+    void Promise.all([getActivityStats("day"), getActivityStats("week")]).then(([daily, weekly]) => {
+      if (!disposed) { setDailyStats(daily); setWeeklyStats(weekly); }
+    });
+    return () => { disposed = true; };
+  }, [statsExpanded, mainWindowActive]);
 
   if (showLevelShowcase) {
     return <LevelShowcase />;
@@ -1139,98 +1063,17 @@ export function App() {
     return <TraitShowcase />;
   }
 
-  function panelTransitionDuration() {
-    return typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : PANEL_TRANSITION_MS;
-  }
-
-  function closeExpandedPanel(side: ExpandedPanelSide) {
-    const token = ++panelTransitionTokenRef.current;
-    if (side === "left") setStatsExpanded(false);
-    else {
-      setSystemPanelExpanded(false);
-      localStorage.setItem("rundev.systemPanelExpanded", "false");
-    }
-    setClosingPanelSide(side);
-    window.setTimeout(() => {
-      if (panelTransitionTokenRef.current !== token) return;
-      setClosingPanelSide(null);
-      void resizeSystemPanel(false, side, side, systemSummaryPinnedRef.current);
-    }, panelTransitionDuration());
-  }
-
-  async function openExpandedPanel(side: ExpandedPanelSide) {
-    const previousSide = learningOpen
-      ? "left"
-      : statsExpanded
-      ? "left"
-      : systemPanelExpanded
-        ? "right"
-        : closingPanelSide ?? undefined;
-    const token = ++panelTransitionTokenRef.current;
-    setLearningOpen(false);
-
-    if (previousSide && previousSide !== side) {
-      if (previousSide === "left") setStatsExpanded(false);
-      else {
-        setSystemPanelExpanded(false);
-        localStorage.setItem("rundev.systemPanelExpanded", "false");
-      }
-      setClosingPanelSide(previousSide);
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, panelTransitionDuration());
-      });
-      if (panelTransitionTokenRef.current !== token) return;
-      setClosingPanelSide(null);
-    }
-
-    if (side === "left") {
-      setStatsExpanded(true);
-      setSystemPanelExpanded(false);
-      localStorage.setItem("rundev.systemPanelExpanded", "false");
-    }
-    else {
-      setStatsExpanded(false);
-      setSystemPanelExpanded(true);
-      localStorage.setItem("rundev.systemPanelExpanded", "true");
-    }
-    await resizeSystemPanel(true, side, previousSide);
-  }
-
   function toggleSystemPanel() {
-    if (learningOpen && systemPanelExpanded) { leaveLearning(); return; }
-    if (systemPanelExpanded) {
-      closeExpandedPanel("right");
-      return;
-    }
-    void openExpandedPanel("right");
+    layout.change({ ...layout.panels, right: !systemPanelExpanded });
   }
 
   function changeSystemSummaryPinned(pinned: boolean) {
-    systemSummaryPinnedRef.current = pinned;
-    setSystemSummaryPinned(pinned);
-    localStorage.setItem("rundev.systemSummaryPinned", String(pinned));
-    if (!systemPanelExpanded && !statsExpanded && !closingPanelSide) {
-      void resizeSystemPanel(false, "right", undefined, pinned);
-    }
+    layout.change({ ...layout.panels, summaryPinned: pinned });
   }
 
-  async function toggleStatsPanel() {
-    if (learningOpen && statsExpanded) { leaveLearning(); return; }
-    if (statsExpanded) {
-      closeExpandedPanel("left");
-      return;
-    }
-    void openExpandedPanel("left");
-    void Promise.all([
-        getActivityStats("day"),
-        getActivityStats("week")
-      ]).then(([daily, weekly]) => {
-      setDailyStats(daily);
-      setWeeklyStats(weekly);
-    });
+  function toggleStatsPanel() {
+    if (widgetDrawerOpen) setWidgetDrawerOpen(false);
+    layout.change({ ...layout.panels, left: widgetDrawerOpen || !statsExpanded });
   }
 
   async function openTraits() {
@@ -1243,30 +1086,289 @@ export function App() {
     await refresh();
   }
 
+  function closeWidgetDrawer() {
+    setWidgetDrawerOpen(false);
+    widgetDrawerButton.current?.focus();
+  }
+
+  function toggleWidgetDrawer() {
+    if (widgetDrawerOpen) { closeWidgetDrawer(); return; }
+    setHeaderMenuOpen(false);
+    setExpandedAiProvider(null);
+    setSpeechOpen(false);
+    setWidgetDrawerOpen(true);
+  }
+
+  const widgetContent: Record<TrayWidgetId, React.ReactNode> = {
+    growth: (<GrowthSummary
+        level={character?.level ?? 1}
+        xpIntoLevel={character?.xpIntoLevel ?? 0}
+        xpForNextLevel={character?.xpForNextLevel ?? 100}
+        availableTraitPoints={traitProgress?.availablePoints ?? 0}
+        onOpenTraits={() => void openTraits()}
+      />),
+    activity: (<button type="button" className="activity-metric activity-app-entry" aria-label="개발 시간 인정 앱 보기" onClick={() => setActivityAppsOpen(true)}>
+      <div className="activity-metric-heading"><span><Clock3 size={13} />개발 시간 <span aria-hidden="true">›</span></span><strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong></div>
+      <Meter value={focusRewardProgress} />
+    </button>),
+    keyboard: (<><div className="activity-metric"><div className="activity-metric-heading"><span><Keyboard size={13} />키 입력</span><strong>{formatTokens(keyboard?.pressCount ?? 0)}회</strong></div><Meter value={keyboardProgress} /></div>{keyboard?.permissionRequired ? (
+          <div className="keyboard-permission">
+            <span>
+              {permissionRepairPending
+                ? "기존 RunDev를 −로 삭제하고 /Applications의 RunDev를 다시 추가하세요."
+                : "새 설치 후에는 입력 권한을 다시 연결해야 할 수 있습니다."}
+            </span>
+            <button
+              type="button"
+              disabled={permissionRepairing}
+              onClick={() => void repairKeyboardPermission()}
+            >
+              {permissionRepairing ? "복구 중…" : "권한 다시 연결"}
+            </button>
+          </div>
+        ) : keyboard?.status === "error" || keyboard?.status === "unavailable" ? (
+          <div className="keyboard-permission">
+            <span>이 환경에서는 키보드 횟수를 측정할 수 없습니다.</span>
+          </div>
+        ) : keyboard?.status === "starting" ? (
+          <div className="keyboard-permission">
+            <span>키보드 측정을 준비하고 있습니다.</span>
+          </div>
+        ) : null}</>),
+    codex: (<details className="provider-details" open={expandedAiProvider === "codex"}>
+          <summary className="provider-summary-row" onClick={(event) => {
+            event.preventDefault();
+            setExpandedAiProvider((current) => current === "codex" ? null : "codex");
+          }}>
+            <span className="provider-icon">
+              <img className="openai-icon" src={openAiIcon} alt="" aria-hidden="true" />
+            </span>
+            <strong>Codex</strong>
+            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "codex")} />
+          </summary>
+          <ProviderInlineDetails
+            open={expandedAiProvider === "codex"}
+            quota={usageLimits.find((view) => view.provider === "codex")}
+            rows={[
+              {
+                label: "상태",
+                value:
+                  aiUsage?.status === "disconnected"
+                    ? "연동되지 않음"
+                    : aiUsage?.status === "error"
+                    ? "연결 확인 필요"
+                    : aiUsage?.status === "delayed"
+                    ? "오늘 집계 지연"
+                    : "정상"
+              },
+              {
+                label: "오늘의 토큰 사용량",
+                value: aiUsage?.totalTokens == null ? "—" : formatTokens(aiUsage.totalTokens)
+              },
+              {
+                label: "이번 주 토큰 사용량",
+                value: aiUsage?.weekTokens == null ? "—" : formatTokens(aiUsage.weekTokens)
+              },
+              { label: "계정", value: aiUsage?.accountLabel ?? "확인되지 않음" },
+              { label: "마지막 갱신", value: formatSyncTime(aiUsage?.lastSyncedAt) },
+              { label: "출처", value: aiUsage?.source ? "Codex 계정" : "—" }
+            ]}
+            error={
+              aiUsage?.error
+                ? "Codex 로그인 또는 설치 상태를 확인해 주세요."
+                : previewError
+            }
+          >
+            {aiUsage?.status === "disconnected" ? (
+              <button
+                type="button"
+                disabled={loading || previewLoading}
+                onClick={() => void openCodexConnection()}
+              >
+                {previewLoading ? "확인 중" : "연동하기"}
+              </button>
+            ) : (
+              <button type="button" disabled={loading} onClick={() => void disconnectCodex()}>
+                연동 해제
+              </button>
+            )}
+          </ProviderInlineDetails>
+        </details>),
+    claude: (<details className="provider-details" open={expandedAiProvider === "claude"}>
+          <summary className="provider-summary-row" onClick={(event) => {
+            event.preventDefault();
+            setExpandedAiProvider((current) => current === "claude" ? null : "claude");
+          }}>
+            <span className="provider-icon">
+              <img src={claudeIcon} alt="" aria-hidden="true" />
+            </span>
+            <strong>Claude Code</strong>
+            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "claude")} />
+          </summary>
+          <ProviderInlineDetails
+            open={expandedAiProvider === "claude"}
+            quota={usageLimits.find((view) => view.provider === "claude")}
+            rows={[
+              {
+                label: "활동 수집 상태",
+                value:
+                  claudeUsage?.status === "disconnected"
+                    ? "연동되지 않음"
+                    : claudeUsage?.status === "waiting"
+                    ? "첫 사용량 대기 중"
+                    : claudeUsage?.status === "error"
+                    ? "로컬 수집기 확인 필요"
+                    : "정상"
+              },
+              {
+                label: "오늘의 토큰 사용량",
+                value:
+                  claudeUsage?.status === "disconnected"
+                    ? "—"
+                    : formatTokens(claudeUsage?.totalTokens ?? 0)
+              },
+              {
+                label: "이번 주 토큰 사용량",
+                value:
+                  claudeUsage?.status === "disconnected"
+                    ? "—"
+                    : formatTokens(claudeUsage?.weekTokens ?? 0)
+              },
+              { label: "최근 활동 세션", value: `${claudeUsage?.sessionCount ?? 0}개` },
+              { label: "마지막 수신", value: formatSyncTime(claudeUsage?.lastReceivedAt) },
+              { label: "출처", value: "로컬 OpenTelemetry" }
+            ]}
+            error={
+              claudeUsage?.error
+                ? "RunDev를 재시작하거나 로컬 포트 상태를 확인해 주세요."
+                : previewError
+            }
+          >
+            {claudeUsage?.status === "disconnected" ? (
+              <button
+                type="button"
+                disabled={loading || previewLoading}
+                onClick={() => void openClaudeConnection()}
+              >
+                {previewLoading ? "확인 중" : "연동하기"}
+              </button>
+            ) : (
+              <button type="button" disabled={loading} onClick={() => void disconnectClaude()}>
+                연동 해제
+              </button>
+            )}
+          </ProviderInlineDetails>
+        </details>),
+    cursor: (<details className="provider-details" open={expandedAiProvider === "cursor"}>
+          <summary className="provider-summary-row" onClick={(event) => {
+            event.preventDefault();
+            setExpandedAiProvider((current) => current === "cursor" ? null : "cursor");
+          }}>
+            <span className="provider-icon">
+              <img src={cursorIcon} alt="" aria-hidden="true" />
+            </span>
+            <strong>Cursor</strong>
+            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "cursor")} />
+          </summary>
+          <ProviderInlineDetails
+            open={expandedAiProvider === "cursor"}
+            quota={usageLimits.find((view) => view.provider === "cursor")}
+            rows={[
+              {
+                label: "상태",
+                value:
+                  cursorUsage?.status === "disconnected"
+                    ? "연동되지 않음"
+                    : cursorUsage?.status === "reauthRequired"
+                    ? "Cursor에서 다시 로그인 필요"
+                    : cursorUsage?.status === "rateLimited"
+                    ? "요청 제한 · 잠시 후 재시도"
+                    : cursorUsage?.status === "unsupportedSchema"
+                    ? "사용량 형식 확인 필요"
+                    : cursorUsage?.status === "stale"
+                    ? "마지막 정상 데이터"
+                    : cursorUsage?.status === "syncing"
+                    ? "동기화 중"
+                    : cursorUsage?.status === "error"
+                    ? "동기화 오류"
+                    : "정상"
+              },
+              {
+                label: "오늘의 토큰 사용량",
+                value:
+                  cursorUsage?.status === "disconnected"
+                    ? "—"
+                    : formatTokens(cursorUsage?.totalTokens ?? 0)
+              },
+              {
+                label: "이번 주 토큰 사용량",
+                value:
+                  cursorUsage?.status === "disconnected"
+                    ? "—"
+                    : formatTokens(cursorUsage?.weekTokens ?? 0)
+              },
+              {
+                label: "요청 한도",
+                value: `${formatRequestUnits(cursorUsage?.usedRequests)} / ${formatRequestUnits(
+                  cursorUsage?.limitRequests
+                )}`
+              },
+              {
+                label: "오늘 요청량",
+                value: formatRequestUnits(cursorUsage?.todayRequests)
+              },
+              { label: "마지막 갱신", value: formatSyncTime(cursorUsage?.lastSyncedAt) },
+              { label: "출처", value: "Cursor Dashboard" }
+            ]}
+            error={
+              cursorUsage?.errorCode
+                ? "Cursor 사용량을 갱신하지 못했습니다. 화면을 다시 열어 재시도할 수 있습니다."
+                : previewError
+            }
+          >
+            {cursorUsage?.status === "disconnected" ? (
+              <button
+                type="button"
+                disabled={loading || previewLoading}
+                onClick={() => setCursorConsentOpen(true)}
+              >
+                연동하기
+              </button>
+            ) : (
+              <button type="button" disabled={loading} onClick={() => void disconnectCursor()}>
+                연동 해제
+              </button>
+            )}
+          </ProviderInlineDetails>
+        </details>),
+    salary: (<SalaryCard active={mainWindowActive} snapshot={salarySnapshot} tier={currentTier.id} />)
+  };
+
   return (
     <main
       ref={shellRef}
-      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${renderedPanelSide ? ` panel-expanded panel-${renderedPanelSide}` : ""}${learningOpen ? " panel-learning" : ""}`}
+      className={`popover-shell${hasUsageDetails ? " dense" : ""}${showXpPreview ? " preview-xp-fx" : ""}${statsExpanded || systemPanelExpanded || widgetDrawerOpen ? " panel-expanded" : ""}${statsExpanded || widgetDrawerOpen ? " panel-left" : ""}${systemPanelExpanded ? " panel-right" : ""}${widgetDrawerOpen ? " panel-widget-drawer" : ""}`}
     >
       <WhipCrackOverlay
         ref={whipCrackRef}
         width={popoverWidth}
-        height={overlayHeight}
+        height={Math.round(layout.frame.height)}
       />
       <PingModeOverlay rootRef={shellRef} onWhip={performWhip} />
-      {learningOpen && <aside className="learning-side-panel" aria-label="학습 패널"><Suspense fallback={<div className="daily-entry-loading" role="status">문제를 준비하고 있어요…</div>}><DailyLearning learning={learning} onHome={leaveLearning} /></Suspense></aside>}
-      {!learningOpen && (statsExpanded || closingPanelSide === "left") && <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} closing={closingPanelSide === "left"} onClose={() => void toggleStatsPanel()} /></Suspense>}
-      <div className="popover-main">
+      <div className="tray-panel-slot tray-panel-slot-left" aria-hidden={layout.frame.left < 1} inert={layout.frame.left < 1}>
+        {layout.shown.drawer ? <WidgetDrawer layout={widgets.layout} saving={widgets.saving} error={widgets.error} onChange={widgets.change} onRetry={widgets.retry} onClose={closeWidgetDrawer} /> : layout.shown.left ? <Suspense fallback={null}><StatsPanel dailyStats={dailyStats} weeklyStats={weeklyStats} activityHistory={activityHistory} activeHistoryDays={activeHistoryDays} onClose={toggleStatsPanel} /></Suspense> : null}
+      </div>
+      <div className="popover-main tray-widget-main">
       <div className="popover-content" ref={contentRef}>
       <header className="runner-header">
         <div className={`runner-stage tier-${currentTier.id}`}>
-          <SalaryCharacterLabel snapshot={salarySnapshot} />
+          {salaryWidgetVisible && <SalaryCharacterLabel snapshot={salarySnapshot} />}
           <button
             ref={runnerRef}
             type="button"
             className={`runner${whipHitClass ? ` ${whipHitClass}` : ""}`}
             aria-label="개발자 캐릭터 채찍질하기"
-            title={whipSaveError ? "저장 실패" : todaySalaryLabel}
+            title={whipSaveError ? "저장 실패" : salaryWidgetVisible ? todaySalaryLabel : "캐릭터 한마디"}
             onClick={() => {
               void performWhip();
               if (speechOpen) speechRef.current?.advance();
@@ -1277,7 +1379,7 @@ export function App() {
           >
             <i className="runner-tier-glow" aria-hidden="true" />
             <img src={runnerFrames[headerFrame]} alt="" aria-hidden="true" />
-            <span className="runner-today-salary">{todaySalaryLabel}</span>
+            {salaryWidgetVisible && <span className="runner-today-salary">{todaySalaryLabel}</span>}
           </button>
           {xpGainFx != null && <span className="runner-xp-gain" aria-live="polite">+{xpGainFx} XP</span>}
         </div>
@@ -1299,19 +1401,23 @@ export function App() {
               </div>
             </div>
             <div className="header-actions">
-              <button type="button" className={`header-action-button runner-learning-button${learningOpen ? " active" : ""}${!learningCompleted && learningStarted ? " has-progress" : ""}`} onClick={learningOpen ? leaveLearning : enterLearning}
-                aria-label="학습 열기"
-                aria-pressed={learningOpen}
-                data-tooltip={learning.session?.practice ? "학습 · 풀던 문제 있음" : learningCompleted ? "학습 · 오늘 완료" : learningStarted ? `학습 · 오늘 ${learningProgress}/${learning.session?.questionIds.length}` : "학습"}>
-                <BookOpen size={14} />
-                {learningCompleted ? <Check className="learning-completed-mark" size={9} aria-hidden="true" /> : learningStarted ? <span className="learning-progress-badge" aria-hidden="true">{learningProgress}/{learning.session?.questionIds.length}</span> : null}
+              <button
+                ref={widgetDrawerButton}
+                type="button"
+                className="header-action-button widget-drawer-entry"
+                aria-label="위젯 서랍"
+                aria-pressed={widgetDrawerOpen}
+                data-tooltip="위젯 편집"
+                disabled={!widgets.ready}
+                onClick={toggleWidgetDrawer}
+              >
+                <Pencil size={14} />
               </button>
-
               <button
                 type="button"
-                className={`header-action-button ${statsExpanded && !learningOpen ? "active" : ""}`}
+                className={`header-action-button ${statsExpanded && !widgetDrawerOpen ? "active" : ""}`}
                 aria-label="활동 통계"
-                aria-pressed={statsExpanded && !learningOpen}
+                aria-pressed={statsExpanded && !widgetDrawerOpen}
                 data-tooltip={statsExpanded ? "활동 통계 닫기" : "활동 통계 열기"}
                 onClick={() => void toggleStatsPanel()}
               >
@@ -1319,9 +1425,9 @@ export function App() {
               </button>
               <button
                 type="button"
-                className={`header-action-button ${systemPanelExpanded && !learningOpen ? "active" : ""}`}
+                className={`header-action-button ${systemPanelExpanded ? "active" : ""}`}
                 aria-label="시스템 메트릭"
-                aria-pressed={systemPanelExpanded && !learningOpen}
+                aria-pressed={systemPanelExpanded}
                 data-tooltip={systemPanelExpanded ? "시스템 메트릭 닫기" : "시스템 메트릭 열기"}
                 onClick={toggleSystemPanel}
               >
@@ -1414,356 +1520,26 @@ export function App() {
             {whipSaveError ? <em className="whip-save-error">저장 실패</em> : null}
           </div>
         </div>
-        {speechOpen && <RunnerSpeech ref={speechRef} speech={runnerSpeech} session={learning.session} onLearn={enterLearning} onNext={nextSpeech} onClose={closeSpeech} />}
+        {speechOpen && <RunnerSpeech ref={speechRef} speech={runnerSpeech} onNext={nextSpeech} onClose={closeSpeech} />}
       </header>
 
 
 
-      <div className="divider" />
-
-      <GrowthSummary
-        level={character?.level ?? 1}
-        xpIntoLevel={character?.xpIntoLevel ?? 0}
-        xpForNextLevel={character?.xpForNextLevel ?? 100}
-        nextGoal={nextGoal}
-        nextGoalRewardXp={nextGoalRewardXp}
-        availableTraitPoints={traitProgress?.availablePoints ?? 0}
-        onOpenTraits={() => void openTraits()}
-      />
-
-      <div className="divider" />
-
-      <section className="info-section activity-section">
-        <SectionTitle>개발 활동</SectionTitle>
-        <button type="button" className="activity-app-entry primary-stat" aria-label="활동 인정 앱 설정" onClick={() => setActivityAppsOpen(true)}>
-          <div className="primary-label">
-            <Clock3 size={14} />
-            <span>개발 도구 노려본 시간</span><span aria-hidden="true">›</span>
-          </div>
-          <strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong>
-        </button>
-        <div className="activity-metrics">
-          <button type="button" className="activity-metric activity-app-entry" aria-label="개발 시간 인정 앱 보기" onClick={() => setActivityAppsOpen(true)}>
-            <div className="activity-metric-heading"><span><Clock3 size={13} />개발 시간 <span aria-hidden="true">›</span></span>
-              <strong>{formatDuration(summary?.activeSeconds ?? 0)}</strong></div>
-            <Meter value={focusRewardProgress} />
-            <small>{formatRewardXp(nextFocusRewardXp)}까지 {formatRemainingMinutes(focusRewardRemaining)}</small>
-          </button>
-          <div className="activity-metric">
-            <div className="activity-metric-heading"><span><Keyboard size={13} />키 입력</span>
-              <strong>{formatTokens(keyboard?.pressCount ?? 0)}회</strong></div>
-            <Meter value={keyboardProgress} />
-            <small>{formatRewardXp(nextKeyboardRewardXp)}까지 {formatTokens(keyboardRemaining)}회</small>
-          </div>
+      <div className="tray-widget-scroll" aria-label="트레이 위젯 목록">
+        <div className="tray-widget-list">
+          {widgets.ready ? widgets.layout.widgets.filter(widget => widget.enabled).map(widget => <section key={widget.id} id={`tray-widget-${widget.id}`} data-tray-widget={widget.id} aria-label={trayWidgetNames[widget.id]} className={`tray-widget${widget.id === "activity" || widget.id === "keyboard" ? " tray-widget--metric" : ""}`}>{widgetContent[widget.id]}</section>) : <div className="tray-widget-loading" role={widgets.error ? "alert" : "status"}>{widgets.error || "위젯 설정을 불러오는 중…"}{widgets.error && <button onClick={() => void widgets.retry()}>다시 시도</button>}</div>}
+          {widgets.ready && !widgets.layout.widgets.some(widget => widget.enabled) && <div className="tray-widget-empty">표시할 위젯이 없어요.{!widgetDrawerOpen && <button type="button" onClick={toggleWidgetDrawer}>위젯 서랍 열기</button>}</div>}
         </div>
-        <details className="focus-apps">
-          <summary>
-            <span>마지막으로 본 도구</span>
-            <strong>{focus?.lastAppName ?? "아직 없음"}</strong>
-          </summary>
-          <div className="focus-app-list">
-            <p className="focus-app-list-title">오늘 앱별 시간</p>
-            {focus?.apps.length ? (
-              focus.apps.map((app) => (
-                <div key={app.appName}>
-                  <span>{app.appName}</span>
-                  <strong>{formatDuration(app.activeSeconds)}</strong>
-                </div>
-              ))
-            ) : (
-              <p className="focus-app-empty">오늘 기록된 개발 도구가 없습니다.</p>
-            )}
-          </div>
-        </details>
-        <div className="reward-cycle-summary">
-          <span className="reward-rule">
-            <BadgeCheck size={11} />
-            20분마다 <b>{formatRewardXp(nextFocusRewardXp)}</b>
-          </span>
-          <strong>오늘 {focusRewardCount}회 달성</strong>
-        </div>
-        <div className="keyboard-progress focus-reward">
-          <span>
-            {focusRewardCount + 1}회차 · {formatRemainingMinutes(focusRewardRemaining)} 남음
-          </span>
-          <Meter value={focusRewardProgress} />
-        </div>
-        <div className="keyboard-stat">
-          <div>
-            <Keyboard size={14} />
-            <span>오늘 두드린 키보드</span>
-          </div>
-          <strong>{formatTokens(keyboard?.pressCount ?? 0)}회</strong>
-        </div>
-        {keyboard?.permissionRequired ? (
-          <div className="keyboard-permission">
-            <span>
-              {permissionRepairPending
-                ? "기존 RunDev를 −로 삭제하고 /Applications의 RunDev를 다시 추가하세요."
-                : "새 설치 후에는 입력 권한을 다시 연결해야 할 수 있습니다."}
-            </span>
-            <button
-              type="button"
-              disabled={permissionRepairing}
-              onClick={() => void repairKeyboardPermission()}
-            >
-              {permissionRepairing ? "복구 중…" : "권한 다시 연결"}
-            </button>
-          </div>
-        ) : keyboard?.status === "error" || keyboard?.status === "unavailable" ? (
-          <div className="keyboard-permission">
-            <span>이 환경에서는 키보드 횟수를 측정할 수 없습니다.</span>
-          </div>
-        ) : keyboard?.status === "starting" ? (
-          <div className="keyboard-permission">
-            <span>키보드 측정을 준비하고 있습니다.</span>
-          </div>
-        ) : (
-          <>
-            <div className="reward-cycle-summary keyboard-reward-summary">
-              <span className="reward-rule">
-                <BadgeCheck size={11} />
-                {formatTokens(keyboardRewardInterval)}회마다 <b>{formatRewardXp(nextKeyboardRewardXp)}</b>
-              </span>
-              <strong>오늘 {keyboardRewardCount}회 달성</strong>
-            </div>
-            <div className="keyboard-progress">
-              <span>
-                {keyboardRewardCount + 1}회차 · {formatTokens(keyboardRemaining)}회 남음
-              </span>
-              <Meter value={keyboardProgress} />
-            </div>
-          </>
-        )}
-      </section>
-
-      <div className="divider" />
-
-      <section className="info-section compact">
-        <SectionTitle>AI 사용량</SectionTitle>
-        <details className="provider-details" open={expandedAiProvider === "codex"}>
-          <summary className="provider-summary-row" onClick={(event) => {
-            event.preventDefault();
-            setExpandedAiProvider((current) => current === "codex" ? null : "codex");
-          }}>
-            <span className="provider-icon">
-              <img className="openai-icon" src={openAiIcon} alt="" aria-hidden="true" />
-            </span>
-            <strong>Codex</strong>
-            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "codex")} />
-          </summary>
-          <ProviderInlineDetails
-            open={expandedAiProvider === "codex"}
-            quota={usageLimits.find((view) => view.provider === "codex")}
-            rows={[
-              {
-                label: "상태",
-                value:
-                  aiUsage?.status === "disconnected"
-                    ? "연동되지 않음"
-                    : aiUsage?.status === "error"
-                    ? "연결 확인 필요"
-                    : aiUsage?.status === "delayed"
-                    ? "오늘 집계 지연"
-                    : "정상"
-              },
-              {
-                label: "오늘의 토큰 사용량",
-                value: aiUsage?.totalTokens == null ? "—" : formatTokens(aiUsage.totalTokens)
-              },
-              {
-                label: "이번 주 토큰 사용량",
-                value: aiUsage?.weekTokens == null ? "—" : formatTokens(aiUsage.weekTokens)
-              },
-              { label: "계정", value: aiUsage?.accountLabel ?? "확인되지 않음" },
-              { label: "마지막 갱신", value: formatSyncTime(aiUsage?.lastSyncedAt) },
-              { label: "출처", value: aiUsage?.source ? "Codex 계정" : "—" }
-            ]}
-            error={
-              aiUsage?.error
-                ? "Codex 로그인 또는 설치 상태를 확인해 주세요."
-                : previewError
-            }
-          >
-            {aiUsage?.status === "disconnected" ? (
-              <button
-                type="button"
-                disabled={loading || previewLoading}
-                onClick={() => void openCodexConnection()}
-              >
-                {previewLoading ? "확인 중" : "연동하기"}
-              </button>
-            ) : (
-              <button type="button" disabled={loading} onClick={() => void disconnectCodex()}>
-                연동 해제
-              </button>
-            )}
-          </ProviderInlineDetails>
-        </details>
-
-        <details className="provider-details" open={expandedAiProvider === "claude"}>
-          <summary className="provider-summary-row" onClick={(event) => {
-            event.preventDefault();
-            setExpandedAiProvider((current) => current === "claude" ? null : "claude");
-          }}>
-            <span className="provider-icon">
-              <img src={claudeIcon} alt="" aria-hidden="true" />
-            </span>
-            <strong>Claude Code</strong>
-            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "claude")} />
-          </summary>
-          <ProviderInlineDetails
-            open={expandedAiProvider === "claude"}
-            quota={usageLimits.find((view) => view.provider === "claude")}
-            rows={[
-              {
-                label: "상태",
-                value:
-                  claudeUsage?.status === "disconnected"
-                    ? "연동되지 않음"
-                    : claudeUsage?.status === "waiting"
-                    ? "첫 사용량 대기 중"
-                    : claudeUsage?.status === "error"
-                    ? "로컬 수집기 확인 필요"
-                    : "정상"
-              },
-              {
-                label: "오늘의 토큰 사용량",
-                value:
-                  claudeUsage?.status === "disconnected"
-                    ? "—"
-                    : formatTokens(claudeUsage?.totalTokens ?? 0)
-              },
-              {
-                label: "이번 주 토큰 사용량",
-                value:
-                  claudeUsage?.status === "disconnected"
-                    ? "—"
-                    : formatTokens(claudeUsage?.weekTokens ?? 0)
-              },
-              { label: "최근 활동 세션", value: `${claudeUsage?.sessionCount ?? 0}개` },
-              { label: "마지막 수신", value: formatSyncTime(claudeUsage?.lastReceivedAt) },
-              { label: "출처", value: "로컬 OpenTelemetry" }
-            ]}
-            error={
-              claudeUsage?.error
-                ? "RunDev를 재시작하거나 로컬 포트 상태를 확인해 주세요."
-                : previewError
-            }
-          >
-            {claudeUsage?.status === "disconnected" ? (
-              <button
-                type="button"
-                disabled={loading || previewLoading}
-                onClick={() => void openClaudeConnection()}
-              >
-                {previewLoading ? "확인 중" : "연동하기"}
-              </button>
-            ) : (
-              <button type="button" disabled={loading} onClick={() => void disconnectClaude()}>
-                연동 해제
-              </button>
-            )}
-          </ProviderInlineDetails>
-        </details>
-
-        <details className="provider-details" open={expandedAiProvider === "cursor"}>
-          <summary className="provider-summary-row" onClick={(event) => {
-            event.preventDefault();
-            setExpandedAiProvider((current) => current === "cursor" ? null : "cursor");
-          }}>
-            <span className="provider-icon">
-              <img src={cursorIcon} alt="" aria-hidden="true" />
-            </span>
-            <strong>Cursor</strong>
-            <AiQuotaSummary quota={usageLimits.find((view) => view.provider === "cursor")} />
-          </summary>
-          <ProviderInlineDetails
-            open={expandedAiProvider === "cursor"}
-            quota={usageLimits.find((view) => view.provider === "cursor")}
-            rows={[
-              {
-                label: "상태",
-                value:
-                  cursorUsage?.status === "disconnected"
-                    ? "연동되지 않음"
-                    : cursorUsage?.status === "reauthRequired"
-                    ? "Cursor에서 다시 로그인 필요"
-                    : cursorUsage?.status === "rateLimited"
-                    ? "요청 제한 · 잠시 후 재시도"
-                    : cursorUsage?.status === "unsupportedSchema"
-                    ? "사용량 형식 확인 필요"
-                    : cursorUsage?.status === "stale"
-                    ? "마지막 정상 데이터"
-                    : cursorUsage?.status === "syncing"
-                    ? "동기화 중"
-                    : cursorUsage?.status === "error"
-                    ? "동기화 오류"
-                    : "정상"
-              },
-              {
-                label: "오늘의 토큰 사용량",
-                value:
-                  cursorUsage?.status === "disconnected"
-                    ? "—"
-                    : formatTokens(cursorUsage?.totalTokens ?? 0)
-              },
-              {
-                label: "이번 주 토큰 사용량",
-                value:
-                  cursorUsage?.status === "disconnected"
-                    ? "—"
-                    : formatTokens(cursorUsage?.weekTokens ?? 0)
-              },
-              {
-                label: "요청 한도",
-                value: `${formatRequestUnits(cursorUsage?.usedRequests)} / ${formatRequestUnits(
-                  cursorUsage?.limitRequests
-                )}`
-              },
-              {
-                label: "오늘 요청량",
-                value: formatRequestUnits(cursorUsage?.todayRequests)
-              },
-              { label: "마지막 갱신", value: formatSyncTime(cursorUsage?.lastSyncedAt) },
-              { label: "출처", value: "Cursor Dashboard" }
-            ]}
-            error={
-              cursorUsage?.errorCode
-                ? "Cursor 사용량을 갱신하지 못했습니다. 화면을 다시 열어 재시도할 수 있습니다."
-                : previewError
-            }
-          >
-            {cursorUsage?.status === "disconnected" ? (
-              <button
-                type="button"
-                disabled={loading || previewLoading}
-                onClick={() => setCursorConsentOpen(true)}
-              >
-                연동하기
-              </button>
-            ) : (
-              <button type="button" disabled={loading} onClick={() => void disconnectCursor()}>
-                연동 해제
-              </button>
-            )}
-          </ProviderInlineDetails>
-        </details>
-      </section>
-      <SalaryCard active={mainWindowActive} snapshot={salarySnapshot} tier={currentTier.id} />
+      </div>
 
       {loading && <div className="loading-line" />}
       {error && <p className="error-message">{error}</p>}
       </div>
       </div>
-      {!learningOpen && <SystemStatusStrip
-        stats={systemStats}
-        expanded={systemPanelExpanded || closingPanelSide === "right"}
-        closing={closingPanelSide === "right"}
-        pinned={systemSummaryPinned && !statsExpanded && closingPanelSide !== "left"}
-        onToggle={toggleSystemPanel}
-        onPinnedChange={changeSystemSummaryPinned}
-      />}
+      <div className="tray-panel-slot tray-panel-slot-right" aria-hidden={layout.frame.right < 1} inert={layout.frame.right < 1}>
+        <SystemStatusStrip stats={systemStats} expanded={layout.shown.right} pinned={layout.shown.pinned} onToggle={toggleSystemPanel} onPinnedChange={changeSystemSummaryPinned} />
+      </div>
+      {layout.error && <p className="tray-layout-error" role="status">{layout.error}</p>}
       {traitDialogOpen && traitProgress && <Suspense fallback={null}><TraitDialog progress={traitProgress} onUpgrade={improveTrait} onClose={() => setTraitDialogOpen(false)} /></Suspense>}
       {infoDialogOpen && (
         <div className="dialog-backdrop" role="presentation">
