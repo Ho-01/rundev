@@ -146,3 +146,5 @@ Forge 도구는 CPU 전용 개발 도구다. 기존 Codex 내장 이미지 도�
 `npm.cmd run runners:ui`(일반 빌드 prebuild 포함)는 normalized에서 128px UI와 투명 32px 트레이 프레임을 함께 파생한다. 승인된 스킨만 런타임 목록에 추가하고, 의상 시안은 concepts 및 runner-skin-concepts.json으로 작업실에만 게시한다.
 
 기존 작업실 manifest가 있으면 Forge venv Python으로 `scripts/build-sprite-workbench.py --variant coding-shrimp/crispy-shrimp`처럼 해당 스킨만 재생성할 수 있다. 이후 `scripts/verify-runner-sprites.py`로 전체 결과를 검사하고 `npm.cmd run runners:ui`로 파생 애셋을 갱신한다.
+
+트레이 오버레이·캐릭터 던지기의 Windows 수동 통합 회귀 검사는 개발 문서의 CDP 환경에서 `node scripts/check-desktop-interactions.cjs`로 실행한다. 배포 빌드의 디버깅 포트나 창 권한을 추가하지 않는다.

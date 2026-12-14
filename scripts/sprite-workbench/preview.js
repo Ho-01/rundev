@@ -1,7 +1,7 @@
 const manifest=await fetch('manifest.json').then(r=>r.json());
 const $=id=>document.getElementById(id), select=$('variant');
 for(const variant of manifest.variants){const option=document.createElement('option');option.value=variant.id;option.textContent=variant.name;select.append(option)}
-const actions=[['idle','쉬기','짧은 깜빡임 · 여유 있는 대기'],['typing','타자 치기','작은 상하 움직임과 기울기'],['roaming','이동 →','캐릭터에 맞는 이동 동작'],['left','← 이동','원본 방향을 고려한 좌우 반전'],['grabbed','들고 옮기기','몸 비율 유지 · 작은 팔다리 반응'],['ready','파일 받기','파일 드롭 대기 포즈'],['feeding','파일 먹기','물기 → 씹기 → 삼키기'],['reaction','채찍','이전 흔들림·회전을 약하게 조정']];
+const actions=[['idle','쉬기','짧은 깜빡임 · 여유 있는 대기'],['typing','타자 치기','작은 상하 움직임과 기울기'],['roaming','이동 →','캐릭터에 맞는 이동 동작'],['left','← 이동','원본 방향을 고려한 좌우 반전'],['grabbed','들고 옮기기','몸 비율 유지 · 작은 팔다리 반응'],['ready','파일 받기','파일 드롭 대기 포즈'],['feeding','파일 먹기','물기 → 씹기 → 삼키기'],['reaction','채찍','이전 흔들림·회전을 약하게 조정'],['flying','던지기','새 웅크린 포즈 · 회전과 감속 반사']];
 const base=action=>({typing:'idle',reaction:'idle',left:'roaming',ready:'feeding'}[action]||action);
 for(const concept of manifest.skinConcepts??[]){
   const card=document.createElement('article');card.className='skin-concept-card';
@@ -14,7 +14,7 @@ for(const concept of manifest.skinConcepts??[]){
 }
 select.value=manifest.variants.find(v=>v.previewOnly)?.id??'coding-hacker/pool-party';
 let cards=[],paused=false,elapsed=0,last=performance.now();
-let dragging=false,petAction='idle',petStart=0,offset=[0,0],movement=null,whipSide=1;
+let dragging=false,petAction='idle',petStart=0,offset=[0,0],movement=null,whipSide=1,toss=null,dragSamples=[];
 const pet=$('pet'), loaded=new Map();
 let spritesReady=false,loadRevision=0,loadController=null;
 function requestSource(url){return url}
@@ -51,7 +51,7 @@ async function prepareSprites(){
 }
 function frameAt(durations,time){let value=((time%durations.reduce((a,b)=>a+b,0))+durations.reduce((a,b)=>a+b,0))%durations.reduce((a,b)=>a+b,0);for(let i=0;i<durations.length;i++){if(value<durations[i])return i;value-=durations[i]}return 0}
 function resume(){paused=false;$('pause').textContent='일시 정지'}
-function stopSimulation(){dragging=false;movement=null;petAction='idle';petStart=elapsed;$('status').textContent='대기 중'}
+function stopSimulation(){dragging=false;movement=null;toss=null;petAction='idle';petStart=elapsed;$('status').textContent='대기 중'}
 function settings(){
   document.querySelectorAll('.stage,#sandbox').forEach(e=>e.className=e.id==='sandbox'?$('background').value:`stage ${$('background').value}`);
   cards.forEach(card=>card.images.forEach(image=>{image.width=+$('size').value;image.height=+$('size').value}));
@@ -87,6 +87,7 @@ function state(action,time,before=false){
     if(before){const step=frameAt(durations,time);dy=step%2===0?-2:0;rotation=step===0?-1.5:step===2?1.5:0}
   }
   if(action==='grabbed'){const held=profile.grabbed??manifest.motion.grabbed;indices=before?[0,1,2]:held.frames;durations=before?[300,300,300]:held.durations}
+  if(action==='flying'){indices=manifest.motion.flying.frames;durations=manifest.motion.flying.durations;rotation=before?0:time/700*360;}
   if(action==='ready'){indices=[0];durations=[500]}
   if(action==='feeding'){indices=before?manifest.motion.feeding.frames:feedClip().frames;durations=before?[500,200,200,200,200,480]:feedClip().durations}
   if(action==='roaming'||action==='left'){durations=before?clip.durations:Array(clip.count).fill(profile.walkMs);flip=(action==='left'?-1:1)*profile.direction;if(before&&!variant.originalApproved){const phase=time%680/680;dx=phase<.5?-1:1;dy=phase<.5?0:-2}}
@@ -107,11 +108,11 @@ function applyEffect(image,action,time,before=false,simulator=false){
   image.classList.toggle('effect-whip-loop',whip&&!simulator);
   image.classList.toggle('effect-whip-a',whip&&simulator&&whipSide===1);
   image.classList.toggle('effect-whip-b',whip&&simulator&&whipSide===-1);
-  image.style.transform=typing||whip?'':pose.transform+` scale(${pose.displayScale})`;
+  image.style.transform=typing||whip?'':(simulator&&action==='flying'&&toss?`rotate(${toss.angle}deg)`:pose.transform)+` scale(${pose.displayScale})`;
   if(whip)for(const animation of image.getAnimations()){animation.pause();animation.currentTime=simulator?time:time%manifest.motion.effects.whip.loopMs}
   return pose;
 }
-function startAction(action,label){if(!spritesReady)return;resume();movement=null;dragging=false;petAction=action;petStart=elapsed;$('status').textContent=label}
+function startAction(action,label){if(!spritesReady)return;resume();movement=null;toss=null;dragging=false;petAction=action;petStart=elapsed;$('status').textContent=label}
 function walk(direction){
   startAction(direction<0?'left':'roaming',direction<0?'왼쪽으로 이동 중':'오른쪽으로 이동 중');
   const size=pet.offsetWidth,width=$('sandbox').clientWidth,from=Number.parseFloat(pet.style.left),to=direction<0?12:Math.max(12,width-size-12);
@@ -127,16 +128,19 @@ $('hold-test').onclick=()=>startAction('grabbed','매달림 동작 테스트 중
 $('react').onclick=()=>{whipSide*=-1;startAction('reaction','채찍 동작 테스트 중')};
 $('feed').onclick=()=>startAction('feeding','가상 파일 먹는 중 · 실제 파일 삭제 없음');
 $('stop').onclick=stopSimulation;
-pet.onpointerdown=event=>{if(!spritesReady)return;startAction('grabbed','들고 옮기는 중');dragging=true;offset=[event.offsetX,event.offsetY];pet.setPointerCapture(event.pointerId)};
-pet.onpointermove=event=>{if(!dragging)return;const bounds=$('sandbox').getBoundingClientRect();pet.style.left=Math.max(0,Math.min(bounds.width-pet.offsetWidth,event.clientX-bounds.left-offset[0]))+'px';pet.style.top=Math.max(0,Math.min(bounds.height-pet.offsetHeight,event.clientY-bounds.top-offset[1]))+'px'};
-pet.onpointerup=pet.onpointercancel=()=>{if(dragging)stopSimulation()};
+pet.onpointerdown=event=>{if(!spritesReady)return;dragSamples=[[performance.now(),event.clientX,event.clientY]];startAction('grabbed','들고 옮기는 중');dragging=true;offset=[event.offsetX,event.offsetY];pet.setPointerCapture(event.pointerId)};
+pet.onpointermove=event=>{if(!dragging)return;dragSamples.push([performance.now(),event.clientX,event.clientY]);dragSamples=dragSamples.filter(p=>performance.now()-p[0]<=120).slice(-12);const bounds=$('sandbox').getBoundingClientRect();pet.style.left=Math.max(0,Math.min(bounds.width-pet.offsetWidth,event.clientX-bounds.left-offset[0]))+'px';pet.style.top=Math.max(0,Math.min(bounds.height-pet.offsetHeight,event.clientY-bounds.top-offset[1]))+'px'};
+pet.onpointerup=pet.onpointercancel=event=>{if(!dragging)return;const end=[performance.now(),event.clientX,event.clientY];dragSamples.push(end);const recent=dragSamples.filter(p=>end[0]-p[0]<=80),first=recent[0];const dt=first?(end[0]-first[0])/1000:0;const vx=dt?(end[1]-first[1])/dt:0,vy=dt?(end[2]-first[2])/dt:0;stopSimulation();if(event.type==='pointerup'&&recent.length>=3&&dt>=.024&&Math.hypot(vx,vy)>=780)throwPet(vx,vy);};
+function throwPet(vx=1500,vy=-1150){startAction('flying','날아가는 중 · 벽에 닿으면 감속하며 반사');const factor=Math.min(1,2200/Math.hypot(vx,vy));toss={vx:vx*factor,vy:vy*factor,angle:0,spin:vx<0?-1:1};}
+$('throw-test').onclick=()=>throwPet();
 select.onchange=render;$('size').onchange=()=>{stopSimulation();settings()};$('background').onchange=settings;
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'재생':'일시 정지'};
 $('step').onclick=()=>{paused=true;$('pause').textContent='재생';elapsed+=110};
 $('retry').onclick=prepareSprites;
 function tick(now){
   if(!spritesReady){last=now;requestAnimationFrame(tick);return}
-  if(!paused)elapsed+=Math.min(now-last,100);last=now;
+  const dt=paused?0:Math.min(now-last,100);if(!paused)elapsed+=dt;last=now;
+  if(toss){let remain=dt/1000;let x=parseFloat(pet.style.left),y=parseFloat(pet.style.top);const maxX=$('sandbox').clientWidth-pet.offsetWidth,maxY=$('sandbox').clientHeight-pet.offsetHeight;while(remain>0.000001){const step=Math.min(1/120,remain);remain-=step;const decay=Math.exp(-1.25*step);x+=toss.vx*(1-decay)/1.25;y+=toss.vy*(1-decay)/1.25;toss.vx*=decay;toss.vy*=decay;for(const axis of ['x','y']){let p=axis==='x'?x:y;const max=axis==='x'?maxX:maxY,key=axis==='x'?'vx':'vy';if(p<0){p=Math.min(max,-p*.72);toss[key]=Math.abs(toss[key])*.72;toss.spin*=-1;}else if(p>max){p=Math.max(0,max-(p-max)*.72);toss[key]=-Math.abs(toss[key])*.72;toss.spin*=-1;}if(axis==='x')x=p;else y=p;}toss.angle+=360/700*Math.max(.15,Math.min(2.8,Math.hypot(toss.vx,toss.vy)/800))*toss.spin*step*1000;}pet.style.left=x+'px';pet.style.top=y+'px';if(Math.hypot(toss.vx,toss.vy)<45||elapsed-petStart>5000)stopSimulation();}
   for(const card of cards)card.images.forEach((image,index)=>{
     const pose=applyEffect(image,card.action,elapsed,index===0),url=`${index?'improved':'original'}/${select.value}/${pose.b}/${String(pose.index).padStart(2,'0')}.png`,nextSrc=img(url).src;
     if(image.getAttribute('src')!==nextSrc)image.src=nextSrc;

@@ -18,6 +18,7 @@ mod quiet_space;
 mod runner_skins;
 mod salary;
 mod screen_space;
+mod throw_motion;
 mod tray;
 mod tray_widgets;
 mod whip;
@@ -222,6 +223,8 @@ pub fn run() {
             character_window::save_position,
             character_window::show_context_menu,
             character_window::begin_character_drag,
+            character_window::get_character_throw_state,
+            character_window::preview_character_throw,
             character_window::end_character_drag,
             character_window::resize_character_window,
             character_window::finish_character_resize,

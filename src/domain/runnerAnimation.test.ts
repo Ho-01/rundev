@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clipFrameAt, feedClip, heldClip, idleClip, runnerFeedClip, runnerMotion, runnerWalkClip } from "./runnerAnimation";
+import { clipFrameAt, flyingClip, feedClip, heldClip, idleClip, runnerFeedClip, runnerMotion, runnerWalkClip } from "./runnerAnimation";
 
 describe("character playback", () => {
+  it("returns through the centered flying pose at the loop seam", () => {
+    expect([0,140,280,420,560].map(ms => clipFrameAt(flyingClip,ms))).toEqual([0,1,0,2,0]);
+  });
   it("keeps one 720ms walk cycle while matching summer foot contact spacing", () => {
     const base = runnerWalkClip('coding-hacker');
     const summer = runnerWalkClip('coding-hacker', 'pool-party');

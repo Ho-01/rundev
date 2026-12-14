@@ -190,3 +190,5 @@ Updater는 서명된 `latest.json` endpoint로 새 버전을 확인합니다. Up
 - [AI 및 기여자 작업 규칙](AGENTS.md)
 
 캐릭터 애셋은 `npm.cmd run runners:ui` 또는 일반 빌드의 prebuild에서 128px UI·32px 트레이 이미지로 파생합니다. 로컬 캐릭터 작업실은 `npm.cmd run sprites:preview`로 열며, 새 의상 디자인은 페이지의 **새 스킨 시안**에서 비교할 수 있습니다.
+
+개발용 WebView2 검사 환경에서는 `node scripts/check-desktop-interactions.cjs`로 작은 트레이의 모달·메뉴 및 캐릭터 던지기를 확인할 수 있습니다. 준비 방법은 [개발 문서](docs/architecture/development.md)를 참고하세요.

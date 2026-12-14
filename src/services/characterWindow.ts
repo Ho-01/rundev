@@ -14,6 +14,15 @@ export type CharacterWindowState = {
 };
 
 export type CharacterMotionState = { moving: boolean; direction: number };
+export type CharacterThrowState = { flying: boolean; spinRate: number; impacts: number };
+export async function getCharacterThrowState(): Promise<CharacterThrowState> {
+  if (isTauri()) return invoke("get_character_throw_state");
+  return { flying:false, spinRate:0, impacts:0 };
+}
+export async function subscribeCharacterThrow(callback: (state: CharacterThrowState) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<CharacterThrowState>("character-window-throw-changed", ({payload}) => callback(payload));
+}
 export type QuietSpaceSettings = { enabled:boolean; permitted:boolean; supported:boolean };
 const QUIET_PREVIEW_KEY = "rundev.preview.quiet-space";
 export async function getQuietSpaceSettings():Promise<QuietSpaceSettings> {

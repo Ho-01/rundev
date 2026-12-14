@@ -1144,5 +1144,588 @@
         "roam-08.png"
       ]
     }
+  },
+  {
+    "variant": "coding-cat",
+    "kind": "flight3",
+    "sourceFile": "coding-cat-flight3.png",
+    "hostImageSha256": "9281af451dd71803458469eb9e8a0770296cf43895b5eca85dad7bd08998d173",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.47058823529411764,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "cce6c3b61ea8fc3441d1251e6cd039b5b8fbd2133ddfee3590c55d708b984490",
+        "bounds": [
+          78,
+          48,
+          178,
+          208
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "ba8a5c394c63ad021303a8246e4bf4d609a6f038a13815ffc8142b495a3e5973",
+        "bounds": [
+          80,
+          56,
+          176,
+          200
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "e2f3aff50b50f03b3348e7fa2bd0fba7ea28b56715556f29e06456f3a3be5ba7",
+        "bounds": [
+          78,
+          48,
+          178,
+          208
+        ]
+      }
+    ],
+    "prompt": "Edit/reference identity-preserving game sprite work. Use the supplied approved black-and-white tuxedo coding cat sprite as the strict character/style reference. Create ONE transparent animation pose sheet with exactly THREE equal-width columns in one horizontal row; one complete cat in each cell, centered on the identical body center, generous transparent margins, no labels or grid. New action: being gently tossed, curled into a compact ball in midair with all four short paws tucked against the white tummy, tail wrapped around the body, black cap and ears and white muzzle/chest preserved. Face looks adorably surprised. The three poses are one coherent small looping flutter: neutral curl, paws tuck slightly tighter, ears/tail tip rebound slightly. Same head size, body mass, camera and proportions across all three; <=5% silhouette variation. Keep the clean tiny pixel-art design and simple dark outline of the reference; do not redesign the cat, smooth/photorealistically render it, add clothes, objects, motion trails, ground, text, labels or shadows. Character remains upright in all cells; the game engine applies rotation later. Transparent RGBA background throughout, no checkerboard. A wide 3:1 sheet is preferred.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-shrimp",
+    "kind": "flight3",
+    "sourceFile": "coding-shrimp-flight3.png",
+    "hostImageSha256": "7f1b1790f086e9a3a419e6f00301df530cd885b575f18f625955b15bf179bc4a",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.6106870229007634,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "8793953243e61cbc4c0266fcbdd80b7eaa07ad4ecb0ea3da7fb1483042c09f7a",
+        "bounds": [
+          66,
+          50,
+          190,
+          204
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "e5334244560ae0e6eaf46ba6013fa2649532ef2be457369a590e3354433a9cc0",
+        "bounds": [
+          64,
+          54,
+          190,
+          202
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "1c4f3cb5477ea0eabfbe2b4590f763356ba12827a80fb646e055feb4ee8b920d",
+        "bounds": [
+          64,
+          48,
+          190,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Bright orange coding shrimp, its existing curved segmented body and antennae. Curl into a tighter C shaped flying ball, tiny arms tucked, preserve antennae/tail shape and orange palette.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-chubby-cat",
+    "kind": "flight3",
+    "sourceFile": "coding-chubby-cat-flight3.png",
+    "hostImageSha256": "dd5d2ff1c90fe6a4e07aba10f754246e7342eaf02d50339da563f242c094cfc2",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.42216358839050133,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "b84fd99295144eefe1703ce30a79099a385593eacdbac813d40f644cc1c40adf",
+        "bounds": [
+          50,
+          49,
+          205,
+          207
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "a18ff9b4b01c16ec119845188f221db2760c8ebb7d42a41fd85be4e283bcf260",
+        "bounds": [
+          50,
+          52,
+          205,
+          203
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "160d7fcc20a3993c566a205c6cb2b553c94d371f968ce4f32e38326708f177f5",
+        "bounds": [
+          50,
+          48,
+          206,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Cream chubby cat with its tiny dot eyes, mouth, peach inner ears and beige whisker marks. Curl into a soft round puffball, little paws tucked and tail wrapped underneath. Match the reference's soft clean illustrated edges, not hard pixel blocks.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-vtuber",
+    "kind": "flight3",
+    "sourceFile": "coding-vtuber-flight3.png",
+    "hostImageSha256": "e80550a82d9bd6ad17ebab22bbf0229beb574f60bf3171ae2c83d0890f64076c",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.47337278106508873,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "3d7bc4075a2a3c87b44c337a6dd69203be88c530433b556c81a34479bbc084fd",
+        "bounds": [
+          68,
+          48,
+          190,
+          208
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "f8ae883af6bd646ba2bab865a61e22fb572b2947ad7810be7f7aab90ad240a5f",
+        "bounds": [
+          66,
+          50,
+          188,
+          206
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "fbc47a1368e7a5c15d2e6529286106240f2edfac11ab349ee597fe8f0ce932d9",
+        "bounds": [
+          62,
+          48,
+          194,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Adult pink-haired streamer avatar, black headphones and dark navy hooded outfit. Curl in midair hugging bent knees, with very short folded legs, closed secure opaque clothing, same pink hair and headphone design.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-hacker",
+    "kind": "flight3",
+    "sourceFile": "coding-hacker-flight3.png",
+    "hostImageSha256": "8b97d0bff35ed56efa4f4861c6144ea5aa2ef537bba7cd67949e06060191a0cc",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.48338368580060426,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "7867a515dfab78fb144d9dc15633ee370a6a4e28a0477a00bf8ed2ad9bb97438",
+        "bounds": [
+          62,
+          48,
+          194,
+          206
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "9db6a09fdefde3a764b92287291ccc06bf007b805cdbed08f2cdf687754b356f",
+        "bounds": [
+          64,
+          52,
+          192,
+          204
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "0bbd5879b521b3dec6f5c0840396b955439b9e36d378d68d633124a5777c167f",
+        "bounds": [
+          60,
+          48,
+          198,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Adult blue-haired hacker avatar with the original small cyan diamond hairpin and dark calm hooded outfit. Tuck knees and elbows into a round midair curl. Preserve asymmetrical blue fringe, navy/cyan palette and all outfit identity, no laptop.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-cat/space-cat",
+    "kind": "flight3",
+    "sourceFile": "coding-cat--space-cat-flight3.png",
+    "hostImageSha256": "e8dd8d7b2f6d10308328e87317f48ccfeec0b5ae10b20915811912561a4c83b5",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.3541666666666667,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "fa511a2933b5a8806fcdaa85aa1091892cc6b7d602afc5dc115e0be34a36a841",
+        "bounds": [
+          78,
+          60,
+          178,
+          196
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "0dc266a55ea9a9cd20bc9ee3dcf5db646a49b65f7a8047d35ebe38e1546c7398",
+        "bounds": [
+          78,
+          62,
+          178,
+          194
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "3bd6adb103b01615fe36c65387a87cfd5306713b83936cc0edc00b669852ff40",
+        "bounds": [
+          78,
+          60,
+          178,
+          196
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Tuxedo cat inside its original white grey astronaut suit and round clear helmet. Tuck the short spacesuit arms and legs into a compact floating ball. Preserve glass helmet and suit panels.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-shrimp/crispy-shrimp",
+    "kind": "flight3",
+    "sourceFile": "coding-shrimp--crispy-shrimp-flight3.png",
+    "hostImageSha256": "15c5c2aa13aad52e8bc5c45f51d5faac57b9193892941c24bd4dae0be54cfe8d",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.39841688654353563,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "686e202c01432351df384cce4881b748f83d11b63dba46ccf2881229a0c5d365",
+        "bounds": [
+          70,
+          52,
+          186,
+          202
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "20d5e46687510cf22163015214291683948b4b449fe6d51073be08b262a2c0d8",
+        "bounds": [
+          68,
+          58,
+          188,
+          196
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "a08e6a3437d2e3d9216f687e8db99c9096530e62205cc7db491e264b6830feb6",
+        "bounds": [
+          68,
+          52,
+          188,
+          204
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Crispy golden breaded orange shrimp with glossy watery eyes. Curl into a tighter C flying ball. Keep golden breading texture, orange face and tail, antennae, and the small cyan tears pooling in both eyes.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-chubby-cat/teddy-hoodie",
+    "kind": "flight3",
+    "sourceFile": "coding-chubby-cat--teddy-hoodie-flight3.png",
+    "hostImageSha256": "f5a937f4aa32398a2933ca626dc38f20347d26b38dbcac205ecd0b58d4ccb827",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.35253456221198154,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "e616dff2bb6b4d92cc66523f397b39c040236bd1b4cfc6613acadf34c62d81be",
+        "bounds": [
+          61,
+          52,
+          195,
+          204
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "6403a1ddcc0c00892152caa3db3bc880b07362e50ae99be998783021097f244e",
+        "bounds": [
+          60,
+          57,
+          195,
+          199
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "ceeb7b5111d65059102558099ab29fe59b5d694b55a463d98f25a713b7b44cc3",
+        "bounds": [
+          58,
+          51,
+          197,
+          204
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Cream chubby cat wearing its original warm brown teddy bear hood with rounded bear ears and little bear face above the cat, cream belly and brown paws. Curl into a cozy round puffball. Preserve hood and little dot-eyed cat face; match the soft clean illustrated style.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-vtuber/pool-party",
+    "kind": "flight3",
+    "sourceFile": "coding-vtuber--pool-party-flight3.png",
+    "hostImageSha256": "49a37ed01f981a8f4ae1bb62906787f17089d9c28b55af6d9b330d213d6c6fcd",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.418848167539267,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "f4f4869e8050c21b4753be3910e82e2966a5cd831ab7cb1388e03b28eea2857e",
+        "bounds": [
+          62,
+          50,
+          192,
+          204
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "7b0d9fab0f36eee06d8840616c15deded5baf6c4273f9526e28a5482d1aaaeaf",
+        "bounds": [
+          64,
+          52,
+          192,
+          204
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "fe61fce81062b83a9030370f64926296054be21df4c91dc0aef150969697cc9d",
+        "bounds": [
+          60,
+          48,
+          196,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Adult pink-haired pool-party streamer avatar, high pink ponytail, turquoise and white two-piece swimsuit, no headset or sunglasses. Curl with knees and arms tucked into a compact playful flying ball; keep outfit opaque, secure and non-sensual, keep hair and proportions identical.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-vtuber/santa",
+    "kind": "flight3",
+    "sourceFile": "coding-vtuber--santa-flight3.png",
+    "hostImageSha256": "14c0382923cb7f5157367f069706e30a5180173c6ce2c13d8a27adb50d26e724",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.463768115942029,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "6524c0658b1cdbb7ef07112808e986a4ceab15b36b4610b2e6a81ab9f5a07c99",
+        "bounds": [
+          66,
+          48,
+          190,
+          208
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "0bca4d456071aace3f81a7a2e0afd04b01cf75af0c9d8c7d462c394083527f69",
+        "bounds": [
+          66,
+          50,
+          190,
+          206
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "d734091f0009305d5920c7f33ef3783f68a1e59e3bbf3eca7eab18361998849d",
+        "bounds": [
+          64,
+          48,
+          194,
+          206
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Adult pink-haired streamer avatar in her original red Santa hat and red white-fur-trimmed Santa outfit, black headphones and dark shoes. Curl hugging knees in midair; keep outfit secure and opaque, no underwear exposed, preserve hat and white trims.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-hacker/pool-party",
+    "kind": "flight3",
+    "sourceFile": "coding-hacker--pool-party-flight3.png",
+    "hostImageSha256": "3ecae6e0346ad4122c03f6b30867dce214844e290470d2274f141a961029da3a",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.3798076923076923,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "bd9754e3acbc9ad3451adcbcc0557ff6443962770f2be542987fffcd7fba2b29",
+        "bounds": [
+          76,
+          48,
+          182,
+          206
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "ba2da4e6370d15b1aa88fa9b91ecae7cd802e9a754233b32c095665812a68833",
+        "bounds": [
+          76,
+          52,
+          180,
+          202
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "e4ef578505b15ec78ff74d0e2efc3155ab736b323fb71499013e7805242a7e13",
+        "bounds": [
+          74,
+          48,
+          184,
+          208
+        ]
+      }
+    ],
+    "prompt": "Identity-preserving edit/reference for an approved RunDev desktop pet. Create ONE new transparent animation sprite sheet, exactly THREE equal-width cells in a single horizontal row. Each cell contains the same complete character centered on the same body center, generous transparent margins. New action: curled into a compact ball while tossed through the air. Three coherent subtle looping poses: neutral curl, paws/elbows tuck slightly tighter, tiny hair/ears/tail rebound. Camera, head size and body mass stay identical, <=5% silhouette difference. All three are upright; the game engine rotates the sprites later. Match the reference's original proportions, face, palette, outfit and art style closely. No redesign, extra objects, laptop, ground, shadows, trails, labels, borders, text or checkerboard. Real transparent RGBA. Prefer a wide 3:1 sheet. Character details: Adult blue-haired pool-party hacker avatar with the approved blue updo, small pale beach hairpin, cream and peach summer top and fitted peach short shorts with sandals. Curl with short folded legs and arms hugging knees in midair; preserve colors and secure opaque outfit, no black or neon additions.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
   }
 ]
