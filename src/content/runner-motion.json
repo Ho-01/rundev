@@ -239,6 +239,27 @@
           90
         ]
       }
+    },
+    "coding-chubby-cat/cheese-cutlet": {
+      "direction": -1,
+      "walkMs": 210,
+      "blink": 2,
+      "heldScale": 1.2,
+      "walkStridePx": 56,
+      "grabbed": {
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      }
     }
   },
   "typing": {

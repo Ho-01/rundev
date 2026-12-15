@@ -71,7 +71,8 @@ def import_flight(job):
     raw=[clean(image.crop((round(i*image.width/3),0,round((i+1)*image.width/3),image.height)),soft) for i in range(3)]
     boxes=[frame.getchannel('A').getbbox() for frame in raw]
     if any(box is None for box in boxes):raise ValueError('Empty flight cell: '+variant)
-    reference=Image.open(ROOT/'src/assets/runners/normalized'/variant/'roam.png').convert('RGBA').getchannel('A').getbbox()
+    reference_path=Path(job['referenceFile']) if job.get('referenceFile') else ROOT/'src/assets/runners/normalized'/variant/'roam.png'
+    reference=Image.open(reference_path).convert('RGBA').getchannel('A').getbbox()
     span=min(160,round(max(reference[2]-reference[0],reference[3]-reference[1])*.86))
     scale=span/max(max(b[2]-b[0],b[3]-b[1]) for b in boxes)
     palette=None
@@ -81,7 +82,7 @@ def import_flight(job):
             if path.name.startswith('flight'):continue
             im=Image.open(path).convert('RGBA');a=np.array(im);samples.extend(a[a[:,:,3]>128,:3].tolist())
         rgb=Image.fromarray(np.array(samples,dtype=np.uint8).reshape(1,-1,3));palette=rgb.quantize(colors=64,dither=Image.Dither.NONE)
-    output=RETOUCHED/variant;output.mkdir(parents=True,exist_ok=True);normal=ROOT/'src/assets/runners/normalized'/variant;records=[]
+    output=RETOUCHED/variant;output.mkdir(parents=True,exist_ok=True);normal=ROOT/'src/assets/runners/normalized'/variant;normal.mkdir(parents=True,exist_ok=True);records=[]
     for index,(frame,box) in enumerate(zip(raw,boxes)):
         resized=frame.crop(box).resize((max(1,round((box[2]-box[0])*scale)),max(1,round((box[3]-box[1])*scale))),Image.Resampling.LANCZOS)
         target=Image.new('RGBA',(256,256));target.alpha_composite(resized,((256-resized.width)//2,(256-resized.height)//2))
@@ -94,7 +95,9 @@ def import_flight(job):
         if np.max(np.hypot(x-127.5,y-127.5))>120:raise ValueError('Flight rotation clips: '+variant)
         file='flight.png' if index==0 else f'flight-{index+1}.png';target.save(output/file);target.save(normal/file)
         records.append({'file':file,'outputSha256':hashlib.sha256((normal/file).read_bytes()).hexdigest(),'bounds':target.getchannel('A').getbbox()})
-    return {'variant':variant,'kind':'flight3','sourceFile':Path(job['path']).name,'hostImageSha256':hashlib.sha256(Path(job['path']).read_bytes()).hexdigest(),'sourceSize':list(image.size),'scale':scale,'center':[128,128],'rotationRadiusMax':120,'panels':[],'frames':records,'prompt':job['prompt'],'route':'host_image','paidApiRoute':False,'method':'shared scale; centered cells; approved existing palette; CPU pixel normalization only'}
+    source_name=variant.replace('/','--')+'-flight3.png'
+    if Path(job['path']).resolve() != (SOURCES/source_name).resolve():shutil.copy2(job['path'],SOURCES/source_name)
+    return {'variant':variant,'kind':'flight3','sourceFile':source_name,'hostImageSha256':hashlib.sha256(Path(job['path']).read_bytes()).hexdigest(),'sourceSize':list(image.size),'scale':scale,'center':[128,128],'rotationRadiusMax':120,'panels':[],'frames':records,'prompt':job['prompt'],'route':'host_image','paidApiRoute':False,'method':'shared scale; centered cells; approved existing palette; CPU pixel normalization only'}
 
 def import_art(job):
     if job['kind']=='flight3':return import_flight(job)

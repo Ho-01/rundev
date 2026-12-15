@@ -9,11 +9,11 @@ import { roamingRunnerFrames } from "../assets/runners/roaming";
 import { flyingRunnerFrames } from "../assets/runners/flying";
 import type { RunnerId, RunnerSkinId } from "../types/activity";
 import {
+  beginCharacterGoal,
   beginCharacterDrag,
   getCharacterThrowState,
   subscribeCharacterThrow,
   beginCharacterFileDrop,
-  dragCharacterWindow,
   endCharacterDrag,
   endCharacterFileDrop,
   finishCharacterResize,
@@ -74,6 +74,7 @@ export function CharacterWindow() {
   const rescheduleAnimation = useRef<() => void>(() => {});
   const dragTimer = useRef<number | null>(null);
   const dragOrigin = useRef({ x: 0, y: 0 });
+  const grabAnchor = useRef({ x: 0.5, y: 0.5 });
   const dragStarted = useRef(false);
   const dragPausePromise = useRef<Promise<void> | null>(null);
   const dragPauseActive = useRef(false);
@@ -472,7 +473,7 @@ export function CharacterWindow() {
     setGrabbedFrame(0);
     setDragVisualActive(true);
     dragPauseReleaseRequested.current = false;
-    const pending = beginCharacterDrag(profile.heldScale);
+    const pending = beginCharacterDrag(profile.heldScale, grabAnchor.current);
     dragPausePromise.current = pending;
     void pending
       .then(() => {
@@ -488,7 +489,6 @@ export function CharacterWindow() {
             requestEndRoamingDrag();
           }, 15_000);
         }
-        return dragCharacterWindow();
       })
       .catch(() => {
         setDragVisualActive(false);
@@ -498,8 +498,13 @@ export function CharacterWindow() {
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || feedPhaseRef.current !== "idle") return;
+    void beginCharacterGoal().catch(() => {});
     event.currentTarget.setPointerCapture(event.pointerId);
     dragOrigin.current = { x: event.clientX, y: event.clientY };
+    grabAnchor.current = {
+      x: event.clientX / Math.max(1, window.innerWidth),
+      y: event.clientY / Math.max(1, window.innerHeight)
+    };
     dragStarted.current = false;
     clearDragTimer();
     dragTimer.current = window.setTimeout(() => {
@@ -525,6 +530,13 @@ export function CharacterWindow() {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+  }
+
+  function cancelPointer() {
+    clearDragTimer();
+    // Capture can be canceled by a native move/resize or DPI change while the
+    // physical button is still down. The native release event ends the grab.
+    if (!dragStarted.current) finishWindowDrag();
   }
 
   function handlePointerEnter() {
@@ -673,7 +685,7 @@ export function CharacterWindow() {
       onPointerDown={startDrag}
       onPointerMove={continueDrag}
       onPointerUp={finishPointer}
-      onPointerCancel={finishPointer}
+      onPointerCancel={cancelPointer}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
       onDoubleClick={handleDoubleClick}

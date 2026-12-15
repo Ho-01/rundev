@@ -1,4 +1,4 @@
-.popover-shell .dialog-backdrop.trait-backdrop { left: 0; width: 100%; padding: 8px; }
+.popover-shell .dialog-backdrop.trait-backdrop { padding: 8px; }
 .account-dialog.trait-dialog { display: flex; flex-direction: column; width: 100%; max-width: 380px; height: min(380px, calc(100vh - 16px)); max-height: 100%; min-height: 0; padding: 0; overflow: hidden; background: #1c1d21; color: #e5e6ee; border-radius: 12px; }
 .trait-board-header { display: flex; flex: 0 0 40px; align-items: center; gap: 8px; padding: 0 10px; }
 .trait-board-header > div:first-child { min-width: 0; }

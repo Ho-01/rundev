@@ -23,28 +23,49 @@ const fs = require('node:fs');
     fs.mkdirSync('tmp', { recursive: true });
     fs.writeFileSync('tmp/desktop-interactions-preferences-backup.json', JSON.stringify(saved));
     const geometry = () => p.evaluate(async () => { const w = (await import('/node_modules/.vite/deps/@tauri-apps_api_window.js')).getCurrentWindow(); return { position: await w.innerPosition(), size: await w.innerSize(), visible: await w.isVisible(), x: document.querySelector('.popover-main').getBoundingClientRect().x, height: document.querySelector('.popover-shell').getBoundingClientRect().height }; });
-    const check = async (selector) => p.locator(selector).evaluate(el => { const r = el.getBoundingClientRect(), root = document.querySelector('.popover-shell').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, rootTop: root.top, rootBottom: root.bottom, height: r.height, scroll: el.scrollHeight, client: el.clientHeight }; });
+    const check = async (selector) => p.locator(selector).evaluate(el => { const r = el.getBoundingClientRect(), root = document.querySelector('.popover-shell').getBoundingClientRect(), main = document.querySelector('.popover-main').getBoundingClientRect(); return { left: r.left, right: r.right, mainLeft: main.left, mainRight: main.right, top: r.top, bottom: r.bottom, rootTop: root.top, rootBottom: root.bottom, height: r.height, scroll: el.scrollHeight, client: el.clientHeight }; });
     const results = [];
     let character;
     try {
-        for (const panels of (process.argv.includes('--flight-only') ? [] : [{ left: false, right: false }, { left: true, right: false }, { left: false, right: true }, { left: true, right: true }])) {
-            await p.evaluate(async ({ panels, saved }) => { await (await import('/src/services/trayPanels.ts')).setTrayPanels({ ...panels, summaryPinned: false }); await (await import('/src/services/trayWidgets.ts')).setTrayWidgets({ widgets: saved.widgets.widgets.map(w => ({ ...w, enabled: w.id === 'growth' })) }); }, { panels, saved });
+        for (const panels of (process.argv.includes('--flight-only') ? [] : [{ left: false, right: false }, { left: true, right: false }, { left: false, right: true }, { left: true, right: true }, { left: false, right: false, drawer: true }])) {
+            await p.evaluate(async ({ panels, saved }) => { await (await import('/src/services/trayPanels.ts')).setTrayPanels({ left: panels.left, right: panels.right, summaryPinned: false }); await (await import('/src/services/trayWidgets.ts')).setTrayWidgets({ widgets: saved.widgets.widgets.map(w => ({ ...w, enabled: w.id === 'growth' })) }); }, { panels, saved });
             await p.reload();
             await run('set_tray_test_mode', { enabled: true });
             await p.evaluate(() => { Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => true }); window.dispatchEvent(new Event('focus')); });
             await p.waitForSelector('.popover-shell');
             await p.waitForTimeout(650);
+            if (panels.drawer) {
+                await p.getByRole('button', { name: '위젯 서랍', exact: true }).click();
+                await p.waitForTimeout(650);
+            }
             const before = await geometry();
             assert.equal(before.visible, true);
+            await p.evaluate(() => {
+                window.__menuHeights = [];
+                const until = performance.now() + 350;
+                const sample = () => {
+                    window.__menuHeights.push(document.querySelector('.popover-shell').getBoundingClientRect().height);
+                    if (performance.now() < until) requestAnimationFrame(sample);
+                };
+                requestAnimationFrame(sample);
+            });
             await p.getByRole('button', { name: '앱 메뉴', exact: true }).click();
-            await p.waitForTimeout(250);
+            await p.waitForTimeout(400);
             const menu = await check('[role=menu]');
+            const motion = await p.evaluate(() => ({ heights: window.__menuHeights, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+            const expanded = (await geometry()).height;
+            if (!motion.reduced && expanded > before.height + 2) {
+                assert.ok(motion.heights.some(h => h > before.height + 1 && h < expanded - 1), 'menu height must animate');
+                assert.ok(expanded < 480, 'a short menu must not force maximum tray height');
+            }
             assert.ok(menu.top >= menu.rootTop - 1 && menu.bottom <= menu.rootBottom + 1, JSON.stringify(menu));
+            assert.ok(menu.left >= menu.mainLeft - 1 && menu.right <= menu.mainRight + 1, JSON.stringify(menu));
             await p.getByRole('menuitem', { name: '개발자 컬렉션', exact: true }).click();
             await p.getByRole('dialog', { name: '개발자 컬렉션', exact: true }).waitFor();
             await p.waitForTimeout(250);
             const collection = await check('[role=dialog]');
             assert.ok(collection.top >= collection.rootTop - 1 && collection.bottom <= collection.rootBottom + 1, JSON.stringify(collection));
+            assert.ok(collection.left >= collection.mainLeft - 1 && collection.right <= collection.mainRight + 1, JSON.stringify(collection));
             await p.getByRole('button', { name: '캐릭터 컬렉션 닫기', exact: true }).click();
             await p.waitForTimeout(500);
             await p.getByRole('button', { name: /특성 열기/ }).click();
@@ -52,6 +73,7 @@ const fs = require('node:fs');
             await p.waitForTimeout(250);
             const traits = await check('[role=dialog]');
             assert.ok(traits.top >= traits.rootTop - 1 && traits.bottom <= traits.rootBottom + 1, JSON.stringify(traits));
+            assert.ok(traits.left >= traits.mainLeft - 1 && traits.right <= traits.mainRight + 1, JSON.stringify(traits));
             await p.getByRole('button', { name: '특성 닫기', exact: true }).click();
             await p.waitForTimeout(650);
             const after = await geometry();

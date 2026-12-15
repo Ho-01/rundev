@@ -165,7 +165,7 @@ function previewRunner(): RunnerSelection {
     try {
       const saved = JSON.parse(localStorage.getItem(PREVIEW_RUNNER_KEY) ?? "null") as { runnerId?: string; skinId?: string } | null;
       const runnerId = saved?.runnerId === "coding-fish" ? "coding-chubby-cat" : saved?.runnerId;
-      if (runnerId && supported.includes(runnerId as RunnerId) && (saved?.skinId === "default" || (runnerId === "coding-cat" && saved?.skinId === "space-cat") || (runnerId === "coding-shrimp" && saved?.skinId === "crispy-shrimp") || (runnerId === "coding-vtuber" && ["pool-party", "santa"].includes(saved?.skinId ?? "")) || (runnerId === "coding-hacker" && saved?.skinId === "pool-party") || (runnerId === "coding-chubby-cat" && saved?.skinId === "teddy-hoodie"))) {
+      if (runnerId && supported.includes(runnerId as RunnerId) && (saved?.skinId === "default" || (runnerId === "coding-cat" && saved?.skinId === "space-cat") || (runnerId === "coding-shrimp" && saved?.skinId === "crispy-shrimp") || (runnerId === "coding-vtuber" && ["pool-party", "santa"].includes(saved?.skinId ?? "")) || (runnerId === "coding-hacker" && saved?.skinId === "pool-party") || (runnerId === "coding-chubby-cat" && ["teddy-hoodie", "cheese-cutlet"].includes(saved?.skinId ?? "")))) {
         return { runnerId: runnerId as RunnerId, skinId: saved!.skinId as RunnerSkinId };
       }
     } catch { /* Ignore invalid browser-preview settings. */ }
@@ -310,7 +310,8 @@ export async function getRunnerSkinCollection(): Promise<RunnerSkinCollection> {
               owned: true,
               equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "default"
             },
-            { skinId: "teddy-hoodie", name: "곰돌이 후드", description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "teddy-hoodie" }
+            { skinId: "teddy-hoodie", name: "곰돌이 후드", description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "teddy-hoodie" },
+            { skinId: "cheese-cutlet", name: "뚱뚱치즈까스", description: "치즈빛 털과 주황 줄무늬, 더 넓고 말랑한 배를 가진 뚱냥이입니다.", requiredActiveSeconds: 0, owned: true, equipped: selection.runnerId === "coding-chubby-cat" && selection.skinId === "cheese-cutlet" }
           ]
         },
         {

@@ -147,8 +147,7 @@ html.tray-canvas, html.tray-canvas body, html.tray-canvas #root { background: tr
 .tray-canvas .popover-shell .tray-panel-slot-left { width: var(--canvas-left, 320px); }
 .tray-canvas .popover-shell .tray-panel-slot-right { width: var(--canvas-right, 172px); }
 .tray-canvas .popover-main { box-shadow: inset 1px 0 rgba(255,255,255,.08), inset -1px 0 rgba(255,255,255,.08); }
-.tray-canvas .popover-shell .dialog-backdrop,
-.tray-canvas .popover-shell.panel-widget-drawer .dialog-backdrop { left: var(--canvas-left, 320px); }
+html.tray-canvas .popover-shell .dialog-backdrop { left: var(--canvas-left, 320px); }
 .tray-canvas .popover-shell.has-tray-overlay { height: var(--canvas-height, 480px); }
 .tray-canvas .dialog-backdrop > .account-dialog { min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #62626c transparent; }
 .tray-canvas .header-overflow-menu { max-height: calc(var(--canvas-height, 480px) - 92px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #62626c transparent; }

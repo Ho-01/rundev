@@ -161,5 +161,23 @@
     "motionVariant": "coding-hacker/pool-party",
     "motionJobsFile": "artifacts/sprite-workbench/blue-hacker-pool-full-jobs.json",
     "walkCorrectionJobsFile": "artifacts/sprite-workbench/blue-hacker-pool-walk-correction-job.json"
+  },
+  {
+    "runnerId": "coding-chubby-cat",
+    "runnerName": "뚱냥이",
+    "skinId": "cheese-cutlet",
+    "name": "뚱뚱치즈까스",
+    "description": "치즈빛 노란 털과 주황 줄무늬, 더 넓고 둥근 배를 가진 치즈냥이. 기존 뚱냥이의 크레용 질감과 짧은 팔다리를 유지한 디자인 시안입니다.",
+    "prompt": "Use case: stylized-concept / identity-preserve. Asset type: RunDev desktop companion alternate skin concept sheet named 뚱뚱치즈까스 (name is metadata only; NO written text in the image). Input images: reference 1 is the existing cream chubby cat sitting at its charcoal laptop; reference 2 is its compact full-body cat silhouette. Preserve the exact simple charming character family, tiny dark dot eyes, tiny flat nose/mouth, triangular ears, short paws, simple curling tail, thick dark brown hand-drawn outline, warm soft crayon/pencil grain and flat softly textured fills. This is NOT detailed pixel art, NOT glossy 3D, NOT anime and NOT vector-flat icon art. Main requested changes: make this cat visibly FATTER than the reference, with a broad low round squashy belly, very plump cheeks, almost absent neck, a wider pear/oval torso about 30-40 percent wider at similar total height, and tiny feet partly tucked under the belly. It must still look like the same adorable cat, not a hamster or bear. Its fur is a Korean cheese tabby: warm golden cheese-yellow/orange fur, darker toasted orange simple tabby stripes on forehead, cheeks and sides, a striped orange tail, soft pale cream muzzle and a large pale cream oval belly. Fur is real cat fur color, not a cheese costume: no cheese holes, no food costume, no breadcrumbs, no plate, no extra props, no clothes. Composition: ONE wide transparent concept sheet, TWO equal square cells side by side, each with the same cat at consistent head and body scale. LEFT: familiar seated coding pose behind the original small charcoal gray laptop, with the much wider cat belly visibly spilling out at both sides, tiny front paws at keyboard, same sleepy gentle expression. RIGHT: a neutral sitting/full body pose without laptop, front three-quarter view with both eyes visible, clearly displaying the broad fat belly, very short front paws resting on belly and tiny back paws at the base, tail curled beside body. No fake checkerboard, no opaque background, no text, no labels, no UI, no floor, no shadow, no other cats. Generous transparent margins, ears and tail fully in frame. Crisp legible silhouette readable at 48px, subtle texture faithful to references, restrained palette and consistent markings across both poses. A cute extremely round orange cheese tabby, without adding accessories.",
+    "sourceFile": "src/assets/runners/concepts/coding-chubby-cat/cheese-cutlet/concept.png",
+    "rawSourceFile": "src/assets/runners/concepts/coding-chubby-cat/cheese-cutlet/concept.png",
+    "route": "built-in image_gen",
+    "paidApiRoute": false,
+    "status": "approved",
+    "referenceUrls": [
+      "https://petissue.co.kr/news/newsview.php?ncode=1065597154349986"
+    ],
+    "sha256": "e53bdd45d7a13e2c322c801f94ea8e78b711f61f58497e859040f9d642c79df2",
+    "motionVariant": "coding-chubby-cat/cheese-cutlet"
   }
 ]

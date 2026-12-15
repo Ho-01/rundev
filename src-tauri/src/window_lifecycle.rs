@@ -132,7 +132,15 @@ mod tests {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let windows = config["app"]["windows"].as_array().unwrap();
-        assert_eq!(windows.len(), 4);
+        assert_eq!(windows.len(), 5);
+        let goal = windows
+            .iter()
+            .find(|w| w["label"] == "character-goal")
+            .unwrap();
+        assert_eq!(goal["focus"], false);
+        assert_eq!(goal["focusable"], false);
+        assert_eq!(goal["transparent"], true);
+        assert_eq!(goal["skipTaskbar"], true);
         assert!(windows.iter().all(|window| window["create"] == false));
         let character = windows
             .iter()

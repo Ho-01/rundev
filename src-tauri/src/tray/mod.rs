@@ -72,6 +72,12 @@ const HACKER_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-hacker/03.png").as_slice(),
     include_bytes!("../../icons/tray/coding-hacker/04.png").as_slice(),
 ];
+const CHEESE_CAT_FRAMES: [&[u8]; 4] = [
+    include_bytes!("../../icons/tray/coding-chubby-cat-cheese-cutlet/01.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-cheese-cutlet/02.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-cheese-cutlet/03.png").as_slice(),
+    include_bytes!("../../icons/tray/coding-chubby-cat-cheese-cutlet/04.png").as_slice(),
+];
 const TEDDY_CAT_FRAMES: [&[u8]; 4] = [
     include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/01.png").as_slice(),
     include_bytes!("../../icons/tray/coding-chubby-cat-teddy-hoodie/02.png").as_slice(),
@@ -107,6 +113,7 @@ pub fn set_runner(runner: &str, skin: &str) {
         ("coding-vtuber", "pool-party") => 5,
         ("coding-vtuber", "santa") => 1,
         ("coding-chubby-cat", "teddy-hoodie") => 8,
+        ("coding-chubby-cat", "cheese-cutlet") => 12,
         ("coding-chubby-cat" | "coding-fish", _) => 6,
         ("coding-hacker", _) => 7,
         ("coding-shrimp" | "coding-white-cat", _) => 3,
@@ -128,6 +135,7 @@ fn selected_frames() -> &'static [&'static [u8]; 4] {
         9 => &SPACE_CAT_FRAMES,
         10 => &CRISPY_SHRIMP_FRAMES,
         11 => &POOL_HACKER_FRAMES,
+        12 => &CHEESE_CAT_FRAMES,
         _ => &CAT_FRAMES,
     }
 }
