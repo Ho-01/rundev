@@ -50,8 +50,8 @@
   --rundev-font-ui: "Oxanium", "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   --rundev-attention: #f2b45a;
   --rundev-status-muted: #a3a3ad;
-  --rundev-accent: #b9e69b;
-  --rundev-accent-rgb: 185, 230, 155;
+  --rundev-accent: #e9a9cf;
+  --rundev-accent-rgb: 233, 169, 207;
   font-family: var(--rundev-font-ui);
   color: #f5f5f5;
   background: transparent;

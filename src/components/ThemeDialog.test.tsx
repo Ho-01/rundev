@@ -19,7 +19,7 @@ describe("ThemeDialog", () => {
     const close = vi.fn();
     const view = render(<ThemeDialog onClose={close} />);
     await waitFor(() => expect(screen.getByRole("radio", { name: "퍼리윙클" })).toBeEnabled());
-    expect(screen.getAllByRole("radio")).toHaveLength(13);
+    expect(screen.getAllByRole("radio")).toHaveLength(12);
     fireEvent.click(screen.getByRole("radio", { name: "퍼리윙클" }));
     expect(previewTheme).toHaveBeenLastCalledWith(accentThemes[1]);
     expect(saveAccentTheme).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe("ThemeDialog", () => {
     vi.mocked(saveAccentTheme).mockRejectedValue(new Error("disk busy"));
     const close = vi.fn();
     render(<ThemeDialog onClose={close} />);
-    const first = screen.getByRole("radio", { name: "기본 그린" });
+    const first = screen.getByRole("radio", { name: "로즈" });
     await waitFor(() => expect(first).toHaveFocus());
     fireEvent.keyDown(first, { key: "ArrowRight" });
     expect(screen.getByRole("radio", { name: "퍼리윙클" })).toHaveAttribute("aria-checked", "true");
