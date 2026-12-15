@@ -7,8 +7,10 @@ pub const BASE_MAX_SPEED: f64 = 2200.0;
 pub const MAX_SPEED: f64 = 3800.0;
 const MAX_DRAG_LAG: f64 = 300.0;
 const ELASTIC_START_SPEED: f64 = 120.0;
-const PULL_FOLLOW_RATIO: f64 = 0.15;
-const RETURN_TIME: f64 = 0.30;
+const PULL_STIFFNESS: f64 = 80.0;
+const RETURN_STIFFNESS: f64 = 40.0;
+const SPRING_DAMPING: f64 = 16.0;
+const RELEASE_ACCELERATION_TIME: f64 = 0.04;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
 
@@ -46,7 +48,9 @@ pub struct ElasticDrag {
     position: Point,
     target: Point,
     pointer: Point,
-    pull_velocity: Point,
+    velocity: Point,
+    stiffness: f64,
+    last_scale: f64,
     energized: bool,
 }
 impl ElasticDrag {
@@ -55,7 +59,9 @@ impl ElasticDrag {
             position,
             target: position,
             pointer,
-            pull_velocity: Point { x: 0.0, y: 0.0 },
+            velocity: Point { x: 0.0, y: 0.0 },
+            stiffness: PULL_STIFFNESS,
+            last_scale: 1.0,
             energized: false,
         }
     }
@@ -70,27 +76,57 @@ impl ElasticDrag {
         // immediately instead of treating a DPI change as a fast mouse flick.
         self.position.x += target.x - self.target.x - delta.x;
         self.position.y += target.y - self.target.y - delta.y;
-        let smoothing = 1.0 - (-dt / 0.025).exp();
-        self.pull_velocity.x += (delta.x / dt / scale - self.pull_velocity.x) * smoothing;
-        self.pull_velocity.y += (delta.y / dt / scale - self.pull_velocity.y) * smoothing;
-        let speed = self.pull_velocity.x.hypot(self.pull_velocity.y);
+        self.velocity.x *= scale / self.last_scale;
+        self.velocity.y *= scale / self.last_scale;
+        self.last_scale = scale;
+        let speed = delta.x.hypot(delta.y) / dt / scale;
         let max = MAX_DRAG_LAG * scale;
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
-        if speed >= ELASTIC_START_SPEED && delta.x.hypot(delta.y) > 0.0 {
+        if speed >= ELASTIC_START_SPEED {
             self.energized = true;
-            // Let pointer travel create the gap. Follow only a fraction of its
-            // movement while pulling; never push the pet backward to invent it.
-            // Any above-threshold speed can accumulate the same maximum gap.
-            self.position.x += delta.x * PULL_FOLLOW_RATIO;
-            self.position.y += delta.y * PULL_FOLLOW_RATIO;
-        } else if lag < if self.energized { 1.0 } else { 10.0 } {
+        }
+        if !self.energized && lag < 10.0 {
             self.position = target;
-            self.energized = false;
+            self.velocity = Point {
+                x: delta.x / dt,
+                y: delta.y / dt,
+            };
         } else {
-            // Returning remains independent of the strength/extension trigger.
-            let gain = 1.0 - (-dt / if self.energized { RETURN_TIME } else { 0.012 }).exp();
-            self.position.x += (target.x - self.position.x) * gain;
-            self.position.y += (target.y - self.position.y) * gain;
+            self.stiffness = if speed >= ELASTIC_START_SPEED {
+                PULL_STIFFNESS
+            } else {
+                RETURN_STIFFNESS
+            };
+            let steps = (dt / (1.0 / 240.0)).ceil() as u32;
+            let step = dt / f64::from(steps);
+            // Follow the moving target from the first sample. Acceleration is
+            // redirected every substep; do not wait, integrate cursor deltas,
+            // or place the character at an artificial offset from the pointer.
+            for i in 1..=steps {
+                let progress = f64::from(i) / f64::from(steps);
+                let goal = Point {
+                    x: target.x - delta.x * (1.0 - progress),
+                    y: target.y - delta.y * (1.0 - progress),
+                };
+                let acceleration = Point {
+                    x: (goal.x - self.position.x) * self.stiffness
+                        - self.velocity.x * SPRING_DAMPING,
+                    y: (goal.y - self.position.y) * self.stiffness
+                        - self.velocity.y * SPRING_DAMPING,
+                };
+                self.velocity.x += acceleration.x * step;
+                self.velocity.y += acceleration.y * step;
+                self.position.x += self.velocity.x * step;
+                self.position.y += self.velocity.y * step;
+            }
+            if speed < ELASTIC_START_SPEED
+                && (target.x - self.position.x).hypot(target.y - self.position.y) / scale < 1.0
+                && self.velocity.x.hypot(self.velocity.y) / scale < 8.0
+            {
+                self.position = target;
+                self.velocity = Point { x: 0.0, y: 0.0 };
+                self.energized = false;
+            }
         }
         let dx = target.x - self.position.x;
         let dy = target.y - self.position.y;
@@ -122,17 +158,33 @@ impl ElasticDrag {
         }
         let charged = gap.x.hypot(gap.y) >= 24.0
             && (self.energized || delta.x.hypot(delta.y) / scale >= 12.0);
-        if cursor.is_none() && !charged {
+        let carried = Point {
+            x: self.velocity.x / scale,
+            y: self.velocity.y / scale,
+        };
+        if cursor.is_none() && !charged && !(self.energized && carried.x.hypot(carried.y) >= 480.0)
+        {
             return None;
         }
-        let mut velocity = cursor.unwrap_or(Point { x: 0.0, y: 0.0 });
+        let mut velocity = if self.energized {
+            carried
+        } else {
+            cursor.unwrap_or(Point { x: 0.0, y: 0.0 })
+        };
+        if self.energized {
+            let stiffness = if delta.x.hypot(delta.y) > 0.0 {
+                PULL_STIFFNESS
+            } else {
+                self.stiffness
+            };
+            // Preserve the current pursuit momentum AND the current force after
+            // a turn. Old averaged pointer motion must not replace either.
+            velocity.x +=
+                (gap.x * stiffness - carried.x * SPRING_DAMPING) * RELEASE_ACCELERATION_TIME;
+            velocity.y +=
+                (gap.y * stiffness - carried.y * SPRING_DAMPING) * RELEASE_ACCELERATION_TIME;
+        }
         if gap.x.hypot(gap.y) >= 12.0 {
-            // A sharp reversal follows the current pull, not an old averaged
-            // velocity pointing in the opposite direction.
-            if velocity.x * gap.x + velocity.y * gap.y < 0.0 {
-                velocity.x *= 0.25;
-                velocity.y *= 0.25;
-            }
             velocity.x += gap.x * 20.0;
             velocity.y += gap.y * 20.0;
         }
@@ -376,7 +428,7 @@ mod tests {
         );
     }
     #[test]
-    fn threshold_pull_builds_the_same_maximum_from_travel_without_backward_or_extra_motion() {
+    fn spring_pull_is_continuous_bounded_and_responds_from_the_first_sample() {
         for speed in [150.0, 375.0, 1500.0] {
             for scale in [1.0, 2.0] {
                 for dt in [0.008, 0.016, 0.032] {
@@ -388,7 +440,7 @@ mod tests {
                         },
                     );
                     let mut target = 0.0;
-                    for _ in 0..(450.0_f64 / speed / dt).ceil() as usize {
+                    for _ in 0..(650.0_f64 / speed / dt).ceil() as usize {
                         let before = spring.position.x;
                         let movement = speed * dt * scale;
                         target += movement;
@@ -406,13 +458,14 @@ mod tests {
                             "activation must not move backward"
                         );
                         assert!(
-                            spring.position.x - before <= movement + 0.001,
-                            "must not move farther than the pointer"
+                            spring.position.x - before <= movement * 1.1 + 0.001,
+                            "pursuit must not jump ahead"
                         );
                         assert!(spring.position.x >= -0.001 && spring.position.x <= target + 0.001);
                         assert!((target - spring.position.x).abs() / scale <= MAX_DRAG_LAG + 0.001);
                     }
-                    assert!(((target - spring.position.x) / scale - MAX_DRAG_LAG).abs() < 0.001);
+                    let gap = (target - spring.position.x) / scale;
+                    assert!(gap > 20.0 && gap <= MAX_DRAG_LAG + 0.001);
                     assert!(
                         spring
                             .release(
@@ -425,11 +478,79 @@ mod tests {
                             )
                             .unwrap()
                             .x
-                            >= 3700.0
+                            >= 480.0
                     );
                 }
             }
         }
+    }
+    #[test]
+    fn circular_drag_follows_the_cursor_and_a_turn_changes_acceleration_immediately() {
+        let mut spring = ElasticDrag::new(Point { x: 0.0, y: 0.0 }, Point { x: 20.0, y: 20.0 });
+        let first = spring.advance(
+            Point { x: 8.0, y: 0.0 },
+            Point { x: 28.0, y: 20.0 },
+            0.008,
+            1.0,
+        );
+        assert!(first.x > 0.0 && first.x < 8.0);
+        let mut xs = Vec::new();
+        let mut ys = Vec::new();
+        for i in 1..=250 {
+            let angle = i as f64 * 0.008 * std::f64::consts::TAU;
+            let target = Point {
+                x: angle.sin() * 100.0,
+                y: (1.0 - angle.cos()) * 100.0,
+            };
+            let p = spring.advance(
+                target,
+                Point {
+                    x: target.x + 20.0,
+                    y: target.y + 20.0,
+                },
+                0.008,
+                1.0,
+            );
+            if i > 125 {
+                xs.push(p.x);
+                ys.push(p.y);
+            }
+        }
+        for values in [xs, ys] {
+            let span = values.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+                - values.iter().copied().fold(f64::INFINITY, f64::min);
+            assert!(
+                span > 100.0,
+                "circular pursuit must not stay at the center: {span}"
+            );
+        }
+        let before = spring.position;
+        let target = Point {
+            x: spring.target.x,
+            y: spring.target.y - 100.0,
+        };
+        let pointer = Point {
+            x: target.x + 20.0,
+            y: target.y + 20.0,
+        };
+        let previous_velocity = spring.velocity.y;
+        spring.advance(target, pointer, 0.008, 1.0);
+        assert!(spring.velocity.y < previous_velocity);
+        assert!(spring.position.x.is_finite() && (spring.position.y - before.y).abs() < 20.0);
+        let shot = spring
+            .release(
+                Some(Point {
+                    x: 1500.0,
+                    y: 1500.0,
+                }),
+                pointer,
+                1.0,
+            )
+            .unwrap();
+        assert!(
+            shot.y < 0.0,
+            "launch must use current turn force, not stale pointer velocity"
+        );
     }
     #[test]
     fn remaining_stretch_stays_charged_during_slow_return_and_discharges_after_settling() {
