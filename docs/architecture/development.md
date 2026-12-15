@@ -179,4 +179,4 @@ Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 - `Release RunDev`: `v*` 태그에서 태그와 앱 버전을 확인하고 Windows NSIS와 macOS
   두 macOS DMG를 GitHub Release 자산으로 업로드한다.
 
-작은 트레이의 모달·메뉴와 던지기는 같은 개발용 CDP 환경에서 `node scripts/check-desktop-interactions.cjs`로 검사한다. 4개 패널 조합에서 모달·메뉴의 경계와 높이 복원을 확인하고 캐릭터 비행·감속·벽 반사·파일 드롭 취소를 검증한다. 테스트용 비행은 위치를 원상 복원하며 비행 전 설정을 보존한다.
+작은 트레이의 모달·메뉴와 던지기는 같은 개발용 CDP 환경에서 `node scripts/check-desktop-interactions.cjs`로 검사한다. 서랍을 포함한 5개 패널 조합에서 모달·메뉴의 가로·세로 경계와 높이 복원을 확인하고 캐릭터 비행·감속·벽 반사·파일 드롭 취소를 검증한다. 테스트용 비행은 위치를 원상 복원하며 비행 전 설정을 보존한다.
