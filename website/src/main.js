@@ -1,5 +1,20 @@
+import showcase from "./showcase.json";
 const copy = {
   ko: {
+    activityScreenAlt: "급여 설정의 하루 근무시간 막대와 입력 항목 — 예시 데이터",
+    aiScreenAlt: "Codex 집계 사용량과 계정 한도 위젯 — 예시 데이터",
+    desktopTitle: "화면 위의 캐릭터", demoNote: "동작 예시 · 실제 캐릭터 애셋",
+    throwTitle: "잡고, 던지고, 골 넣기",
+    throwBody: "캐릭터를 잡아 빠르게 끌었다 놓으면 날아갑니다. 벽에 닿으면 튕기고, 골대 안으로 들어가면 속도와 방향에 맞춰 그물이 늘어납니다.",
+    throwAlt: "실제 뚱뚱치즈까스 비행 프레임과 앱의 축구 골대를 배치한 던지기 동작 예시",
+    roamTitle: "돌아다니기와 마우스 따라오기",
+    roamBody: "자유롭게 돌아다니거나 마우스 주변에서 머물게 할 수 있습니다. 원하면 ‘글씨 피해 머물기’를 켜 빈 공간으로 이동하게 합니다.",
+    roamAlt: "우주냥이 화면의 빈 공간에서 마우스 주변으로 이동하는 동작 예시",
+    feedTitle: "파일 먹여서 휴지통으로",
+    feedBody: "파일을 캐릭터 위로 끌어 놓으면 먹는 동작과 함께 휴지통으로 보냅니다. 영구 삭제가 아니며, 시스템 휴지통에서 복원할 수 있습니다.",
+    feedAlt: "예시 파일을 바삭새우에게 끌어 놓아 먹이는 동작 예시",
+    showcaseLabel: "캐릭터별 다양한 동작과 스킨", pauseMotion: "움직임 멈추기", resumeMotion: "움직임 재생",
+
     skip: "본문으로 건너뛰기",
     navFeatures: "기능",
     navCharacters: "캐릭터",
@@ -26,11 +41,11 @@ const copy = {
     widgetsBody: "티어, 활동 시간, 키 입력, AI 도구와 급여 중 원하는 항목만 표시합니다. 토글로 켜고 끄고, 서랍에서 항목을 끌어 순서를 바꿉니다. 표시 설정은 다음 실행에도 유지됩니다.",
     notesTitle: "마크다운 메모장",
     notesBody:
-      "제목, 목록, 체크리스트를 입력하면서 서식을 바로 확인합니다. 항상 위 표시와 가장자리 스냅을 지원하고, 창을 닫아도 작성한 내용은 남습니다.",
+      "제목, 목록, 체크리스트를 입력하면서 서식을 바로 확인합니다. 항상 위 표시와 가장자리 스냅을 지원하고, 창을 닫아도 작성한 내용은 남습니다. 탭으로 메모를 나누고, 원하는 폴더에 .md 파일로 내보낼 수 있습니다.",
     widgetsCaption: "필요한 항목만 보이는 트레이",
     widgetsCaptionDetail: "원클릭 토글 · 드래그 정렬 · 표시 설정 저장",
     notesCaption: "따로 띄워두는 메모",
-    notesCaptionDetail: "자동 저장·항상 위·가장자리 스냅",
+    notesCaptionDetail: "탭 전환·자동 저장·마크다운 파일 내보내기",
     charactersTitle: "캐릭터와 스킨",
     cat: "코딩 고양이",
     shrimp: "코딩 새우",
@@ -74,6 +89,20 @@ const copy = {
     collectionAlt: "캐릭터와 스킨을 선택하는 컬렉션 화면",
   },
   en: {
+    activityScreenAlt: "Salary settings and daily work timeline with sample data",
+    aiScreenAlt: "Codex aggregated usage and account limits with sample data",
+    desktopTitle: "Characters on your desktop", demoNote: "Action examples · actual character assets",
+    throwTitle: "Grab, throw and score",
+    throwBody: "Drag a character quickly and release to throw it. It bounces off screen edges, and the goal net stretches with the direction and speed of a scored shot.",
+    throwAlt: "Throwing example using actual Cheese Cutlet flight art and the app-rendered goal",
+    roamTitle: "Roam or follow your pointer",
+    roamBody: "Let characters wander or stay near your pointer. Optional quiet-space placement moves them to open screen space when they settle.",
+    roamAlt: "Space Cat moving through open space toward a pointer in an action example",
+    feedTitle: "Feed files to the recycle bin",
+    feedBody: "Drop a file on a character to send it to the system recycle bin with a feeding animation. Files are not permanently deleted and can be restored from the bin.",
+    feedAlt: "An example file being dragged to Crispy Shrimp for its feeding action",
+    showcaseLabel: "Skins and movements across the collection", pauseMotion: "Pause motion", resumeMotion: "Play motion",
+
     skip: "Skip to content",
     navFeatures: "Features",
     navCharacters: "Characters",
@@ -100,11 +129,11 @@ const copy = {
     widgetsBody: "Show the tier, focus time, key count, AI tools and salary widgets you need. Toggle individual items and drag rows in the drawer to change their order. Your layout is restored when you reopen the app.",
     notesTitle: "Markdown notes",
     notesBody:
-      "Write headings, lists and checklists with formatting applied as you type. Notes support always-on-top and edge snapping. Closing the window keeps your content.",
+      "Write headings, lists and checklists with formatting applied as you type. Notes support always-on-top and edge snapping. Closing the window keeps your content. Use tabs for separate notes and export them as .md files to a folder you choose.",
     widgetsCaption: "Choose what appears in the tray",
     widgetsCaptionDetail: "One-click toggles, drag to reorder, saved layout",
     notesCaption: "A separate notes window",
-    notesCaptionDetail: "Autosave, always-on-top and edge snapping",
+    notesCaptionDetail: "Tabs, autosave and Markdown export",
     charactersTitle: "Characters and skins",
     cat: "Coding Cat",
     shrimp: "Coding Shrimp",
@@ -148,6 +177,15 @@ const copy = {
     collectionAlt: "Character and skin selection",
   },
 };
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let motionPaused = reducedMotion.matches;
+let showcaseItems = [];
+function renderShowcaseLabels() {
+  const text = copy[locale];
+  document.getElementById("motion-toggle").textContent = motionPaused ? text.resumeMotion : text.pauseMotion;
+  document.getElementById("motion-toggle").setAttribute("aria-pressed", String(motionPaused));
+  showcaseItems.forEach(({ label, entry }) => { label.textContent = entry[locale]; });
+}
 const root = document.documentElement;
 function preference(key, fallback) {
   try {
@@ -188,6 +226,7 @@ function render() {
   document.querySelectorAll("[data-alt]").forEach((node) => {
     node.alt = text[node.dataset.alt];
   });
+  renderShowcaseLabels();
   if (releaseTag)
     document
       .querySelectorAll("[data-release]")
@@ -275,3 +314,53 @@ async function updateRelease() {
   }
 }
 void updateRelease();
+
+// Two seamless rows; each appearance occurs once before its inaccessible loop copy.
+// Only the sheets selected for this visit are loaded. Runtime timings are generated
+// from runner-motion.json, with one shared clock and no offscreen animation work.
+const marquee = document.getElementById("character-marquee");
+const actions = ["typing", "walking", "flying", "held", "feeding"];
+const shuffled = [...showcase].sort(() => Math.random() - .5);
+for (let row = 0; row < 2; row++) {
+  const lane = document.createElement("div"); lane.className = "marquee-lane";
+  const track = document.createElement("div"); track.className = "marquee-track";
+  const group = document.createElement("div"); group.className = "marquee-group";
+  shuffled.slice(row * 6, row * 6 + 6).forEach((entry, i) => {
+    const action = actions[(row * 6 + i) % actions.length], clip = entry.actions[action];
+    const figure = document.createElement("figure");
+    const sprite = document.createElement("div"); sprite.className = `marquee-sprite${entry.soft ? " soft" : ""}`;
+    sprite.style.backgroundImage = `url("${import.meta.env.BASE_URL}assets/${clip.file}")`;
+    sprite.style.backgroundSize = `${clip.count * 128}px 128px`;
+    sprite.setAttribute("aria-hidden", "true");
+    const label = document.createElement("figcaption"); label.textContent = entry[locale];
+    figure.append(sprite, label); group.append(figure);
+    showcaseItems.push({ sprite, label, entry, clip, phase: Math.random() * 3000, previous: -1 });
+  });
+  const duplicate = group.cloneNode(true); duplicate.setAttribute("aria-hidden", "true");
+  track.append(group, duplicate); lane.append(track); marquee.append(lane);
+  const clones = duplicate.querySelectorAll(".marquee-sprite");
+  showcaseItems.slice(row * 6, row * 6 + 6).forEach((item, i) => { item.clone = clones[i]; item.cloneLabel = clones[i].nextElementSibling; });
+}
+let inView = false, clock;
+function syncMotion() {
+  marquee.classList.toggle("motion-paused", motionPaused || !inView || document.hidden);
+  cancelAnimationFrame(clock);
+  if (!motionPaused && inView && !document.hidden) clock = requestAnimationFrame(animateSprites);
+}
+function animateSprites(now) {
+  for (const item of showcaseItems) {
+    const { clip } = item; const total = clip.durations.reduce((a,b) => a+b, 0);
+    let time = (now + item.phase) % total, frame = clip.frames[0];
+    for (let i = 0; i < clip.frames.length; i++) { if (time < clip.durations[i]) { frame = clip.frames[i]; break; } time -= clip.durations[i]; }
+    if (frame !== item.previous) { item.sprite.style.backgroundPosition = item.clone.style.backgroundPosition = `${-128 * frame}px 0`; item.previous = frame; }
+  }
+  clock = requestAnimationFrame(animateSprites);
+}
+new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; syncMotion(); }).observe(marquee);
+document.addEventListener("visibilitychange", syncMotion);
+reducedMotion.addEventListener("change", event => { motionPaused = event.matches; renderShowcaseLabels(); syncMotion(); });
+document.getElementById("motion-toggle").addEventListener("click", () => { motionPaused = !motionPaused; renderShowcaseLabels(); syncMotion(); });
+// Duplicates remain decorative, but keep their visible translated labels current.
+const labelObserver = new MutationObserver(() => showcaseItems.forEach(item => { if(item.cloneLabel.textContent !== item.label.textContent) item.cloneLabel.textContent = item.label.textContent; }));
+showcaseItems.forEach(item => labelObserver.observe(item.label, { childList:true }));
+renderShowcaseLabels(); syncMotion();
