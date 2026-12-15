@@ -52,9 +52,10 @@ pub fn place(area: Rect, cursor: Point, width: f64, height: f64, seed: &mut u64)
     best
 }
 
-/// Segment/slab intersection prevents a fast throw tunneling across the mouth.
+/// The opening is empty space. Contact is only behind it, after the whole
+/// character passes the frame and travels into the net along its incoming path.
 pub fn enter(from: Point, to: Point, radius: f64) -> Option<Point> {
-    let bounds = Rect {
+    let mut bounds = Rect {
         left: MOUTH.left + radius,
         right: MOUTH.right - radius,
         top: MOUTH.top + radius,
@@ -63,8 +64,24 @@ pub fn enter(from: Point, to: Point, radius: f64) -> Option<Point> {
     if bounds.left >= bounds.right || bounds.top >= bounds.bottom {
         return None;
     }
-    if bounds.contains(from) {
-        return Some(from);
+    let dx = to.x - from.x;
+    let dy = to.y - from.y;
+    let length = dx.hypot(dy);
+    if length < 0.000001 {
+        return None;
+    }
+    let nx = dx.abs() / length;
+    let ny = dy.abs() / length;
+    let depth = 24.0_f64
+        .min((bounds.right - bounds.left) * 0.35 / nx.max(0.0001))
+        .min((bounds.bottom - bounds.top) * 0.35 / ny.max(0.0001));
+    bounds.left += nx * depth;
+    bounds.right -= nx * depth;
+    bounds.top += ny * depth;
+    bounds.bottom -= ny * depth;
+    // Starting inside or moving back out is not a new shot into the goal.
+    if bounds.contains(from) || dx * (120.0 - from.x) + dy * (95.0 - from.y) <= 0.0 {
+        return None;
     }
     let mut lo: f64 = 0.0;
     let mut hi: f64 = 1.0;
@@ -91,6 +108,93 @@ pub fn enter(from: Point, to: Point, radius: f64) -> Option<Point> {
         y: from.y + (to.y - from.y) * lo,
     })
 }
+pub fn dropped(point: Point, radius: f64) -> Option<Point> {
+    let bounds = Rect {
+        left: MOUTH.left + radius + 12.0,
+        right: MOUTH.right - radius - 12.0,
+        top: MOUTH.top + radius + 12.0,
+        bottom: MOUTH.bottom - radius - 12.0,
+    };
+    (bounds.left < bounds.right && bounds.top < bounds.bottom && bounds.contains(point))
+        .then_some(point)
+}
+
+/// A loose ball, rather than a point attached to the net. The net absorbs its
+/// forward momentum briefly, then gravity and a low floor bounce take over.
+#[derive(Clone, Copy)]
+pub struct NetBall {
+    pub position: Point,
+    velocity: Point,
+    origin: Point,
+    normal: Point,
+    floor: f64,
+    gravity: f64,
+    pub age: f64,
+}
+impl NetBall {
+    pub fn new(position: Point, push: Point, floor: f64, gravity: f64) -> Self {
+        let length = push.x.hypot(push.y).max(0.001);
+        Self {
+            position,
+            origin: position,
+            velocity: Point {
+                x: push.x * 10.5,
+                y: push.y * 10.5,
+            },
+            normal: Point {
+                x: push.x / length,
+                y: push.y / length,
+            },
+            floor,
+            gravity,
+            age: 0.0,
+        }
+    }
+    pub fn step(&mut self, seconds: f64) -> bool {
+        let mut remaining = seconds.clamp(0.0, 0.1);
+        let rest_speed = self.gravity / 420.0 * 18.0;
+        while remaining > 0.000001 {
+            let dt = remaining.min(1.0 / 120.0);
+            remaining -= dt;
+            self.age += dt;
+            if self.age < 0.28 {
+                let depth = ((self.position.x - self.origin.x) * self.normal.x
+                    + (self.position.y - self.origin.y) * self.normal.y)
+                    .max(0.0);
+                let forward =
+                    (self.velocity.x * self.normal.x + self.velocity.y * self.normal.y).max(0.0);
+                let resistance = depth * 130.0 + forward * 15.0;
+                self.velocity.x -= self.normal.x * resistance * dt;
+                self.velocity.y -= self.normal.y * resistance * dt;
+            }
+            let grounded =
+                self.position.y >= self.floor - 0.01 && self.velocity.y.abs() < rest_speed;
+            self.velocity.x *= (-(if grounded { 9.0 } else { 2.0 }) * dt).exp();
+            if grounded {
+                self.position.y = self.floor;
+                self.velocity.y = 0.0;
+            } else {
+                self.velocity.y += self.gravity * dt;
+            }
+            self.position.x += self.velocity.x * dt;
+            self.position.y += self.velocity.y * dt;
+            if self.position.y > self.floor {
+                self.position.y = self.floor;
+                self.velocity.y = if self.velocity.y.abs() < rest_speed {
+                    0.0
+                } else {
+                    -self.velocity.y.abs() * 0.22
+                };
+                self.velocity.x *= 0.8;
+            }
+        }
+        self.age < 1.2
+            && !(self.age > 0.45
+                && (self.position.y - self.floor).abs() < 0.1
+                && self.velocity.x.abs() < rest_speed
+                && self.velocity.y.abs() < rest_speed)
+    }
+}
 pub fn impulse(velocity: Point) -> Point {
     let speed = velocity.x.hypot(velocity.y);
     if speed < 1.0 {
@@ -101,9 +205,6 @@ pub fn impulse(velocity: Point) -> Point {
         x: velocity.x / speed * amplitude,
         y: velocity.y / speed * amplitude,
     }
-}
-pub fn spring(seconds: f64) -> f64 {
-    (-4.5 * seconds).exp() * (11.0 * seconds).sin()
 }
 pub fn local_center(origin: Point, factor: f64, position: Point, size: Point) -> Point {
     Point {
@@ -167,7 +268,7 @@ mod tests {
             };
             let center = local_center(origin, scale, position, size);
             assert!((center.x - 120.0).abs() < 0.001 && (center.y - 95.0).abs() < 0.001);
-            assert!(enter(center, center, 16.8).is_some());
+            assert!(dropped(center, 16.8).is_some());
         }
     }
     #[test]
@@ -215,13 +316,81 @@ mod tests {
             Point { x: 120.0, y: 95.0 },
             18.0
         )
-        .is_some());
+        .is_none());
+        assert!(dropped(Point { x: 120.0, y: 95.0 }, 18.0).is_some());
         assert!(enter(
             Point { x: 120.0, y: 95.0 },
             Point { x: 120.0, y: 95.0 },
             70.0
         )
         .is_none());
+    }
+    #[test]
+    fn brushing_the_opening_does_not_capture_and_outward_motion_does_not_score() {
+        assert!(enter(Point { x: 20.0, y: 95.0 }, Point { x: 70.0, y: 95.0 }, 18.0).is_none());
+        let back = enter(
+            Point { x: 70.0, y: 95.0 },
+            Point { x: 120.0, y: 95.0 },
+            18.0,
+        )
+        .unwrap();
+        assert!(back.x >= 84.0);
+        assert!(enter(
+            Point { x: 120.0, y: 95.0 },
+            Point { x: 240.0, y: 95.0 },
+            18.0
+        )
+        .is_none());
+    }
+    #[test]
+    fn reception_releases_the_ball_to_gravity_and_floor_instead_of_gluing_it() {
+        for push in [
+            Point { x: 42.0, y: 0.0 },
+            Point { x: -42.0, y: 0.0 },
+            Point { x: 0.0, y: -42.0 },
+            Point { x: 0.0, y: 42.0 },
+        ] {
+            let mut ball = NetBall::new(Point { x: 84.0, y: 95.0 }, push, 130.0, 420.0);
+            let mut live = true;
+            let mut movement: f64 = 0.0;
+            for _ in 0..180 {
+                live = ball.step(1.0 / 120.0);
+                movement = movement.max((ball.position.x - 84.0).hypot(ball.position.y - 95.0));
+                assert!(ball.position.y <= 130.00001);
+                if !live {
+                    break;
+                }
+            }
+            assert!(!live);
+            assert!(movement > 10.0);
+            assert!(
+                (ball.position.y - 130.0).abs() < 0.1,
+                "ball must settle on the floor, not remain at impact"
+            );
+        }
+    }
+    #[test]
+    fn net_ball_motion_is_consistent_across_refresh_rates() {
+        let mut a = NetBall::new(
+            Point {
+                x: -400.0,
+                y: -95.0,
+            },
+            Point { x: 35.0, y: -12.0 },
+            -60.0,
+            420.0,
+        );
+        let mut b = a;
+        for _ in 0..60 {
+            a.step(1.0 / 60.0);
+        }
+        for _ in 0..120 {
+            b.step(1.0 / 120.0);
+        }
+        assert!(
+            (a.position.x - b.position.x).abs() < 0.01
+                && (a.position.y - b.position.y).abs() < 0.01
+        );
     }
     #[test]
     fn net_receives_direction_and_energy_then_settles() {
@@ -233,8 +402,5 @@ mod tests {
         assert!(soft.x > 0.0);
         assert!(hard.x < 0.0 && hard.y > 0.0);
         assert!(hard.x.hypot(hard.y) > soft.x);
-        assert!(spring(0.12) > 0.0);
-        assert!(spring(0.4) < 0.0);
-        assert!(spring(1.4).abs() < 0.003);
     }
 }

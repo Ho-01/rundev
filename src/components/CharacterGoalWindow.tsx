@@ -10,9 +10,9 @@ function drawGoal(ctx:CanvasRenderingContext2D,impact:GoalImpact|null,age:number
   const live=impact && age<1.4;
   const pulse=live ? netDisplacement(reduced ? age<.2?.12:0 : age) : 0;
   const hitU=impact ? (impact.x-L)/MW : .5,hitV=impact ? (impact.y-T)/MH : .5;
-  const pin=Math.max(.15,Math.sin(Math.PI*hitU)*Math.sin(Math.PI*hitV));
+
   const point=(u:number,v:number) => {
-    const weight=live ? Math.min(1.25,Math.exp(-((u-hitU)**2*7+(v-hitV)**2*5))*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)/pin) : 0;
+    const weight=live ? (.65+.35*Math.exp(-((u-hitU)**2+(v-hitV)**2)*2.5))*Math.sin(Math.PI*u)*Math.sin(Math.PI*v) : 0;
     return {x:L+MW*u+12+(impact?.pushX??0)*pulse*weight,y:T+MH*v-14+(impact?.pushY??0)*pulse*weight};
   };
   ctx.save();ctx.fillStyle="#00000028";ctx.beginPath();ctx.ellipse(125,155,93,7,0,0,Math.PI*2);ctx.fill();

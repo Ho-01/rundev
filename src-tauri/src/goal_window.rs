@@ -53,6 +53,8 @@ struct Goal {
 pub struct Catch {
     pub position: Point,
     pub push: Point,
+    pub floor: f64,
+    pub gravity: f64,
 }
 
 #[tauri::command]
@@ -234,7 +236,12 @@ pub async fn preview_character_goal(app: AppHandle, vx: f64, vy: f64) -> Result<
     let id = goal.id;
     *GOAL.lock().map_err(|e| e.to_string())? = Some(goal);
     if vx.hypot(vy) > 0.0 {
-        let _ = receive(&app, &window, point, point, Point { x: vx, y: vy });
+        let speed = vx.hypot(vy);
+        let from = Point {
+            x: point.x - vx / speed * goal_game::WIDTH * divisor,
+            y: point.y - vy / speed * goal_game::WIDTH * divisor,
+        };
+        let _ = receive(&app, &window, from, point, Point { x: vx, y: vy });
     }
     show(&app, id);
     Ok(get_character_goal())
@@ -369,11 +376,12 @@ pub fn receive_frame(
             },
         )
     };
-    let hit = goal_game::enter(
-        local(from),
-        local(to),
-        size.width.max(size.height) as f64 / divisor / g.factor * 0.35,
-    )?;
+    let radius = size.width.max(size.height) as f64 / divisor / g.factor * 0.35;
+    let hit = if velocity.x.hypot(velocity.y) < 1.0 {
+        goal_game::dropped(local(to), radius)
+    } else {
+        goal_game::enter(local(from), local(to), radius)
+    }?;
     let push = goal_game::impulse(Point {
         x: velocity.x * dpi / divisor / g.factor,
         y: velocity.y * dpi / divisor / g.factor,
@@ -388,6 +396,9 @@ pub fn receive_frame(
         elapsed_ms: 0.0,
     });
     let result = Catch {
+        floor: (g.origin.y + goal_game::MOUTH.bottom * g.factor) * divisor
+            - size.height as f64 * 0.85,
+        gravity: 420.0 * g.factor * divisor,
         position: Point {
             x: (g.origin.x + hit.x * g.factor) * divisor - size.width as f64 / 2.0,
             y: (g.origin.y + hit.y * g.factor) * divisor - size.height as f64 / 2.0,

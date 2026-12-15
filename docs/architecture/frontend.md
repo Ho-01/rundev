@@ -183,3 +183,5 @@ ADR 0072에 따라 캐릭터 드래그는 최초 pointerdown의 상대 기준점
 ADR 0073에 따라 CharacterWindow의 pointerdown에서 services/characterWindow를 통해 골대 생성을 요청한다. Rust goal_window는 커서가 있는 모니터와 작업 영역, DPI를 기준으로 배치하고 누른 채 모니터를 변경하면 다시 배치한다. goal_game은 무작위 배치·연속 궤적 충돌·충격량·감쇠 반동을 계산한다. 놓기와 비행 판정은 character_window의 기존 드래그·이동 루프에 연결한다. OS 창 접근은 비행 mutex 밖에서 수행해 동기 명령과 교착하지 않도록 한다.
 
 character-goal은 별도의 투명·클릭 통과·포커스 불가 창이다. CharacterGoalWindow는 최소한의 지역 좌표 충격 이벤트만 받아 Canvas로 표시하고 애니메이션 중에만 프레임을 갱신한다. 사용하지 않을 때 네이티브 창을 제거한다. React가 골인이나 모니터 선택을 결정하지 않으며 새 DB·점수·XP·서버 연동은 없다.
+
+골문 입구는 접촉면으로 사용하지 않는다. goal_game::enter는 진행 방향의 안쪽 영역으로 통과한 궤적만 수신하고, NetBall이 저항·중력·바닥 반발을 소유한다. character_window는 이 위치를 그대로 표시하며 골인 지점에 캐릭터를 고정하지 않는다. 정상 드롭도 안쪽에 놓은 경우에만 같은 낙하 경로를 사용한다.

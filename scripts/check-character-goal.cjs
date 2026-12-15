@@ -14,6 +14,10 @@ const assert = require('node:assert/strict');
     assert.ok(main, 'main WebView must be open');
     await main.waitForSelector('.popover-shell');
     const invoke = (command, args = {}) => main.evaluate(async ({ command, args }) => (await import('/node_modules/.vite/deps/@tauri-apps_api_core.js')).invoke(command, args), { command, args });
+    const waitForGoalExpiry=async()=>{
+        for(let attempt=0;attempt<60&&(await invoke('get_character_goal')).visible;attempt++) await main.waitForTimeout(50);
+        assert.equal((await invoke('get_character_goal')).visible,false);
+    };
     let saved;
     try {
         await invoke('set_tray_test_mode', { enabled: true });
@@ -53,12 +57,10 @@ const assert = require('node:assert/strict');
         assert.ok(positive.impact.pushX > 0 && positive.impact.pushY > 0);
         await main.waitForTimeout(120);
         await goal.screenshot({ path: 'tmp/native-goal.png', omitBackground: true });
-        await main.waitForTimeout(1600);
-        assert.equal((await invoke('get_character_goal')).visible, false);
+        await waitForGoalExpiry();
         const negative = await invoke('preview_character_goal', { vx: -1800, vy: -500 });
         assert.ok(negative.impact.pushX < 0 && negative.impact.pushY < 0);
-        await main.waitForTimeout(1700);
-        assert.equal((await invoke('get_character_goal')).visible, false);
+        await waitForGoalExpiry();
         // Aim an actual debug throw at the current native goal. The existing
         // throw preview restores the character's original position on finish.
         let aim;
@@ -87,9 +89,19 @@ const assert = require('node:assert/strict');
             await main.waitForTimeout(50);
         }
         assert.ok(received.impact, 'actual moving character must be received by the net');
-        for (let attempt = 0; attempt < 60 && (await invoke('get_character_throw_state')).flying; attempt++) await main.waitForTimeout(50);
+        const trajectory=[];
+        for (let attempt=0;attempt<60&&(await invoke('get_character_throw_state')).flying;attempt++) {
+            trajectory.push(await main.evaluate(async()=>{
+                const api=await import('/node_modules/.vite/deps/@tauri-apps_api_window.js');
+                const pet=new api.Window('character'),goal=new api.Window('character-goal');
+                const p=await pet.outerPosition(),s=await pet.outerSize(),g=await goal.outerPosition(),gs=await goal.outerSize();
+                return {y:p.y,floor:g.y+gs.height*148/190-s.height*.85};
+            }));
+            await main.waitForTimeout(20);
+        }
         assert.equal((await invoke('get_character_throw_state')).flying, false);
-        console.log(JSON.stringify({ placementsChecked: result.length, rapidRerolls: 8, insideMonitor: true, focusPreserved: true, incomingDirections: 2, expiresAfterNetSettles: true, movingCharacterCaught:true }));
+        assert.ok(trajectory.some(p=>Math.abs(p.y-p.floor)<3), `received character must drop to the goal floor instead of sticking to the impact point: ${JSON.stringify(trajectory.map(p=>Math.round((p.y-p.floor)*10)/10))}`);
+        console.log(JSON.stringify({ placementsChecked: result.length, rapidRerolls: 8, insideMonitor: true, focusPreserved: true, incomingDirections: 2, expiresAfterNetSettles: true, movingCharacterCaught:true, fallsToFloor:true }));
     }
     finally {
         if (saved) {

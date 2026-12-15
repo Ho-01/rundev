@@ -59,7 +59,7 @@ const THROW_EVENT: &str = "character-window-throw-changed";
 struct ActiveThrow {
     area: (i32, i32, u32, u32),
     size: tauri::PhysicalSize<u32>,
-    caught: Option<(Instant, crate::goal_window::Catch)>,
+    caught: Option<crate::goal_game::NetBall>,
     preview_origin: Option<PhysicalPosition<i32>>,
     motion: crate::throw_motion::Flight,
     scale: f64,
@@ -76,8 +76,8 @@ pub struct CharacterThrowState {
 fn throw_view(active: &ActiveThrow) -> CharacterThrowState {
     CharacterThrowState {
         flying: true,
-        spin_rate: if let Some((at, _)) = active.caught {
-            active.motion.spin * 0.4 * (1.0 - at.elapsed().as_secs_f64() / 0.8).max(0.0)
+        spin_rate: if let Some(ball) = active.caught {
+            active.motion.spin * 0.4 * (1.0 - ball.age / 0.8).max(0.0)
         } else {
             active.motion.spin * (active.motion.speed() / 800.0).clamp(0.15, 2.8)
         },
@@ -109,6 +109,13 @@ fn cancel_throw(app: &AppHandle) {
     }
 }
 fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
+    launch_motion(app, velocity, None)
+}
+fn launch_motion(
+    app: &AppHandle,
+    velocity: Point,
+    reception: Option<crate::goal_window::Catch>,
+) -> Result<(), String> {
     let window = app
         .get_webview_window("character")
         .ok_or("character window is unavailable")?;
@@ -151,7 +158,9 @@ fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
             area.size.height,
         ),
         size,
-        caught: None,
+        caught: reception.map(|catch| {
+            crate::goal_game::NetBall::new(catch.position, catch.push, catch.floor, catch.gravity)
+        }),
         preview_origin: None,
         motion,
         scale,
@@ -218,14 +227,13 @@ fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
         let dt = now.duration_since(active.tick).as_secs_f64();
         active.tick = now;
         let impacts = active.motion.impacts;
-        let live = if let Some((at, catch)) = active.caught {
-            let seconds = at.elapsed().as_secs_f64();
-            let displacement = crate::goal_game::spring(seconds);
+        let live = if let Some(ball) = active.caught.as_mut() {
+            let live = ball.step(dt);
             active.motion.position = Point {
-                x: (catch.position.x + catch.push.x * displacement) / active.scale,
-                y: (catch.position.y + catch.push.y * displacement) / active.scale,
+                x: ball.position.x / active.scale,
+                y: ball.position.y / active.scale,
             };
-            seconds < 0.8
+            live
         } else {
             let from = Point {
                 x: active.motion.position.x * active.scale,
@@ -248,7 +256,12 @@ fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
                 },
             ) {
                 scored = true;
-                active.caught = Some((Instant::now(), catch));
+                active.caught = Some(crate::goal_game::NetBall::new(
+                    catch.position,
+                    catch.push,
+                    catch.floor,
+                    catch.gravity,
+                ));
                 active.motion.position = Point {
                     x: catch.position.x / active.scale,
                     y: catch.position.y / active.scale,
@@ -342,27 +355,32 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
         if let Some(velocity) = velocity {
             launch_throw(app, velocity)?;
         } else {
-            if !cancel {
-                if let Ok(p) = window.outer_position() {
+            let reception = if !cancel {
+                window.outer_position().ok().and_then(|p| {
                     let point = Point {
                         x: p.x as f64,
                         y: p.y as f64,
                     };
-                    let _ = crate::goal_window::receive(
+                    crate::goal_window::receive(
                         app,
                         &window,
                         point,
                         point,
                         Point { x: 0.0, y: 0.0 },
-                    );
-                }
+                    )
+                })
+            } else {
+                None
+            };
+            if let Some(reception) = reception {
+                launch_motion(app, Point { x: 0.0, y: 0.0 }, Some(reception))?;
+            } else {
+                let app = app.clone();
+                let pool = app.state::<AppState>().pool.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = save_current_position(&app, &pool).await;
+                });
             }
-
-            let app = app.clone();
-            let pool = app.state::<AppState>().pool.clone();
-            tauri::async_runtime::spawn(async move {
-                let _ = save_current_position(&app, &pool).await;
-            });
         }
     } else {
         if let Ok(mut h) = DRAG_TRACKER.lock() {
