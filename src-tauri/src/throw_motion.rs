@@ -7,7 +7,7 @@ pub const BASE_MAX_SPEED: f64 = 2200.0;
 pub const MAX_SPEED: f64 = 3800.0;
 const MAX_DRAG_LAG: f64 = 300.0;
 const ELASTIC_START_SPEED: f64 = 120.0;
-const EXTEND_TIME: f64 = 0.08;
+const PULL_FOLLOW_RATIO: f64 = 0.15;
 const RETURN_TIME: f64 = 0.30;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
@@ -78,22 +78,11 @@ impl ElasticDrag {
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
         if speed >= ELASTIC_START_SPEED && delta.x.hypot(delta.y) > 0.0 {
             self.energized = true;
-            // One threshold, one full extension. An 80ms bounded transition
-            // avoids teleporting on activation or a sudden direction reversal.
-            let desired = Point {
-                x: target.x - self.pull_velocity.x / speed * max,
-                y: target.y - self.pull_velocity.y / speed * max,
-            };
-            let dx = desired.x - self.position.x;
-            let dy = desired.y - self.position.y;
-            let distance = dx.hypot(dy);
-            let gain = if distance > 0.0 {
-                (max * dt / EXTEND_TIME / distance).min(1.0)
-            } else {
-                1.0
-            };
-            self.position.x += dx * gain;
-            self.position.y += dy * gain;
+            // Let pointer travel create the gap. Follow only a fraction of its
+            // movement while pulling; never push the pet backward to invent it.
+            // Any above-threshold speed can accumulate the same maximum gap.
+            self.position.x += delta.x * PULL_FOLLOW_RATIO;
+            self.position.y += delta.y * PULL_FOLLOW_RATIO;
         } else if lag < if self.energized { 1.0 } else { 10.0 } {
             self.position = target;
             self.energized = false;
@@ -387,7 +376,7 @@ mod tests {
         );
     }
     #[test]
-    fn threshold_pull_reaches_the_same_maximum_at_slow_and_fast_drag_speeds() {
+    fn threshold_pull_builds_the_same_maximum_from_travel_without_backward_or_extra_motion() {
         for speed in [150.0, 375.0, 1500.0] {
             for scale in [1.0, 2.0] {
                 for dt in [0.008, 0.016, 0.032] {
@@ -399,8 +388,10 @@ mod tests {
                         },
                     );
                     let mut target = 0.0;
-                    for _ in 0..(0.30 / dt) as usize {
-                        target += speed * dt * scale;
+                    for _ in 0..(450.0_f64 / speed / dt).ceil() as usize {
+                        let before = spring.position.x;
+                        let movement = speed * dt * scale;
+                        target += movement;
                         spring.advance(
                             Point { x: target, y: 0.0 },
                             Point {
@@ -410,6 +401,15 @@ mod tests {
                             dt,
                             scale,
                         );
+                        assert!(
+                            spring.position.x >= before - 0.001,
+                            "activation must not move backward"
+                        );
+                        assert!(
+                            spring.position.x - before <= movement + 0.001,
+                            "must not move farther than the pointer"
+                        );
+                        assert!(spring.position.x >= -0.001 && spring.position.x <= target + 0.001);
                         assert!((target - spring.position.x).abs() / scale <= MAX_DRAG_LAG + 0.001);
                     }
                     assert!(((target - spring.position.x) / scale - MAX_DRAG_LAG).abs() < 0.001);
@@ -492,7 +492,7 @@ mod tests {
         }
         assert!(speeds.iter().all(|v| (v - speeds[0]).abs() < 0.001));
         let mut reverse = pulled(1.0);
-        for i in 1..=8 {
+        for i in 1..=16 {
             let x = 480.0 - i as f64 * 48.0;
             reverse.advance(
                 Point { x, y: 0.0 },
@@ -509,7 +509,7 @@ mod tests {
             reverse
                 .release(
                     Some(Point { x: 1500.0, y: 0.0 }),
-                    Point { x: 116.0, y: 20.0 },
+                    Point { x: -268.0, y: 20.0 },
                     1.0
                 )
                 .unwrap()
