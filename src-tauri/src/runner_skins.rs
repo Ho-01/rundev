@@ -82,49 +82,8 @@ const RUNNERS: &[RunnerDefinition] = &[
     },
 ];
 
+// Catalog order follows release order. Append new skins at the end.
 const SKINS: &[SkinDefinition] = &[
-    SkinDefinition {
-        runner_id: "coding-chubby-cat",
-        skin_id: CHEESE_CUTLET_SKIN_ID,
-        name: "뚱뚱치즈까스",
-        description: "치즈빛 털과 주황 줄무늬, 더 넓고 말랑한 배를 가진 뚱냥이입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-hacker",
-        skin_id: POOL_PARTY_SKIN_ID,
-        name: "수영장 파티",
-        description: "번 헤어와 조개핀, 따뜻한 색상의 짧은 반바지로 여름 코딩을 즐깁니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-cat",
-        skin_id: SPACE_CAT_SKIN_ID,
-        name: "우주냥",
-        description: "투명 헬멧과 우주복을 입고 무중력으로 떠다니는 고양이입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-shrimp",
-        skin_id: CRISPY_SHRIMP_SKIN_ID,
-        name: "바삭새우",
-        description: "황금빛 튀김옷과 눈물이 그렁그렁한 눈으로 헤엄치는 새우입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-chubby-cat",
-        skin_id: TEDDY_HOODIE_SKIN_ID,
-        name: "곰돌이 후드",
-        description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.",
-        required_active_seconds: 0,
-    },
-    SkinDefinition {
-        runner_id: "coding-hacker",
-        skin_id: DEFAULT_SKIN_ID,
-        name: "기본 스킨",
-        description: "파란 단발머리와 청록색 후드 디테일이 돋보이는 해커입니다.",
-        required_active_seconds: 0,
-    },
     SkinDefinition {
         runner_id: "coding-cat",
         skin_id: DEFAULT_SKIN_ID,
@@ -140,10 +99,24 @@ const SKINS: &[SkinDefinition] = &[
         required_active_seconds: 0,
     },
     SkinDefinition {
+        runner_id: "coding-chubby-cat",
+        skin_id: DEFAULT_SKIN_ID,
+        name: "기본 스킨",
+        description: "삐뚤한 낙서선으로 그린 통통하고 하찮은 고양이입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
         runner_id: "coding-vtuber",
         skin_id: DEFAULT_SKIN_ID,
         name: "기본 스킨",
         description: "헤드셋을 쓰고 코딩하는 핑크 버튜버입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-hacker",
+        skin_id: DEFAULT_SKIN_ID,
+        name: "기본 스킨",
+        description: "파란 단발머리와 청록색 후드 디테일이 돋보이는 해커입니다.",
         required_active_seconds: 0,
     },
     SkinDefinition {
@@ -162,9 +135,37 @@ const SKINS: &[SkinDefinition] = &[
     },
     SkinDefinition {
         runner_id: "coding-chubby-cat",
-        skin_id: DEFAULT_SKIN_ID,
-        name: "기본 스킨",
-        description: "삐뚤한 낙서선으로 그린 통통하고 하찮은 고양이입니다.",
+        skin_id: TEDDY_HOODIE_SKIN_ID,
+        name: "곰돌이 후드",
+        description: "포근한 갈색 곰 후드로 둥근 몸을 감싼 뚱냥이입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-cat",
+        skin_id: SPACE_CAT_SKIN_ID,
+        name: "우주냥",
+        description: "투명 헬멧과 우주복을 입고 무중력으로 떠다니는 고양이입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-shrimp",
+        skin_id: CRISPY_SHRIMP_SKIN_ID,
+        name: "바삭새우",
+        description: "황금빛 튀김옷과 눈물이 그렁그렁한 눈으로 헤엄치는 새우입니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-hacker",
+        skin_id: POOL_PARTY_SKIN_ID,
+        name: "수영장 파티",
+        description: "번 헤어와 조개핀, 따뜻한 색상의 짧은 반바지로 여름 코딩을 즐깁니다.",
+        required_active_seconds: 0,
+    },
+    SkinDefinition {
+        runner_id: "coding-chubby-cat",
+        skin_id: CHEESE_CUTLET_SKIN_ID,
+        name: "뚱뚱치즈까스",
+        description: "치즈빛 털과 주황 줄무늬, 더 넓고 말랑한 배를 가진 뚱냥이입니다.",
         required_active_seconds: 0,
     },
 ];
@@ -444,6 +445,35 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[tokio::test]
+    async fn catalog_keeps_release_order_when_the_newest_skin_is_equipped() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        super::equip_skin(&pool, "coding-chubby-cat", super::CHEESE_CUTLET_SKIN_ID)
+            .await
+            .unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        for character in &collection.characters {
+            assert_eq!(character.skins.first().unwrap().skin_id, DEFAULT_SKIN_ID);
+        }
+        let cat = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-chubby-cat")
+            .unwrap();
+        assert_eq!(
+            cat.skins
+                .iter()
+                .map(|skin| skin.skin_id.as_str())
+                .collect::<Vec<_>>(),
+            [
+                DEFAULT_SKIN_ID,
+                super::TEDDY_HOODIE_SKIN_ID,
+                super::CHEESE_CUTLET_SKIN_ID
+            ]
+        );
+        assert!(cat.skins.last().unwrap().equipped);
     }
 
     #[tokio::test]
