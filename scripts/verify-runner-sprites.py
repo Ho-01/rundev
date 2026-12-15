@@ -55,7 +55,7 @@ def main():
         base=np.array(frames[0].crop(region));changed=[int(np.any(np.array(frame.crop(region))!=base,axis=2).sum()) for frame in frames]
         panels.append({'variant':variant['id'],'stationaryCore':region,'changedPixels':changed})
         if any(changed):failures.append(variant['id']+': monitor pixels move')
-    if len(manifest['variants'])-len(preview_ids)!=11 or len(manifest['records'])!=210:failures.append('roster/frame count')
+    if len(manifest['variants'])-len(preview_ids)!=12 or len(manifest['records'])!=228:failures.append('roster/frame count')
     if any(v['id']=='coding-fish' for v in manifest['variants']):failures.append('removed fish remains')
     if 'coding-vtuber/santa' in preview_ids:failures.append('Santa was not promoted to runtime')
     pool='coding-hacker/pool-party'

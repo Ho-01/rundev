@@ -3,6 +3,7 @@ import { desktopRunnerFrames } from "./desktop";
 import { feedingRunnerFrames } from "./feeding";
 import { grabbedRunnerFrames } from "./grabbed";
 import { runnerFrames } from "./index";
+import { flyingRunnerFrames } from "./flying";
 import { roamingRunnerFrames } from "./roaming";
 
 describe("approved floating skins", () => {
@@ -86,5 +87,16 @@ describe("chubby cat character", () => {
 
     expect(visualStates.map((frames) => frames.length)).toEqual([4, 4, 4, 3, 4]);
     expect(visualStates.every((frames) => frames.every(Boolean))).toBe(true);
+  });
+});
+
+describe("cheese cutlet chubby cat skin", () => {
+  it("loads its own approved frames for every visual state including flight", () => {
+    for (const load of [runnerFrames, desktopRunnerFrames, feedingRunnerFrames, grabbedRunnerFrames, roamingRunnerFrames, flyingRunnerFrames]) {
+      const frames = load("coding-chubby-cat", "cheese-cutlet");
+      expect(frames.every(Boolean)).toBe(true);
+      expect(frames).not.toEqual(load("coding-chubby-cat", "default"));
+      expect(frames).toHaveLength(load === grabbedRunnerFrames || load === flyingRunnerFrames ? 3 : 4);
+    }
   });
 });

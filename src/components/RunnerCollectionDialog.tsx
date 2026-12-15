@@ -11,7 +11,7 @@ import { PointerFollowSettings } from "./PointerFollowSettings";
 const skinAccents: Record<RunnerId, Partial<Record<RunnerSkinId, string>>> = {
   "coding-cat": { default:"#9aaed4", "space-cat":"#b59bfa" },
   "coding-shrimp": { default:"#f28b61", "crispy-shrimp":"#edbe5c" },
-  "coding-chubby-cat": { default:"#d6c7a7", "teddy-hoodie":"#bb936c" },
+  "coding-chubby-cat": { default:"#d6c7a7", "teddy-hoodie":"#bb936c", "cheese-cutlet":"#e9ad54" },
   "coding-vtuber": { default:"#e69bbf", "pool-party":"#71cfc8", santa:"#ed747f" },
   "coding-hacker": { default:"#80acec", "pool-party":"#eeb19b" },
 };

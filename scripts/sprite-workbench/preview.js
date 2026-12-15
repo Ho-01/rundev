@@ -12,7 +12,8 @@ for(const concept of manifest.skinConcepts??[]){
   card.append(heading,description,picture,download);$('skin-concept-grid').append(card);
   if(concept.motionVariant){const motion=document.createElement('button');motion.textContent='전체 동작 보기';motion.className='concept-motion';motion.onclick=()=>{select.value=concept.motionVariant;render();$('name').scrollIntoView({behavior:'smooth',block:'start'})};card.append(motion)}
 }
-select.value=manifest.variants.find(v=>v.previewOnly)?.id??'coding-hacker/pool-party';
+const requestedVariant=new URLSearchParams(location.search).get('variant');
+select.value=manifest.variants.some(v=>v.id===requestedVariant)?requestedVariant:manifest.variants.find(v=>v.previewOnly)?.id??'coding-hacker/pool-party';
 let cards=[],paused=false,elapsed=0,last=performance.now();
 let dragging=false,petAction='idle',petStart=0,offset=[0,0],movement=null,whipSide=1,toss=null,dragSamples=[];
 const pet=$('pet'), loaded=new Map();
@@ -65,7 +66,7 @@ function render(){
   stopSimulation();cards=[];elapsed=0;petStart=0;
   $('name').textContent=manifest.variants.find(v=>v.id===select.value).name;$('cards').replaceChildren();
   const trial=manifest.variants.find(v=>v.id===select.value).previewOnly;
-  $('changes').textContent=select.value==='coding-hacker/pool-party'?'적용 완료 · 기본 스킨과 같은 8프레임 걷기 박자 · 왼쪽 실제 기본 / 오른쪽 수영장 파티':['coding-cat/space-cat','coding-shrimp/crispy-shrimp'].includes(select.value)?'적용 완료 · 발짓 없는 부유 이동 / 비율 고정 들림 · 컬렉션에서 바로 장착 가능':trial?'전체 동작 검토용 · 왼쪽 기본 / 오른쪽 시안 · 실제 장착 전':select.value==='coding-chubby-cat/teddy-hoodie'?'곰돌이 후드 적용 완료 · 왼쪽 기본 / 오른쪽 곰돌이 후드 · 컬렉션에서 바로 장착 가능':select.value==='coding-vtuber/santa'?'산타 스킨 적용 완료 · 왼쪽 기본 스킨 / 오른쪽 산타 스킨 · 컬렉션에서 바로 장착 가능':select.value==='coding-vtuber'?'기본 스킨 걷기의 몸통·다리 비율 유지 / 웅크리며 납작해지는 포즈 수정':select.value==='coding-hacker'?'초기 디자인·음영 유지 / 핑크 버튜버 기준 체형 / 노트북 동작은 상반신만':select.value.endsWith('pool-party')?'선글라스·헤드셋 제거 / 포니테일 / 보드 각도 고정':select.value.startsWith('coding-chubby-cat')?'몸 크기 변화 수정 / 크레용 질감 보존':'먹기 포즈 수정 / 노트북 화면 고정 / 외곽 잡티 정리';
+  $('changes').textContent=select.value==='coding-hacker/pool-party'?'적용 완료 · 기본 스킨과 같은 8프레임 걷기 박자 · 왼쪽 실제 기본 / 오른쪽 수영장 파티':['coding-cat/space-cat','coding-shrimp/crispy-shrimp'].includes(select.value)?'적용 완료 · 발짓 없는 부유 이동 / 비율 고정 들림 · 컬렉션에서 바로 장착 가능':trial?'전체 동작 검토용 · 왼쪽 기본 / 오른쪽 시안 · 실제 장착 전':select.value==='coding-chubby-cat/cheese-cutlet'?'뚱뚱치즈까스 적용 완료 · 왼쪽 기본 / 오른쪽 치즈냥이 · 컬렉션에서 바로 장착 가능':select.value==='coding-chubby-cat/teddy-hoodie'?'곰돌이 후드 적용 완료 · 왼쪽 기본 / 오른쪽 곰돌이 후드 · 컬렉션에서 바로 장착 가능':select.value==='coding-vtuber/santa'?'산타 스킨 적용 완료 · 왼쪽 기본 스킨 / 오른쪽 산타 스킨 · 컬렉션에서 바로 장착 가능':select.value==='coding-vtuber'?'기본 스킨 걷기의 몸통·다리 비율 유지 / 웅크리며 납작해지는 포즈 수정':select.value==='coding-hacker'?'초기 디자인·음영 유지 / 핑크 버튜버 기준 체형 / 노트북 동작은 상반신만':select.value.endsWith('pool-party')?'선글라스·헤드셋 제거 / 포니테일 / 보드 각도 고정':select.value.startsWith('coding-chubby-cat')?'몸 크기 변화 수정 / 크레용 질감 보존':'먹기 포즈 수정 / 노트북 화면 고정 / 외곽 잡티 정리';
   for(const [action,title,description] of actions){
     const detail=action==='grabbed'&&['coding-hacker','coding-vtuber/santa'].includes(select.value)?'기본 버튜버 비율 · 짧은 팔다리가 함께 반응':description;
     const card=document.createElement('article');card.className='card';

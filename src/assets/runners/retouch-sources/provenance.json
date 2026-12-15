@@ -1727,5 +1727,151 @@
     "route": "host_image",
     "paidApiRoute": false,
     "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
+  },
+  {
+    "variant": "coding-chubby-cat/cheese-cutlet",
+    "kind": "atlas",
+    "hostImageSha256": "507305f8b2c56ba97ef5372697743f9cd7a118981478e74e70458c8b79ac5c80",
+    "sourceSize": [
+      1254,
+      1254
+    ],
+    "scale": 0.8165869218500797,
+    "panels": [
+      {
+        "panelBox": [
+          34,
+          176,
+          141,
+          231
+        ],
+        "rigidShifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "panelIdentical": true
+      }
+    ],
+    "importOptions": {
+      "alphaThreshold": 64,
+      "feedingHasLaptop": false,
+      "rootLockRows": [
+        1,
+        2
+      ]
+    },
+    "rootLocks": [
+      {
+        "row": 1,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            10,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            10,
+            0
+          ]
+        ]
+      },
+      {
+        "row": 2,
+        "reference": "upper-body silhouette center, x only; no per-frame scaling",
+        "shifts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "sourceFile": "coding-chubby-cat--cheese-cutlet-atlas.png",
+    "prompt": "Use case: identity-preserve. Asset type: production sprite animation atlas for RunDev's APPROVED skin 뚱뚱치즈까스 / Cheese Cutlet Chubby Cat. IMAGE1 is the APPROVED EXACT character design: extremely fat golden-yellow orange tabby cat, huge broad low round pear-shaped belly, pale cream muzzle and enormous cream belly, three toasted-orange forehead stripes, darker orange side stripes, tiny dark dot eyes and tiny flat nose, short round ears, tiny paws, short striped tail. Keep that design and the noticeably fatter width, not the reference cream cat's narrower silhouette. IMAGE2 is ONLY the action layout/motion reference, do not copy its cream fur. Preserve approved warm crayon/pastel grain, irregular dark-brown outline and soft alpha edges; NOT pixel art, no glossy3D, no vector style. Produce ONE SQUARE TRANSPARENT FOUR-COLUMN by FOUR-ROW ATLAS, equal square cells, fixed camera/head size/body mass across all fifteen poses, generous transparent gutters. No cell borders or text. Each cat fits completely inside its cell. Constant torso width and height within each action, never stretch or shrink frame-to-frame. Row1 FOUR seated coding poses: neutral eyes open, tiny paw typing movement, brief closed-eye blink, neutral eyes open; same original small CHARCOAL laptop with ONE round gray dot at exactly identical position/size/pixels across four cells. Belly protrudes generously around both sides of laptop. Row2 FOUR gentle WALK LEFT poses matching the reference fat cat walking, short alternate tiny paws participate with the body, tiny tail response, same torso silhouette and ground baseline, no squashing or sliding camera, same centered head position across loop. Fatness remains huge and obvious, no long legs. Row3 THREE HELD/DANGLING poses: face forward, lifted gently by scruff top, heavy broad body softly hangs, all paws very short and softly curled, tiny tail/arms respond together by a few pixels, same body ratio and head position, NO exaggerated sideways swinging. Fourth cell EMPTY transparent. Row4 FOUR FILE EATING full-body poses, NO laptop: ready tiny open mouth; holding small white document at mouth and biting; small puffed cheeks chewing with bitten paper; satisfied closed eyes swallowing last small paper. Same fat belly across all four, no expanding/deflating body. Preserve the same exact orange tabby marking placement in ALL rows and frames. No other objects except laptop in row1 and small paper in row4. No cursor, no hands holding the cat, no scenery, no ground shadows, no opaque background, no fake transparency checkerboard, no written words. Beautiful restrained faithful crayon cartoon asset with deliberately small frame-to-frame changes for seamless desktop pet animation.",
+    "route": "host_image",
+    "paidApiRoute": false
+  },
+  {
+    "variant": "coding-chubby-cat/cheese-cutlet",
+    "kind": "flight3",
+    "sourceFile": "coding-chubby-cat--cheese-cutlet-flight3.png",
+    "hostImageSha256": "64e6f487dc901a6ce4c7bece6f07532f814a7705e31fd4e1e597dedbaf465391",
+    "sourceSize": [
+      2172,
+      724
+    ],
+    "scale": 0.28933092224231466,
+    "center": [
+      128,
+      128
+    ],
+    "rotationRadiusMax": 120,
+    "panels": [],
+    "frames": [
+      {
+        "file": "flight.png",
+        "outputSha256": "00fe711c78d30e22eabd9cf672efd5a59d51ad80b1bde301c0d68707d3ed5a03",
+        "bounds": [
+          48,
+          49,
+          207,
+          206
+        ]
+      },
+      {
+        "file": "flight-2.png",
+        "outputSha256": "d9da47999800eabf33b1e87ba5c0c4d27bca78bfa1f64c9d3ce6bc6b3bed4612",
+        "bounds": [
+          48,
+          50,
+          208,
+          205
+        ]
+      },
+      {
+        "file": "flight-3.png",
+        "outputSha256": "3890347ed9fb2ea7b6d7f1945a08a24387b18df01f2f1ecf636aee666d5affa9",
+        "bounds": [
+          48,
+          50,
+          207,
+          206
+        ]
+      }
+    ],
+    "prompt": "Use case identity-preserve. Create a production THREE-CELL HORIZONTAL transparent sprite strip of the APPROVED extremely fat golden orange cheese tabby cat in IMAGE1, in the exact rolled-up airborne pose family of IMAGE2. IMAGE1 is exact identity, warm golden-yellow orange fur, toasted orange forehead/side tabby stripes, large cream belly/muzzle, tiny dark dot eyes, broad soft round belly, dark-brown hand-drawn outline and crayon pastel grain. IMAGE2 is ONLY curled flight anatomy reference, not fur or face colors. THREE equal square cells side by side; constant body size, center and mass in all three. Cat tucked into a very plump nearly circular ball, tiny front paws curled inward against cream belly, feet tucked away, short striped tail wrapped underneath around belly, ears still visible. First neutral tucked, second tiny paw/tail settling, third tiny different tail tip/paw response. These are subtle key poses, NOT three different rotations; runtime rotates them. Do NOT make its fat body smaller or taller per frame. Same front three-quarter view showing both eyes in every cell. Preserve approved soft crayon texture and restrained irregular dark brown contour, NOT pixel art, no gloss, no vector art. Generous transparent padding around every cell, complete tail and ears inside each cell. No motion streaks, no laptop, no files, no costume, no cheese food prop, no text, no labels, no ground, no shadows, no background or fake checkerboard. This is the same huge squishy orange cat naturally curling its paws and tail in for flight.",
+    "route": "host_image",
+    "paidApiRoute": false,
+    "method": "shared scale; centered cells; approved existing palette; CPU pixel normalization only"
   }
 ]

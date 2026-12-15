@@ -15,6 +15,7 @@ const runnerIds = [
   "coding-vtuber/santa",
   "coding-chubby-cat",
   "coding-chubby-cat/teddy-hoodie",
+  "coding-chubby-cat/cheese-cutlet",
   "coding-hacker",
   "coding-hacker/pool-party"
 ];

@@ -31,6 +31,10 @@ import codingChubbyCat1 from "./ui/coding-chubby-cat/01.png";
 import codingChubbyCat2 from "./ui/coding-chubby-cat/02.png";
 import codingChubbyCat3 from "./ui/coding-chubby-cat/03.png";
 import codingChubbyCat4 from "./ui/coding-chubby-cat/04.png";
+import cheeseCat1 from "./ui/coding-chubby-cat/cheese-cutlet/01.png";
+import cheeseCat2 from "./ui/coding-chubby-cat/cheese-cutlet/02.png";
+import cheeseCat3 from "./ui/coding-chubby-cat/cheese-cutlet/03.png";
+import cheeseCat4 from "./ui/coding-chubby-cat/cheese-cutlet/04.png";
 import teddyCat1 from "./ui/coding-chubby-cat/teddy-hoodie/01.png";
 import teddyCat2 from "./ui/coding-chubby-cat/teddy-hoodie/02.png";
 import teddyCat3 from "./ui/coding-chubby-cat/teddy-hoodie/03.png";
@@ -78,6 +82,7 @@ export function runnerFrames(runnerId: RunnerId, skinId: RunnerSkinId = "default
   if (runnerId === "coding-hacker" && skinId === "pool-party") return [poolHacker1, poolHacker2, poolHacker3, poolHacker4];
   if (runnerId === "coding-cat" && skinId === "space-cat") return [spaceCat1, spaceCat2, spaceCat3, spaceCat4];
   if (runnerId === "coding-shrimp" && skinId === "crispy-shrimp") return [crispyShrimp1, crispyShrimp2, crispyShrimp3, crispyShrimp4];
+  if (runnerId === "coding-chubby-cat" && skinId === "cheese-cutlet") return [cheeseCat1, cheeseCat2, cheeseCat3, cheeseCat4];
   if (runnerId === "coding-chubby-cat" && skinId === "teddy-hoodie") {
     return [teddyCat1, teddyCat2, teddyCat3, teddyCat4];
   }

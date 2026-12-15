@@ -173,10 +173,11 @@
     "rawSourceFile": "src/assets/runners/concepts/coding-chubby-cat/cheese-cutlet/concept.png",
     "route": "built-in image_gen",
     "paidApiRoute": false,
-    "status": "design-preview",
+    "status": "approved",
     "referenceUrls": [
       "https://petissue.co.kr/news/newsview.php?ncode=1065597154349986"
     ],
-    "sha256": "e53bdd45d7a13e2c322c801f94ea8e78b711f61f58497e859040f9d642c79df2"
+    "sha256": "e53bdd45d7a13e2c322c801f94ea8e78b711f61f58497e859040f9d642c79df2",
+    "motionVariant": "coding-chubby-cat/cheese-cutlet"
   }
 ]

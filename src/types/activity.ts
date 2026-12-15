@@ -174,7 +174,7 @@ export type RunnerId =
   | "coding-chubby-cat"
   | "coding-hacker";
 
-export type RunnerSkinId = "default" | "pool-party" | "santa" | "teddy-hoodie" | "space-cat" | "crispy-shrimp";
+export type RunnerSkinId = "default" | "pool-party" | "santa" | "teddy-hoodie" | "space-cat" | "crispy-shrimp" | "cheese-cutlet";
 
 export type RunnerSelection = {
   runnerId: RunnerId;

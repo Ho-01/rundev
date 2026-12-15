@@ -5,6 +5,7 @@ pub const DEFAULT_SKIN_ID: &str = "default";
 pub const POOL_PARTY_SKIN_ID: &str = "pool-party";
 pub const SANTA_SKIN_ID: &str = "santa";
 pub const TEDDY_HOODIE_SKIN_ID: &str = "teddy-hoodie";
+pub const CHEESE_CUTLET_SKIN_ID: &str = "cheese-cutlet";
 pub const SPACE_CAT_SKIN_ID: &str = "space-cat";
 pub const CRISPY_SHRIMP_SKIN_ID: &str = "crispy-shrimp";
 const POOL_PARTY_REQUIRED_ACTIVE_SECONDS: i64 = 5 * 60 * 60;
@@ -82,6 +83,13 @@ const RUNNERS: &[RunnerDefinition] = &[
 ];
 
 const SKINS: &[SkinDefinition] = &[
+    SkinDefinition {
+        runner_id: "coding-chubby-cat",
+        skin_id: CHEESE_CUTLET_SKIN_ID,
+        name: "뚱뚱치즈까스",
+        description: "치즈빛 털과 주황 줄무늬, 더 넓고 말랑한 배를 가진 뚱냥이입니다.",
+        required_active_seconds: 0,
+    },
     SkinDefinition {
         runner_id: "coding-hacker",
         skin_id: POOL_PARTY_SKIN_ID,
@@ -433,6 +441,34 @@ mod tests {
         assert_eq!(selected.skin_id, super::TEDDY_HOODIE_SKIN_ID);
         assert!(
             super::equip_skin(&pool, "coding-cat", super::TEDDY_HOODIE_SKIN_ID)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn cheese_cutlet_is_owned_and_equips_persistently_for_chubby_cat_only() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        let collection = super::collection(&pool).await.unwrap();
+        let teddy = collection
+            .characters
+            .iter()
+            .find(|item| item.runner_id == "coding-chubby-cat")
+            .unwrap()
+            .skins
+            .iter()
+            .find(|skin| skin.skin_id == super::CHEESE_CUTLET_SKIN_ID)
+            .unwrap();
+        assert!(teddy.owned);
+        assert_eq!(teddy.required_active_seconds, 0);
+        super::equip_skin(&pool, "coding-chubby-cat", super::CHEESE_CUTLET_SKIN_ID)
+            .await
+            .unwrap();
+        let selected = super::selection(&pool).await.unwrap();
+        assert_eq!(selected.runner_id, "coding-chubby-cat");
+        assert_eq!(selected.skin_id, super::CHEESE_CUTLET_SKIN_ID);
+        assert!(
+            super::equip_skin(&pool, "coding-cat", super::CHEESE_CUTLET_SKIN_ID)
                 .await
                 .is_err()
         );

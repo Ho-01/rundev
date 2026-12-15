@@ -30,12 +30,14 @@ ACTIONS = {
 }
 NAMES = {'coding-cat':'코딩 고양이', 'coding-shrimp':'코딩 새우', 'coding-chubby-cat':'뚱냥이', 'coding-vtuber':'핑크 버튜버', 'coding-vtuber/pool-party':'버튜버 · Pool Party', 'coding-vtuber/santa':'버튜버 · 산타', 'coding-hacker':'블루 해커'}
 NAMES['coding-chubby-cat/teddy-hoodie']='뚱냥이 · 곰돌이 후드'
+NAMES['coding-chubby-cat/cheese-cutlet']='뚱냥이 · 뚱뚱치즈까스'
 NAMES.update({'coding-cat/space-cat':'코딩 고양이 · 우주냥','coding-shrimp/crispy-shrimp':'코딩 새우 · 바삭새우'})
 NAMES['coding-hacker/pool-party']='블루 해커 · 수영장 파티'
 TRIALS = {}
 # Match the pool outfit's wider seated camera and board framing to the base body.
 # Every frame of an action shares one scale and anchor; source poses stay intact.
 ACTION_CAMERA_SCALE = {
+    'coding-chubby-cat/cheese-cutlet': {'idle': 1.08, 'feeding': 1.08, 'roaming': 1.12, 'grabbed': 1.02},
     'coding-vtuber/pool-party': {'idle': 1.24, 'feeding': 1.20, 'roaming': 1.08, 'grabbed': 1.08},
     # Held runtime scale is 1.2 versus the base shrimp's 1.5; compare final size.
     'coding-shrimp/crispy-shrimp': {'idle': .78, 'feeding': .68, 'roaming': .94, 'grabbed': .76},
@@ -184,10 +186,12 @@ def rendered_exports(variant):
         exports(frames,[b-a for a,b in zip(times,times[1:]+[700])],OUT/'rendered'/variant/'flying')
 
 
-def publish_flights(manifest):
+def publish_flights(manifest, variant_filter=None):
     manifest['motion']=MOTION
     for item in manifest['variants']:
-        variant=item['id'];files=['flight.png','flight-2.png','flight-3.png']
+        variant=item['id']
+        if variant_filter and variant!=variant_filter:continue
+        files=['flight.png','flight-2.png','flight-3.png']
         paths=[NORMAL/variant/file for file in files]
         if not all(p.exists() for p in paths):raise ValueError('Missing flight poses: '+variant)
         frames=[Image.open(p).convert('RGBA') for p in paths]
@@ -254,7 +258,7 @@ def main():
         preview_only=variant in TRIALS
         base_dir=OUT/'trial-poses' if preview_only else NORMAL
         records=manifest['previewRecords'] if preview_only else manifest['records']
-        original_source=MASTER/variant.split('/')[0] if preview_only or variant in ('coding-vtuber/santa','coding-chubby-cat/teddy-hoodie','coding-cat/space-cat','coding-shrimp/crispy-shrimp') else source
+        original_source=MASTER/variant.split('/')[0] if preview_only or variant in ('coding-vtuber/santa','coding-chubby-cat/teddy-hoodie','coding-chubby-cat/cheese-cutlet','coding-cat/space-cat','coding-shrimp/crispy-shrimp') else source
         if variant=='coding-hacker/pool-party':original_source=NORMAL/'coding-hacker'
         item={'id':variant,'name':name,'new':variant=='coding-hacker','previewOnly':preview_only,'actions':{},'originalActions':{}}
         if variant=='coding-hacker/pool-party':item['originalApproved']=True
@@ -301,7 +305,7 @@ def main():
             exports(cleaned,item['actions'][action]['durations'],OUT/'improved'/variant/action)
         rendered_exports(variant)
         manifest['variants'].append(item)
-    publish_flights(manifest)
+    publish_flights(manifest,args.variant)
     manifest['variants'].sort(key=lambda item:list(NAMES|TRIALS).index(item['id']))
     publish_skin_concepts(manifest)
     (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
