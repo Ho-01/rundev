@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 pub const RELEASE_SPEED: f64 = 780.0;
 pub const BASE_MAX_SPEED: f64 = 2200.0;
 pub const MAX_SPEED: f64 = 3800.0;
+const MAX_DRAG_LAG: f64 = 160.0;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
 
@@ -74,7 +75,7 @@ impl ElasticDrag {
             self.since_fast + dt
         };
         let stretch = ((self.speed - 300.0) / 1200.0).clamp(0.0, 1.0);
-        let gain = 1.0 - (-dt / (0.012 + 0.065 * stretch)).exp();
+        let gain = 1.0 - (-dt / (0.012 + 0.105 * stretch)).exp();
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
         if self.speed < 300.0 && lag < 10.0 {
             self.position = target;
@@ -84,7 +85,7 @@ impl ElasticDrag {
             let dx = target.x - self.position.x;
             let dy = target.y - self.position.y;
             let length = dx.hypot(dy);
-            let max = 96.0 * scale;
+            let max = MAX_DRAG_LAG * scale;
             if length > max {
                 self.position = Point {
                     x: target.x - dx / length * max,
@@ -107,9 +108,9 @@ impl ElasticDrag {
             y: (self.target.y - self.position.y + delta.y) / scale,
         };
         let length = gap.x.hypot(gap.y);
-        if length > 96.0 {
-            gap.x *= 96.0 / length;
-            gap.y *= 96.0 / length;
+        if length > MAX_DRAG_LAG {
+            gap.x *= MAX_DRAG_LAG / length;
+            gap.y *= MAX_DRAG_LAG / length;
         }
         let charged = gap.x.hypot(gap.y) >= 24.0
             && (self.since_fast <= 0.12 || delta.x.hypot(delta.y) / scale >= 12.0);
@@ -352,7 +353,7 @@ mod tests {
         }
         let fast = pulled(1.0);
         let gap = fast.target.x - fast.position.x;
-        assert!(gap > 30.0 && gap <= 96.0);
+        assert!(gap > 120.0 && gap <= MAX_DRAG_LAG);
         let release = fast
             .release(
                 Some(Point { x: 1500.0, y: 0.0 }),
@@ -405,8 +406,8 @@ mod tests {
         assert!(speeds.iter().all(|v| (v - speeds[0]).abs() < 0.001));
         let mut reverse = pulled(1.0);
         reverse.advance(
-            Point { x: 300.0, y: 0.0 },
-            Point { x: 320.0, y: 20.0 },
+            Point { x: 100.0, y: 0.0 },
+            Point { x: 120.0, y: 20.0 },
             0.008,
             1.0,
         );
@@ -414,7 +415,7 @@ mod tests {
             reverse
                 .release(
                     Some(Point { x: 1500.0, y: 0.0 }),
-                    Point { x: 320.0, y: 20.0 },
+                    Point { x: 120.0, y: 20.0 },
                     1.0
                 )
                 .unwrap()
