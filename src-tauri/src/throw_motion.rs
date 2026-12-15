@@ -9,6 +9,7 @@ const MAX_DRAG_LAG: f64 = 300.0;
 const ELASTIC_START_SPEED: f64 = 120.0;
 const ELASTIC_FULL_SPEED: f64 = 800.0;
 const CHARGE_SPEED: f64 = 300.0;
+const RETURN_TIME: f64 = 0.30;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
 
@@ -47,7 +48,7 @@ pub struct ElasticDrag {
     target: Point,
     pointer: Point,
     speed: f64,
-    since_fast: f64,
+    energized: bool,
 }
 impl ElasticDrag {
     pub fn new(position: Point, pointer: Point) -> Self {
@@ -56,7 +57,7 @@ impl ElasticDrag {
             target: position,
             pointer,
             speed: 0.0,
-            since_fast: 1.0,
+            energized: false,
         }
     }
     pub fn advance(&mut self, target: Point, pointer: Point, seconds: f64, scale: f64) -> Point {
@@ -72,17 +73,24 @@ impl ElasticDrag {
         self.position.y += target.y - self.target.y - delta.y;
         let raw = delta.x.hypot(delta.y) / dt / scale;
         self.speed += (raw - self.speed) * (1.0 - (-dt / 0.025).exp());
-        self.since_fast = if raw >= CHARGE_SPEED {
-            0.0
-        } else {
-            self.since_fast + dt
-        };
+        if raw >= CHARGE_SPEED {
+            self.energized = true;
+        }
         let stretch = ((self.speed - ELASTIC_START_SPEED)
             / (ELASTIC_FULL_SPEED - ELASTIC_START_SPEED))
             .clamp(0.0, 1.0);
-        let gain = 1.0 - (-dt / (0.012 + 0.210 * stretch)).exp();
+        let pull_time = 0.012 + 0.210 * stretch;
+        // Slowing the pointer must not collapse the spring into a near-instant
+        // snap. Keep the pull response, but ease the stored gap back gradually.
+        let follow_time = if self.energized && raw < CHARGE_SPEED {
+            pull_time.max(RETURN_TIME)
+        } else {
+            pull_time
+        };
+        let gain = 1.0 - (-dt / follow_time).exp();
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
-        if self.speed < ELASTIC_START_SPEED && lag < 10.0 {
+        let snap_distance = if self.energized { 1.0 } else { 10.0 };
+        if self.speed < ELASTIC_START_SPEED && lag < snap_distance {
             self.position = target;
         } else {
             self.position.x += (target.x - self.position.x) * gain;
@@ -97,6 +105,11 @@ impl ElasticDrag {
                     y: target.y - dy / length * max,
                 };
             }
+        }
+        if self.speed < ELASTIC_START_SPEED
+            && (target.x - self.position.x).hypot(target.y - self.position.y) / scale < 1.0
+        {
+            self.energized = false;
         }
         self.target = target;
         self.pointer = pointer;
@@ -118,7 +131,7 @@ impl ElasticDrag {
             gap.y *= MAX_DRAG_LAG / length;
         }
         let charged = gap.x.hypot(gap.y) >= 24.0
-            && (self.since_fast <= 0.12 || delta.x.hypot(delta.y) / scale >= 12.0);
+            && (self.energized || delta.x.hypot(delta.y) / scale >= 12.0);
         if cursor.is_none() && !charged {
             return None;
         }
@@ -397,7 +410,7 @@ mod tests {
         );
     }
     #[test]
-    fn remaining_stretch_launches_on_an_immediate_stop_but_a_hold_discharges_it() {
+    fn remaining_stretch_stays_charged_during_slow_return_and_discharges_after_settling() {
         let fast = pulled(1.0);
         assert!(
             fast.release(None, Point { x: 500.0, y: 20.0 }, 1.0)
@@ -414,7 +427,26 @@ mod tests {
                 1.0,
             );
         }
-        assert!(held
+        let remaining = held.target.x - held.position.x;
+        assert!(remaining > 50.0 && remaining < 150.0);
+        // No cursor speed remains after 320ms; the visible gap still has power.
+        assert!(
+            held.release(None, Point { x: 500.0, y: 20.0 }, 1.0)
+                .unwrap()
+                .x
+                > 1000.0
+        );
+        let mut settled = pulled(1.0);
+        for _ in 0..120 {
+            settled.advance(
+                Point { x: 480.0, y: 0.0 },
+                Point { x: 500.0, y: 20.0 },
+                0.016,
+                1.0,
+            );
+        }
+        assert!((settled.target.x - settled.position.x).abs() < 1.0);
+        assert!(settled
             .release(None, Point { x: 500.0, y: 20.0 }, 1.0)
             .is_none());
     }
