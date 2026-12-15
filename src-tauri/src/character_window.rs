@@ -54,8 +54,19 @@ static FOLLOW_PREFERENCES: std::sync::Mutex<FollowPreferences> =
 static THROW: std::sync::Mutex<Option<ActiveThrow>> = std::sync::Mutex::new(None);
 static DRAG_TRACKER: std::sync::Mutex<Option<(Instant, crate::throw_motion::DragVelocity)>> =
     std::sync::Mutex::new(None);
+static DRAG_SPRING: std::sync::Mutex<Option<crate::throw_motion::ElasticDrag>> =
+    std::sync::Mutex::new(None);
 static FINISHED_DRAG: AtomicU64 = AtomicU64::new(0);
 const THROW_EVENT: &str = "character-window-throw-changed";
+fn clear_drag_tension() {
+    if let Ok(mut spring) = DRAG_SPRING.lock() {
+        *spring = None;
+    }
+    if let Ok(mut samples) = DRAG_TRACKER.lock() {
+        *samples = None;
+    }
+}
+
 struct ActiveThrow {
     area: (i32, i32, u32, u32),
     size: tauri::PhysicalSize<u32>,
@@ -339,18 +350,29 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
     crate::goal_window::release();
     DRAGGING.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("character") {
-        let _ = sample_drag(&window);
-        let velocity = DRAG_TRACKER
+        let pointer = sample_drag(&window);
+        let dpi = window.scale_factor().unwrap_or(1.0);
+        let cursor_velocity = DRAG_TRACKER
             .lock()
             .ok()
             .and_then(|mut h| h.take())
-            .and_then(|(_, mut h)| {
-                if cancel {
-                    None
-                } else {
-                    h.release_scaled(window.scale_factor().unwrap_or(1.0))
-                }
-            });
+            .and_then(|(_, mut h)| if cancel { None } else { h.release_scaled(dpi) });
+        let spring = DRAG_SPRING.lock().ok().and_then(|mut s| s.take());
+        let velocity = if cancel {
+            None
+        } else {
+            match (spring, pointer) {
+                (Some(spring), Some(pointer)) => spring.release(
+                    cursor_velocity,
+                    Point {
+                        x: pointer.x,
+                        y: pointer.y,
+                    },
+                    dpi,
+                ),
+                _ => cursor_velocity,
+            }
+        };
         resize_character_window_centered(&window, window_logical_size())?;
         if let Some(velocity) = velocity {
             launch_throw(app, velocity)?;
@@ -383,9 +405,7 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
             }
         }
     } else {
-        if let Ok(mut h) = DRAG_TRACKER.lock() {
-            *h = None;
-        }
+        clear_drag_tension();
     }
     Ok(())
 }
@@ -571,6 +591,7 @@ async fn restore_window(app: &AppHandle, pool: &SqlitePool) -> Result<(), String
         crate::window_lifecycle::ensure(app, "character").map_err(|error| error.to_string())?;
     FILE_DROP_ACTIVE.store(false, Ordering::Relaxed);
     DRAGGING.store(false, Ordering::Relaxed);
+    clear_drag_tension();
     RESIZING.store(false, Ordering::Relaxed);
     let size = setting(pool, SIZE_KEY)
         .await?
@@ -665,10 +686,8 @@ pub async fn set_visible(
     if !visible {
         crate::goal_window::clear(&app);
         cancel_throw(&app);
-        if let Ok(mut h) = DRAG_TRACKER.lock() {
-            *h = None;
-        }
         DRAGGING.store(false, Ordering::Relaxed);
+        clear_drag_tension();
         RESIZING.store(false, Ordering::Relaxed);
         FILE_DROP_ACTIVE.store(false, Ordering::Relaxed);
         emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
@@ -1256,6 +1275,14 @@ pub fn begin_character_drag(
         )?;
         *DRAG_TRACKER.lock().map_err(|e| e.to_string())? =
             Some((Instant::now(), crate::throw_motion::DragVelocity::default()));
+        *DRAG_SPRING.lock().map_err(|e| e.to_string())? =
+            Some(crate::throw_motion::ElasticDrag::new(
+                target,
+                Point {
+                    x: cursor.x,
+                    y: cursor.y,
+                },
+            ));
         let _ = sample_drag(&window);
         Ok(anchor)
     })();
@@ -1263,11 +1290,13 @@ pub fn begin_character_drag(
         Ok(anchor) => anchor,
         Err(error) => {
             DRAGGING.store(false, Ordering::SeqCst);
+            clear_drag_tension();
             return Err(error);
         }
     };
     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     tauri::async_runtime::spawn(async move {
+        let mut tick = Instant::now();
         loop {
             if !DRAGGING.load(Ordering::SeqCst) || DRAG_SESSION.load(Ordering::SeqCst) != session {
                 return;
@@ -1290,6 +1319,27 @@ pub fn begin_character_drag(
                     f64::from(size.width),
                     f64::from(size.height),
                 );
+                let now = Instant::now();
+                let dt = now.duration_since(tick).as_secs_f64();
+                tick = now;
+                let dpi = window.scale_factor().unwrap_or(1.0);
+                let target = DRAG_SPRING
+                    .lock()
+                    .ok()
+                    .and_then(|mut s| {
+                        s.as_mut().map(|s| {
+                            s.advance(
+                                target,
+                                Point {
+                                    x: cursor.x,
+                                    y: cursor.y,
+                                },
+                                dt,
+                                dpi,
+                            )
+                        })
+                    })
+                    .unwrap_or(target);
                 let target =
                     PhysicalPosition::new(target.x.round() as i32, target.y.round() as i32);
                 if window.outer_position().ok() != Some(target) && DRAGGING.load(Ordering::SeqCst) {
@@ -1462,6 +1512,7 @@ async fn apply_pointer_following(
     save_setting(&state.pool, FOLLOW_POINTER_KEY, follow.to_string()).await?;
     if follow {
         DRAGGING.store(false, Ordering::Relaxed);
+        clear_drag_tension();
         RESIZING.store(false, Ordering::Relaxed);
         ROAMING.store(false, Ordering::Relaxed);
         crate::tray::set_roaming(false);
@@ -1492,6 +1543,7 @@ pub async fn toggle_roaming(app: AppHandle) -> Result<(), String> {
     }
     let roaming = !ROAMING.load(Ordering::Relaxed);
     DRAGGING.store(false, Ordering::Relaxed);
+    clear_drag_tension();
     RESIZING.store(false, Ordering::Relaxed);
     ROAMING.store(roaming, Ordering::Relaxed);
     crate::tray::set_roaming(roaming);
