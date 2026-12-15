@@ -64,12 +64,13 @@ try {
     timezoneId: "Asia/Seoul"
   });
   for (const scenario of [
-    { name: "dashboard-disconnected", query: "?preview=disconnected&freezeRunner=1" },
+    { name: "dashboard-disconnected", captureTray: true, query: "?preview=disconnected&freezeRunner=1" },
     {
       name: "dashboard-connected",
+      captureTray: true,
       query: "?preview=connected&runner=coding-chubby-cat&freezeRunner=1"
     },
-    { name: "dashboard-active", query: "?preview=active&runner=coding-chubby-cat&freezeRunner=1" },
+    { name: "dashboard-active", captureTray: true, query: "?preview=active&runner=coding-chubby-cat&freezeRunner=1" },
     {
       name: "level-progression",
       query: "?preview=active&levelShowcase=1&freezeRunner=1",
@@ -77,6 +78,7 @@ try {
     },
     {
       name: "runner-picker",
+      captureTray: true,
       query: "?preview=disconnected&runner=coding-chubby-cat&freezeRunner=1",
       action: async () => {
         await page.getByRole("button", { name: "앱 메뉴" }).click();
@@ -95,16 +97,35 @@ try {
       fullPage: true
     }
   ]) {
-    await page.setViewportSize(scenario.viewport ?? { width: 320, height: 520 });
+    // Native tray reserves hidden side panels in a wider canvas. Keep the
+    // visible main panel inside the browser viewport, then crop its region.
+    await page.setViewportSize(scenario.viewport ?? { width: scenario.captureTray ? 1024 : 320, height: 520 });
     await page.goto(`http://127.0.0.1:${address.port}/${scenario.query}`, {
       waitUntil: "networkidle"
     });
     await scenario.action?.();
-    await page.screenshot({
-      path: path.join(outputDir, `${scenario.name}.png`),
+    await page.evaluate(() => document.fonts.ready);
+    let clip;
+    if (scenario.captureTray) {
+      await page.locator(".popover-main").waitFor({ state: "visible" });
+      if (scenario.name === "runner-picker") await page.getByRole("dialog", { name: "개발자 컬렉션" }).waitFor();
+      await page.waitForTimeout(450);
+      const main = await page.locator(".popover-main").boundingBox();
+      const shell = await page.locator(".popover-shell").boundingBox();
+      if (!main || !shell) throw new Error(`Missing tray geometry: ${scenario.name}`);
+      clip = { x: main.x - 13, y: Math.max(0, shell.y - 12), width: main.width + 26, height: Math.min(shell.height + 24, 520 - Math.max(0, shell.y - 12)) };
+    }
+    const output = path.join(outputDir, `${scenario.name}.png`);
+    const screenshot = await page.screenshot({
       animations: "disabled",
-      fullPage: scenario.fullPage ?? false
+      fullPage: !clip && (scenario.fullPage ?? false),
+      ...(clip ? { clip } : {})
     });
+    const stats = await sharp(screenshot).stats();
+    if (stats.channels.slice(0, 3).every(channel => channel.stdev < 1)) {
+      throw new Error(`Empty screenshot refused: ${scenario.name}`);
+    }
+    await fs.writeFile(output, screenshot);
   }
 } finally {
   await browser.close();
