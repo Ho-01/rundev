@@ -5,10 +5,10 @@ use std::collections::VecDeque;
 pub const RELEASE_SPEED: f64 = 780.0;
 pub const BASE_MAX_SPEED: f64 = 2200.0;
 pub const MAX_SPEED: f64 = 3800.0;
-const MAX_DRAG_LAG: f64 = 220.0;
-const ELASTIC_START_SPEED: f64 = 220.0;
-const ELASTIC_FULL_SPEED: f64 = 1100.0;
-const CHARGE_SPEED: f64 = 450.0;
+const MAX_DRAG_LAG: f64 = 300.0;
+const ELASTIC_START_SPEED: f64 = 120.0;
+const ELASTIC_FULL_SPEED: f64 = 800.0;
+const CHARGE_SPEED: f64 = 300.0;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
 
@@ -80,7 +80,7 @@ impl ElasticDrag {
         let stretch = ((self.speed - ELASTIC_START_SPEED)
             / (ELASTIC_FULL_SPEED - ELASTIC_START_SPEED))
             .clamp(0.0, 1.0);
-        let gain = 1.0 - (-dt / (0.012 + 0.145 * stretch)).exp();
+        let gain = 1.0 - (-dt / (0.012 + 0.210 * stretch)).exp();
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
         if self.speed < ELASTIC_START_SPEED && lag < 10.0 {
             self.position = target;
@@ -344,21 +344,21 @@ mod tests {
         for i in 1..=20 {
             let p = slow.advance(
                 Point {
-                    x: i as f64 * 2.0,
+                    x: i as f64,
                     y: 0.0,
                 },
                 Point {
-                    x: 20.0 + i as f64 * 2.0,
+                    x: 20.0 + i as f64,
                     y: 20.0,
                 },
                 0.016,
                 1.0,
             );
-            assert!((p.x - i as f64 * 2.0).abs() < 0.1);
+            assert!((p.x - i as f64).abs() < 0.1);
         }
         let fast = pulled(1.0);
         let gap = fast.target.x - fast.position.x;
-        assert!(gap > 160.0 && gap <= MAX_DRAG_LAG);
+        assert!(gap > 220.0 && gap <= MAX_DRAG_LAG);
         let release = fast
             .release(
                 Some(Point { x: 1500.0, y: 0.0 }),
@@ -371,15 +371,15 @@ mod tests {
     #[test]
     fn moderate_drag_can_store_and_release_tension_without_a_fast_flick() {
         let mut spring = ElasticDrag::new(Point { x: 0.0, y: 0.0 }, Point { x: 20.0, y: 20.0 });
-        // 500 logical px/s: below the old charging threshold of 600.
+        // 375 logical px/s: below the previous charging threshold of 450.
         for i in 1..=40 {
             spring.advance(
                 Point {
-                    x: i as f64 * 8.0,
+                    x: i as f64 * 6.0,
                     y: 0.0,
                 },
                 Point {
-                    x: 20.0 + i as f64 * 8.0,
+                    x: 20.0 + i as f64 * 6.0,
                     y: 20.0,
                 },
                 0.016,
@@ -390,7 +390,7 @@ mod tests {
         assert!(lag >= 24.0 && lag < 80.0);
         assert!(
             spring
-                .release(None, Point { x: 340.0, y: 20.0 }, 1.0)
+                .release(None, Point { x: 260.0, y: 20.0 }, 1.0)
                 .unwrap()
                 .x
                 >= 480.0
