@@ -105,7 +105,7 @@ describe("App", { timeout: 15_000 }, () => {
     fireEvent.click(screen.getByRole("button", { name: "앱 메뉴" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "색상 테마" }));
     expect(await screen.findByRole("dialog", { name: "색상 테마" })).toBeInTheDocument();
-    expect(await screen.findAllByRole("radio")).toHaveLength(13);
+    expect(await screen.findAllByRole("radio")).toHaveLength(12);
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(screen.queryByRole("dialog", { name: "색상 테마" })).not.toBeInTheDocument();
   });
@@ -233,6 +233,7 @@ describe("App", { timeout: 15_000 }, () => {
       expect(metric.querySelector(".activity-metric-heading > span")).toBeInTheDocument();
       expect(metric.querySelector(".activity-metric-heading > strong")).toBeInTheDocument();
     }
+    await waitFor(() => expect(document.querySelector(".whip-crack-canvas")).toHaveAttribute("height", "128"));
     fireEvent.click(screen.getByRole("button", { name: "시스템 메트릭" }));
     expect(document.querySelector(".popover-shell")).toHaveClass("panel-right");
     expect(await screen.findByRole("button", { name: "장치 상세 접기" })).toHaveAttribute(

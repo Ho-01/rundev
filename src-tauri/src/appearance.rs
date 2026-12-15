@@ -1,9 +1,9 @@
 use sqlx::SqlitePool;
 
 const KEY: &str = "appearance.accent_theme";
-pub const DEFAULT_THEME: &str = "default";
+pub const DEFAULT_THEME: &str = "rose";
 const THEMES: &[&str] = &[
-    "default",
+    "rose",
     "periwinkle",
     "lavender",
     "sky-blue",
@@ -14,7 +14,6 @@ const THEMES: &[&str] = &[
     "honey-amber",
     "peach",
     "coral",
-    "rose",
     "orchid",
 ];
 
@@ -28,6 +27,11 @@ pub async fn load(pool: &SqlitePool) -> Result<String, String> {
         .fetch_optional(pool)
         .await
         .map_err(|error| error.to_string())?;
+    // Normalize the retired green ID in the settings owner, including its stored value.
+    if stored.as_deref() == Some("default") {
+        save(pool, DEFAULT_THEME).await?;
+        return Ok(DEFAULT_THEME.into());
+    }
     Ok(stored
         .filter(|theme| supported(theme))
         .unwrap_or_else(|| DEFAULT_THEME.into()))
@@ -45,6 +49,26 @@ pub async fn save(pool: &SqlitePool, theme: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn migrates_retired_green_to_rose_and_preserves_other_choices() {
+        let pool = crate::database::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("INSERT INTO app_settings (key, value) VALUES (?, 'default')")
+            .bind(KEY)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(load(&pool).await.unwrap(), "rose");
+        let stored: String = sqlx::query_scalar("SELECT value FROM app_settings WHERE key = ?")
+            .bind(KEY)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(stored, "rose");
+        assert!(save(&pool, "default").await.is_err());
+        save(&pool, "sky-blue").await.unwrap();
+        assert_eq!(load(&pool).await.unwrap(), "sky-blue");
+    }
 
     #[tokio::test]
     async fn persists_themes_and_rejects_invalid_values_without_losing_the_selection() {

@@ -6,8 +6,8 @@
   --text: #222422;
   --muted: #626760;
   --line: #d9dcd6;
-  --accent: #47634c;
-  --button: #252d26;
+  --accent: #85506f;
+  --button: #57384b;
   --button-text: #fff;
   --image-bg: #e9eae6;
   font-family: "Gothic A1", sans-serif;
@@ -23,9 +23,9 @@
   --text: #e9ece6;
   --muted: #abb2a7;
   --line: #343934;
-  --accent: #a5bba1;
-  --button: #d7e2d2;
-  --button-text: #182116;
+  --accent: #e9a9cf;
+  --button: #e9a9cf;
+  --button-text: #291c25;
   --image-bg: #1c201b;
 }
 * {
@@ -699,3 +699,29 @@ h3 {
     scroll-behavior: auto;
   }
 }
+
+/* Each feature keeps its own screen rather than an unrelated screenshot gallery. */
+.feature-grid article{min-width:0;display:flex;flex-direction:column}
+.feature-screen{display:grid;place-items:center; margin-top:22px; background:var(--image-bg);border-radius:8px;padding:18px;height:320px;overflow:hidden}
+.feature-screen img{height:100%;min-height:0;max-height:100%;width:100%;object-fit:contain}
+.desktop-intro{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin-top:56px;margin-bottom:22px}
+.desktop-intro span{font-size:11px;color:var(--muted)}
+.interaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.interaction-grid img{border-radius:8px;width:100%}
+.interaction-grid h3{margin-top:18px;font-size:14px}
+.interaction-grid p{font-size:12px;color:var(--muted);line-height:1.9;margin-top:8px}
+.showcase-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:15px}
+.showcase-heading p,.showcase-heading button{font-size:11px;color:var(--muted)}
+.showcase-heading button{border:1px solid var(--line);border-radius:5px;background:transparent;padding:7px 10px;white-space:nowrap}
+.character-marquee{overflow:hidden;padding:4px 0 28px;mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}
+.marquee-lane{overflow:hidden;margin-bottom:12px}
+.marquee-track{display:flex;width:max-content;animation:marquee-slide 54s linear infinite;will-change:transform}
+.marquee-lane:nth-child(2) .marquee-track{animation-direction:reverse;animation-duration:62s}
+.marquee-group{display:flex;flex-shrink:0}
+.marquee-group figure{width:176px;display:grid;justify-items:center;gap:5px;padding:0 12px}
+.marquee-sprite{width:128px;height:128px;background-repeat:no-repeat;image-rendering:pixelated}
+.marquee-sprite.soft{image-rendering:auto}
+.marquee-group figcaption{font-size:11px;color:var(--muted);line-height:1.5;text-align:center}
+.motion-paused .marquee-track,.character-marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee-slide{to{transform:translateX(-50%)}}
+@media(max-width:700px){.interaction-grid{grid-template-columns:1fr}.interaction-grid article{max-width:520px}.feature-screen{height:290px}.marquee-group figure{width:152px}.showcase-heading{align-items:flex-start}}

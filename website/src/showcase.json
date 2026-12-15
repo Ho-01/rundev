@@ -1,0 +1,1142 @@
+[
+  {
+    "runner": "coding-cat",
+    "skin": "default",
+    "ko": "코딩 고양이",
+    "en": "Coding Cat",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-cat-default-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-cat-default-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          170,
+          170,
+          170,
+          170
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-cat-default-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-cat-default-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-cat-default-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-shrimp",
+    "skin": "default",
+    "ko": "코딩 새우",
+    "en": "Coding Shrimp",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-shrimp-default-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-shrimp-default-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          170,
+          170,
+          170,
+          170
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-shrimp-default-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-shrimp-default-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-shrimp-default-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-chubby-cat",
+    "skin": "default",
+    "ko": "뚱냥이",
+    "en": "Chubby Cat",
+    "soft": true,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-chubby-cat-default-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-chubby-cat-default-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          210,
+          210,
+          210,
+          210
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-chubby-cat-default-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-chubby-cat-default-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-chubby-cat-default-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-vtuber",
+    "skin": "default",
+    "ko": "핑크 버튜버",
+    "en": "Pink VTuber",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-vtuber-default-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-vtuber-default-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          170,
+          170,
+          170,
+          170
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-vtuber-default-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-vtuber-default-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-vtuber-default-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-hacker",
+    "skin": "default",
+    "ko": "블루 해커",
+    "en": "Blue Hacker",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-hacker-default-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-hacker-default-walking.png",
+        "count": 8,
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "durations": [
+          90,
+          90,
+          90,
+          90,
+          90,
+          90,
+          90,
+          90
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-hacker-default-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-hacker-default-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-hacker-default-feeding.png",
+        "count": 8,
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          4,
+          5,
+          6,
+          7
+        ],
+        "durations": [
+          120,
+          90,
+          110,
+          90,
+          110,
+          110,
+          110,
+          110,
+          150,
+          100
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-vtuber",
+    "skin": "pool-party",
+    "ko": "수영장 파티 버튜버",
+    "en": "Pool Party VTuber",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-vtuber-pool-party-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-vtuber-pool-party-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          260,
+          260,
+          260,
+          260
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-vtuber-pool-party-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-vtuber-pool-party-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-vtuber-pool-party-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-vtuber",
+    "skin": "santa",
+    "ko": "산타 버튜버",
+    "en": "Santa VTuber",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-vtuber-santa-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-vtuber-santa-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          170,
+          170,
+          170,
+          170
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-vtuber-santa-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-vtuber-santa-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-vtuber-santa-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-chubby-cat",
+    "skin": "teddy-hoodie",
+    "ko": "곰돌이 후드",
+    "en": "Teddy Hoodie",
+    "soft": true,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-chubby-cat-teddy-hoodie-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-chubby-cat-teddy-hoodie-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          210,
+          210,
+          210,
+          210
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-chubby-cat-teddy-hoodie-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-chubby-cat-teddy-hoodie-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-chubby-cat-teddy-hoodie-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-cat",
+    "skin": "space-cat",
+    "ko": "우주냥",
+    "en": "Space Cat",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-cat-space-cat-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-cat-space-cat-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          170,
+          170,
+          170,
+          170
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-cat-space-cat-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-cat-space-cat-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-cat-space-cat-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-shrimp",
+    "skin": "crispy-shrimp",
+    "ko": "바삭새우",
+    "en": "Crispy Shrimp",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-shrimp-crispy-shrimp-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-shrimp-crispy-shrimp-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          190,
+          190,
+          190,
+          190
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-shrimp-crispy-shrimp-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-shrimp-crispy-shrimp-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-shrimp-crispy-shrimp-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-hacker",
+    "skin": "pool-party",
+    "ko": "수영장 파티 블루 해커",
+    "en": "Pool Party Blue Hacker",
+    "soft": false,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-hacker-pool-party-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-hacker-pool-party-walking.png",
+        "count": 8,
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "durations": [
+          30,
+          120,
+          110,
+          100,
+          80,
+          80,
+          110,
+          90
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-hacker-pool-party-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          280,
+          180,
+          280,
+          180
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-hacker-pool-party-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-hacker-pool-party-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  },
+  {
+    "runner": "coding-chubby-cat",
+    "skin": "cheese-cutlet",
+    "ko": "뚱뚱치즈까스",
+    "en": "Cheese Cutlet",
+    "soft": true,
+    "actions": {
+      "typing": {
+        "file": "showcase/coding-chubby-cat-cheese-cutlet-typing.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "durations": [
+          110,
+          110,
+          110,
+          110
+        ]
+      },
+      "walking": {
+        "file": "showcase/coding-chubby-cat-cheese-cutlet-walking.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          210,
+          210,
+          210,
+          210
+        ]
+      },
+      "held": {
+        "file": "showcase/coding-chubby-cat-cheese-cutlet-held.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          600,
+          200,
+          600,
+          200
+        ]
+      },
+      "flying": {
+        "file": "showcase/coding-chubby-cat-cheese-cutlet-flying.png",
+        "count": 3,
+        "frames": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "durations": [
+          140,
+          140,
+          140,
+          140
+        ]
+      },
+      "feeding": {
+        "file": "showcase/coding-chubby-cat-cheese-cutlet-feeding.png",
+        "count": 4,
+        "frames": [
+          0,
+          1,
+          2,
+          1,
+          2,
+          3
+        ],
+        "durations": [
+          120,
+          110,
+          110,
+          110,
+          110,
+          180
+        ]
+      }
+    }
+  }
+]

@@ -24,6 +24,15 @@ describe("appearance preference", () => {
     expect(document.documentElement.dataset.accentTheme).toBe("lavender");
   });
 
+  it("replaces the retired green cache with rose on initialization", async () => {
+    localStorage.setItem("rundev.accentTheme", "default");
+    const appearance = await import("./appearance");
+    await appearance.initializeAppearance();
+    expect(document.documentElement.dataset.accentTheme).toBe("rose");
+    expect(localStorage.getItem("rundev.accentTheme")).toBe("rose");
+    expect(document.documentElement.style.getPropertyValue("--rundev-accent")).toBe("#E9A9CF");
+  });
+
   it("loads Rust's saved setting and applies cross-window changes", async () => {
     (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
     let changed: ((event: {payload:string}) => void) | undefined;
