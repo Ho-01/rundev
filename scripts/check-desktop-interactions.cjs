@@ -40,9 +40,24 @@ const fs = require('node:fs');
             }
             const before = await geometry();
             assert.equal(before.visible, true);
+            await p.evaluate(() => {
+                window.__menuHeights = [];
+                const until = performance.now() + 350;
+                const sample = () => {
+                    window.__menuHeights.push(document.querySelector('.popover-shell').getBoundingClientRect().height);
+                    if (performance.now() < until) requestAnimationFrame(sample);
+                };
+                requestAnimationFrame(sample);
+            });
             await p.getByRole('button', { name: '앱 메뉴', exact: true }).click();
-            await p.waitForTimeout(250);
+            await p.waitForTimeout(400);
             const menu = await check('[role=menu]');
+            const motion = await p.evaluate(() => ({ heights: window.__menuHeights, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+            const expanded = (await geometry()).height;
+            if (!motion.reduced && expanded > before.height + 2) {
+                assert.ok(motion.heights.some(h => h > before.height + 1 && h < expanded - 1), 'menu height must animate');
+                assert.ok(expanded < 480, 'a short menu must not force maximum tray height');
+            }
             assert.ok(menu.top >= menu.rootTop - 1 && menu.bottom <= menu.rootBottom + 1, JSON.stringify(menu));
             assert.ok(menu.left >= menu.mainLeft - 1 && menu.right <= menu.mainRight + 1, JSON.stringify(menu));
             await p.getByRole('menuitem', { name: '개발자 컬렉션', exact: true }).click();

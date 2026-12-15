@@ -3,15 +3,28 @@ import { useTrayLayout } from "./useTrayLayout";
 import * as service from "../services/trayPanels";
 
 describe("tray layout", () => {
-  it("reserves dialog/menu height independently of the small home and side panels", async () => {
+  it("reserves dialog height independently of the small home and side panels", async () => {
     localStorage.clear();
-    const view = renderHook(({overlay}) => useTrayLayout(176,false,true,true,overlay), {initialProps:{overlay:false}});
+    const view = renderHook(({overlay}) => useTrayLayout(176,false,true,true,overlay ? {height:480,instant:true} : undefined), {initialProps:{overlay:false}});
     await waitFor(() => expect(view.result.current.frame.height).toBe(176));
     view.rerender({overlay:true});
     await waitFor(() => expect(view.result.current.frame.height).toBe(480));
     expect(view.result.current.panels).toMatchObject({left:false,right:false});
     view.rerender({overlay:false});
     await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+  });
+  it("animates only the height needed by a menu and restores home height on close", async () => {
+    localStorage.clear();
+    const transition = vi.spyOn(service, "transitionTrayLayout");
+    const view = renderHook(({menu}) => useTrayLayout(176,false,true,true,menu ? {height:268,instant:false} : undefined), {initialProps:{menu:false}});
+    await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+    view.rerender({menu:true});
+    await waitFor(() => expect(transition).toHaveBeenLastCalledWith(expect.objectContaining({height:268}),true,expect.any(Object)));
+    await waitFor(() => expect(view.result.current.frame.height).toBe(268));
+    view.rerender({menu:false});
+    await waitFor(() => expect(transition).toHaveBeenLastCalledWith(expect.objectContaining({height:176}),true,expect.any(Object)));
+    await waitFor(() => expect(view.result.current.frame.height).toBe(176));
+    view.unmount();
   });
   afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
   it("keeps both panels open across hiding, reopening and remounting", async () => {

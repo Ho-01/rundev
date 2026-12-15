@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { useDashboardStore } from "./store/dashboard";
 import { openNotes } from "./services/notes";
-import { useTrayLayout } from "./hooks/useTrayLayout";
+import { useTrayLayout, type TrayOverlay } from "./hooks/useTrayLayout";
 import { useTrayWidgets } from "./hooks/useTrayWidgets";
 import { WidgetDrawer, trayWidgetNames } from "./components/WidgetDrawer";
 import type { TrayWidgetId } from "./services/trayWidgets";
@@ -512,7 +512,7 @@ export function App() {
   const [lastWhipAt, setLastWhipAt] = useState(0);
   const [whipVariant, setWhipVariant] = useState<"a" | "b">("a");
   const [homeHeight, setHomeHeight] = useState(480);
-  const [overlayHeightRequired, setOverlayHeightRequired] = useState(false);
+  const [overlayHeightRequired, setOverlayHeightRequired] = useState<TrayOverlay>();
   const layout = useTrayLayout(homeHeight, widgetDrawerOpen, mainWindowActive, widgets.ready, overlayHeightRequired);
   const { left: statsExpanded, right: systemPanelExpanded, summaryPinned: systemSummaryPinned } = layout.panels;
   const [dailyStats, setDailyStats] = useState<ActivityStats | null>(null);
@@ -566,9 +566,16 @@ export function App() {
     const root = shellRef.current;
     if (!root) return;
     const update = () => {
-      const open = Boolean(root.querySelector('[role="dialog"], [role="menu"]'));
-      root.classList.toggle("has-tray-overlay", open);
-      setOverlayHeightRequired(open);
+      const dialog = root.querySelector('[role="dialog"]');
+      const menu = root.querySelector<HTMLElement>('[role="menu"]');
+      const main = root.querySelector<HTMLElement>('.popover-main');
+      // Dialogs reserve their full height before paint. Menus use only the
+      // space their contents need and participate in the usual tray animation.
+      root.classList.toggle("has-tray-overlay", Boolean(dialog));
+      const height = dialog ? 480 : menu && main
+        ? Math.min(480, Math.ceil(menu.getBoundingClientRect().bottom - main.getBoundingClientRect().top + 12)) : 0;
+      setOverlayHeightRequired(previous => previous?.height === height && previous?.instant === Boolean(dialog)
+        ? previous : height ? { height, instant: Boolean(dialog) } : undefined);
     };
     update();
     const observer = new MutationObserver(update);
