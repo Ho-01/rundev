@@ -132,3 +132,7 @@ coding-hacker/pool-party는 TRIALS/previewOnly다. trial-poses에만 출력하�
 ## 캐릭터 던지기
 
 기존 외형 11종에 중심을 고정한 비행 포즈 3개씩을 추가한다. 원본 master를 변경하지 않고 retouch-sources의 원화·정확한 프롬프트·해시, retouched 및 normalized를 함께 보존한다. 내장 image_gen으로 생성하고 CPU 셀 추출·등록만 수행한다. 유료 API·GPU를 사용하지 않는다. 총 210프레임·99개 화면 동작 클립이며 flying 재생 순서와 박자는 runner-motion.json을 공통으로 사용한다. `build-sprite-workbench.py --flight-only`는 기존 manifest에 비행 포즈를 합치고 기존 런타임 픽셀은 변경하지 않는다. 작업실의 던지기 카드에서 PNG·GIF·시트를 확인하고 하단 시뮬레이터의 던지기 버튼 또는 빠른 드래그 놓기로 감속 반사를 시험한다.
+
+## 뚱뚱치즈까스 디자인 시안
+
+뚱냥이의 더 넓은 배와 짧은 팔다리를 가진 치즈 태비 스킨이다. 황금빛 노란 털·진한 주황 줄무늬·크림색 배를 사용하고 원래의 부드러운 크레용 질감을 유지한다. 내장 image_gen으로 노트북/전신 두 자세를 제작해 concepts와 runner-skin-concepts.json에 프롬프트·해시를 보존한다. 작업실 의상 시안에서 확인하며 현재 design-preview 단계로 실제 장착·해금·애니메이션 목록에는 추가하지 않는다.
