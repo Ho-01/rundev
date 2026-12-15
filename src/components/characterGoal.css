@@ -1,0 +1,8 @@
+.goal-net { display:block; width:100%; height:100%; pointer-events:none; }
+.goal-preview { min-height:100vh; padding:34px; color:#c7cbd2; background:#14161a; font:12px/1.7 var(--rundev-font-ui); }
+.goal-preview h1 { margin:0; color:#e6e9ef; font-size:18px; font-weight:600; }
+.goal-preview p { margin:7px 0 18px; color:#8e949f; }
+.goal-preview-stage { width:400px; height:317px; max-width:90vw; border:1px solid #ffffff12; border-radius:10px; background:radial-gradient(ellipse at 50% 100%,#29403666,transparent 70%); }
+.goal-preview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.goal-preview-actions button { padding:7px 12px; border:1px solid #ffffff1c; border-radius:5px; color:#cbd4d2; background:#252b2c; cursor:pointer; }
+.goal-preview-actions button:hover { border-color:#9acabb88; background:#2d3936; }

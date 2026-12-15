@@ -189,3 +189,7 @@ export async function subscribeCharacterFileDrop(
   if (!isTauri()) return () => {};
   return getCurrentWebview().onDragDropEvent(({ payload }) => callback(payload));
 }
+
+export async function beginCharacterGoal() {
+  if (isTauri()) await invoke("begin_character_goal");
+}

@@ -73,6 +73,22 @@
         "focus": false,
         "focusable": false,
         "shadow": false
+      },
+      {
+        "label": "character-goal",
+        "create": false,
+        "title": "RunDev Goal",
+        "focus": false,
+        "focusable": false,
+        "width": 240,
+        "height": 190,
+        "resizable": false,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false
       }
     ],
     "security": {

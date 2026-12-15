@@ -57,6 +57,9 @@ static DRAG_TRACKER: std::sync::Mutex<Option<(Instant, crate::throw_motion::Drag
 static FINISHED_DRAG: AtomicU64 = AtomicU64::new(0);
 const THROW_EVENT: &str = "character-window-throw-changed";
 struct ActiveThrow {
+    area: (i32, i32, u32, u32),
+    size: tauri::PhysicalSize<u32>,
+    caught: Option<(Instant, crate::goal_window::Catch)>,
     preview_origin: Option<PhysicalPosition<i32>>,
     motion: crate::throw_motion::Flight,
     scale: f64,
@@ -73,7 +76,11 @@ pub struct CharacterThrowState {
 fn throw_view(active: &ActiveThrow) -> CharacterThrowState {
     CharacterThrowState {
         flying: true,
-        spin_rate: active.motion.spin * (active.motion.speed() / 800.0).clamp(0.15, 2.8),
+        spin_rate: if let Some((at, _)) = active.caught {
+            active.motion.spin * 0.4 * (1.0 - at.elapsed().as_secs_f64() / 0.8).max(0.0)
+        } else {
+            active.motion.spin * (active.motion.speed() / 800.0).clamp(0.15, 2.8)
+        },
         impacts: active.motion.impacts,
     }
 }
@@ -115,9 +122,9 @@ fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
     let p = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    let monitor = window
-        .current_monitor()
-        .map_err(|e| e.to_string())?
+    let monitor = companion_cursor(&window)
+        .and_then(|cursor| window.monitor_from_point(cursor.x, cursor.y).ok().flatten())
+        .or_else(|| window.current_monitor().ok().flatten())
         .ok_or("monitor is unavailable")?;
     let area = monitor.work_area();
     let gap = 2.0;
@@ -137,6 +144,14 @@ fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
         bounds,
     );
     *THROW.lock().map_err(|e| e.to_string())? = Some(ActiveThrow {
+        area: (
+            area.position.x,
+            area.position.y,
+            area.size.width,
+            area.size.height,
+        ),
+        size,
+        caught: None,
         preview_origin: None,
         motion,
         scale,
@@ -178,14 +193,71 @@ pub fn preview_character_throw(app: AppHandle, vx: f64, vy: f64) -> Result<(), S
     Ok(())
 }
 fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
+    if THROW.lock().ok()?.is_none() {
+        return None;
+    }
+    // OS access must precede the motion mutex: sync commands can run on the UI
+    // thread and cancel a throw while these getters dispatch to that thread.
+    let goal_size = window.outer_size().ok()?;
+    let goal_dpi = window.scale_factor().ok()?;
+    let mut scored = false;
     let (position, live, notify, view, preview) = {
         let mut guard = THROW.lock().ok()?;
         let active = guard.as_mut()?;
+        if active.size != goal_size {
+            active.size = goal_size;
+            let (x, y, width, height) = active.area;
+            active.motion.set_bounds(Bounds {
+                left: x as f64 / active.scale + 2.0,
+                top: y as f64 / active.scale + 2.0,
+                right: (x as f64 + width as f64 - goal_size.width as f64) / active.scale - 2.0,
+                bottom: (y as f64 + height as f64 - goal_size.height as f64) / active.scale - 2.0,
+            });
+        }
         let now = Instant::now();
         let dt = now.duration_since(active.tick).as_secs_f64();
         active.tick = now;
         let impacts = active.motion.impacts;
-        let live = active.motion.step(dt);
+        let live = if let Some((at, catch)) = active.caught {
+            let seconds = at.elapsed().as_secs_f64();
+            let displacement = crate::goal_game::spring(seconds);
+            active.motion.position = Point {
+                x: (catch.position.x + catch.push.x * displacement) / active.scale,
+                y: (catch.position.y + catch.push.y * displacement) / active.scale,
+            };
+            seconds < 0.8
+        } else {
+            let from = Point {
+                x: active.motion.position.x * active.scale,
+                y: active.motion.position.y * active.scale,
+            };
+            let velocity = active.motion.velocity;
+            let live = active.motion.step(dt);
+            let to = Point {
+                x: active.motion.position.x * active.scale,
+                y: active.motion.position.y * active.scale,
+            };
+            if let Some(catch) = crate::goal_window::receive_frame(
+                goal_size,
+                goal_dpi,
+                from,
+                to,
+                Point {
+                    x: velocity.x * active.scale / goal_dpi,
+                    y: velocity.y * active.scale / goal_dpi,
+                },
+            ) {
+                scored = true;
+                active.caught = Some((Instant::now(), catch));
+                active.motion.position = Point {
+                    x: catch.position.x / active.scale,
+                    y: catch.position.y / active.scale,
+                };
+                true
+            } else {
+                live
+            }
+        };
         let mut position = PhysicalPosition::new(
             (active.motion.position.x * active.scale).round() as i32,
             (active.motion.position.y * active.scale).round() as i32,
@@ -208,6 +280,9 @@ fn tick_throw(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<bool> {
         }
         (position, live, notify, view, preview)
     };
+    if scored {
+        crate::goal_window::publish(app);
+    }
     if !DRAGGING.load(Ordering::Relaxed) {
         let _ = window.set_position(position);
     }
@@ -248,6 +323,7 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
     {
         return Ok(());
     }
+    crate::goal_window::release();
     DRAGGING.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("character") {
         let _ = sample_drag(&window);
@@ -266,6 +342,22 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
         if let Some(velocity) = velocity {
             launch_throw(app, velocity)?;
         } else {
+            if !cancel {
+                if let Ok(p) = window.outer_position() {
+                    let point = Point {
+                        x: p.x as f64,
+                        y: p.y as f64,
+                    };
+                    let _ = crate::goal_window::receive(
+                        app,
+                        &window,
+                        point,
+                        point,
+                        Point { x: 0.0, y: 0.0 },
+                    );
+                }
+            }
+
             let app = app.clone();
             let pool = app.state::<AppState>().pool.clone();
             tauri::async_runtime::spawn(async move {
@@ -329,7 +421,7 @@ fn clamp_window_logical_size(size: f64) -> f64 {
     }
 }
 
-fn window_logical_size() -> f64 {
+pub(crate) fn window_logical_size() -> f64 {
     clamp_window_logical_size(f64::from_bits(
         WINDOW_LOGICAL_SIZE_BITS.load(Ordering::Relaxed),
     ))
@@ -553,6 +645,7 @@ pub async fn set_visible(
     }
     save_setting(&state.pool, VISIBLE_KEY, visible.to_string()).await?;
     if !visible {
+        crate::goal_window::clear(&app);
         cancel_throw(&app);
         if let Ok(mut h) = DRAG_TRACKER.lock() {
             *h = None;
@@ -603,6 +696,7 @@ pub fn start_pointer_follower(app: AppHandle) {
             ^ 0x9e37_79b9;
         loop {
             let Some(window) = app.get_webview_window("character") else {
+                crate::goal_window::clear(&app);
                 cancel_throw(&app);
                 quiet_planner.interrupt();
                 quiet_segment = None;
@@ -613,6 +707,7 @@ pub fn start_pointer_follower(app: AppHandle) {
                 continue;
             };
             if !window.is_visible().unwrap_or(false) {
+                crate::goal_window::clear(&app);
                 cancel_throw(&app);
                 quiet_planner.interrupt();
                 quiet_segment = None;
@@ -633,6 +728,12 @@ pub fn start_pointer_follower(app: AppHandle) {
             {
                 cancel_throw(&app);
             }
+            crate::goal_window::poll(
+                &app,
+                &window,
+                DRAGGING.load(Ordering::Relaxed),
+                get_character_throw_state().flying,
+            );
             let throw_tick = Instant::now();
             if let Some(live) = tick_throw(&app, &window) {
                 quiet_planner.interrupt();
@@ -1158,6 +1259,7 @@ pub fn begin_character_drag(
                 let _ = app.emit(DRAG_END_EVENT, ());
                 return;
             };
+            crate::goal_window::track(&app, &window);
             if let (Some(cursor), Ok(size)) = (sample_drag(&window), window.outer_size()) {
                 // Absolute anchoring avoids accumulating deltas or inheriting the
                 // cursor offset from a delayed OS startDragging call. Use the
@@ -1397,7 +1499,7 @@ pub async fn toggle_roaming(app: AppHandle) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-fn companion_cursor(_window: &tauri::WebviewWindow) -> Option<Point> {
+pub(crate) fn companion_cursor(_window: &tauri::WebviewWindow) -> Option<Point> {
     // CGEvent and monitor_from_point both use global top-left logical points on macOS.
     let event = objc2_core_graphics::CGEvent::new(None)?;
     let point = objc2_core_graphics::CGEvent::location(Some(&event));
@@ -1407,7 +1509,7 @@ fn companion_cursor(_window: &tauri::WebviewWindow) -> Option<Point> {
     })
 }
 #[cfg(not(target_os = "macos"))]
-fn companion_cursor(window: &tauri::WebviewWindow) -> Option<Point> {
+pub(crate) fn companion_cursor(window: &tauri::WebviewWindow) -> Option<Point> {
     let point = window.cursor_position().ok()?;
     Some(Point {
         x: point.x,

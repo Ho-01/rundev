@@ -180,3 +180,5 @@ Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
   두 macOS DMG를 GitHub Release 자산으로 업로드한다.
 
 작은 트레이의 모달·메뉴와 던지기는 같은 개발용 CDP 환경에서 `node scripts/check-desktop-interactions.cjs`로 검사한다. 서랍을 포함한 5개 패널 조합에서 모달·메뉴의 가로·세로 경계와 높이 복원을 확인하고 캐릭터 비행·감속·벽 반사·파일 드롭 취소를 검증한다. 테스트용 비행은 위치를 원상 복원하며 비행 전 설정을 보존한다.
+
+골대 창은 같은 개발용 CDP 환경에서 `node scripts/check-character-goal.cjs`로 검사한다. 물리 마우스를 조작하지 않고 디버그 전용 미리보기 명령으로 실제 배치·골인 판정·반동·만료를 검증한다. 골대의 모니터 내부 배치와 포커스 불가 상태를 확인하고 캐릭터 표시·따라다니기·배회 설정을 finally에서 복원한다. 배포 빌드에서는 미리보기 명령을 거부한다. 그물의 방향별 화면 효과는 개발 서버의 `/#goal-preview`에서 확인할 수 있다.

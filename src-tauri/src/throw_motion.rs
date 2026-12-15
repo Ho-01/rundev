@@ -117,6 +117,17 @@ pub struct Flight {
     age: f64,
 }
 impl Flight {
+    pub fn set_bounds(&mut self, bounds: Bounds) {
+        self.bounds = bounds;
+        self.position.x = self
+            .position
+            .x
+            .clamp(bounds.left, bounds.right.max(bounds.left));
+        self.position.y = self
+            .position
+            .y
+            .clamp(bounds.top, bounds.bottom.max(bounds.top));
+    }
     pub fn new(position: Point, velocity: Point, bounds: Bounds) -> Self {
         Self {
             position: Point {

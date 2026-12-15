@@ -9,6 +9,7 @@ import { roamingRunnerFrames } from "../assets/runners/roaming";
 import { flyingRunnerFrames } from "../assets/runners/flying";
 import type { RunnerId, RunnerSkinId } from "../types/activity";
 import {
+  beginCharacterGoal,
   beginCharacterDrag,
   getCharacterThrowState,
   subscribeCharacterThrow,
@@ -497,6 +498,7 @@ export function CharacterWindow() {
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || feedPhaseRef.current !== "idle") return;
+    void beginCharacterGoal().catch(() => {});
     event.currentTarget.setPointerCapture(event.pointerId);
     dragOrigin.current = { x: event.clientX, y: event.clientY };
     grabAnchor.current = {

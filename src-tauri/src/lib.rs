@@ -7,6 +7,8 @@ mod commands;
 mod database;
 mod diagnostics;
 mod file_drop;
+mod goal_game;
+mod goal_window;
 mod host_metrics;
 mod keyboard;
 mod notes;
@@ -222,6 +224,9 @@ pub fn run() {
             character_window::set_follow_preferences,
             character_window::save_position,
             character_window::show_context_menu,
+            goal_window::begin_character_goal,
+            goal_window::get_character_goal,
+            goal_window::preview_character_goal,
             character_window::begin_character_drag,
             character_window::get_character_throw_state,
             character_window::preview_character_throw,

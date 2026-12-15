@@ -9,6 +9,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable:true, value:() => Promise.resolve() });
   vi.spyOn(service, "getCharacterWindowState").mockResolvedValue({ visible:true, followPointer:false, roaming:false, moving:false, direction:1, size:48 });
   vi.spyOn(service, "beginCharacterDrag").mockResolvedValue();
+  vi.spyOn(service, "beginCharacterGoal").mockResolvedValue();
   vi.spyOn(service, "endCharacterDrag").mockResolvedValue();
   vi.spyOn(service, "subscribeCharacterDragEnd").mockImplementation(async callback => { nativeRelease = callback; return () => {}; });
 });
@@ -26,6 +27,8 @@ async function mountCharacter() {
 it("keeps the original press anchor even if the pointer moves far before native setup", async () => {
   const { pet } = await mountCharacter();
   fireEvent.pointerDown(pet, { button:0, clientX:window.innerWidth * .37, clientY:window.innerHeight * .22 });
+  expect(service.beginCharacterGoal).toHaveBeenCalledOnce();
+  expect(service.beginCharacterDrag).not.toHaveBeenCalled();
   fireEvent.pointerMove(pet, { clientX:window.innerWidth * .85, clientY:window.innerHeight * .9 });
   await act(async () => { await Promise.resolve(); });
   expect(service.beginCharacterDrag).toHaveBeenCalledExactlyOnceWith(expect.any(Number), { x:.37, y:.22 });
