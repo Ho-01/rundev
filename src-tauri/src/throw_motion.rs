@@ -7,8 +7,7 @@ pub const BASE_MAX_SPEED: f64 = 2200.0;
 pub const MAX_SPEED: f64 = 3800.0;
 const MAX_DRAG_LAG: f64 = 300.0;
 const ELASTIC_START_SPEED: f64 = 120.0;
-const ELASTIC_FULL_SPEED: f64 = 800.0;
-const CHARGE_SPEED: f64 = 300.0;
+const EXTEND_TIME: f64 = 0.08;
 const RETURN_TIME: f64 = 0.30;
 const DRAG: f64 = 1.25;
 const RESTITUTION: f64 = 0.72;
@@ -47,7 +46,7 @@ pub struct ElasticDrag {
     position: Point,
     target: Point,
     pointer: Point,
-    speed: f64,
+    pull_velocity: Point,
     energized: bool,
 }
 impl ElasticDrag {
@@ -56,7 +55,7 @@ impl ElasticDrag {
             position,
             target: position,
             pointer,
-            speed: 0.0,
+            pull_velocity: Point { x: 0.0, y: 0.0 },
             energized: false,
         }
     }
@@ -71,45 +70,47 @@ impl ElasticDrag {
         // immediately instead of treating a DPI change as a fast mouse flick.
         self.position.x += target.x - self.target.x - delta.x;
         self.position.y += target.y - self.target.y - delta.y;
-        let raw = delta.x.hypot(delta.y) / dt / scale;
-        self.speed += (raw - self.speed) * (1.0 - (-dt / 0.025).exp());
-        if raw >= CHARGE_SPEED {
-            self.energized = true;
-        }
-        let stretch = ((self.speed - ELASTIC_START_SPEED)
-            / (ELASTIC_FULL_SPEED - ELASTIC_START_SPEED))
-            .clamp(0.0, 1.0);
-        let pull_time = 0.012 + 0.210 * stretch;
-        // Slowing the pointer must not collapse the spring into a near-instant
-        // snap. Keep the pull response, but ease the stored gap back gradually.
-        let follow_time = if self.energized && raw < CHARGE_SPEED {
-            pull_time.max(RETURN_TIME)
-        } else {
-            pull_time
-        };
-        let gain = 1.0 - (-dt / follow_time).exp();
+        let smoothing = 1.0 - (-dt / 0.025).exp();
+        self.pull_velocity.x += (delta.x / dt / scale - self.pull_velocity.x) * smoothing;
+        self.pull_velocity.y += (delta.y / dt / scale - self.pull_velocity.y) * smoothing;
+        let speed = self.pull_velocity.x.hypot(self.pull_velocity.y);
+        let max = MAX_DRAG_LAG * scale;
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
-        let snap_distance = if self.energized { 1.0 } else { 10.0 };
-        if self.speed < ELASTIC_START_SPEED && lag < snap_distance {
+        if speed >= ELASTIC_START_SPEED && delta.x.hypot(delta.y) > 0.0 {
+            self.energized = true;
+            // One threshold, one full extension. An 80ms bounded transition
+            // avoids teleporting on activation or a sudden direction reversal.
+            let desired = Point {
+                x: target.x - self.pull_velocity.x / speed * max,
+                y: target.y - self.pull_velocity.y / speed * max,
+            };
+            let dx = desired.x - self.position.x;
+            let dy = desired.y - self.position.y;
+            let distance = dx.hypot(dy);
+            let gain = if distance > 0.0 {
+                (max * dt / EXTEND_TIME / distance).min(1.0)
+            } else {
+                1.0
+            };
+            self.position.x += dx * gain;
+            self.position.y += dy * gain;
+        } else if lag < if self.energized { 1.0 } else { 10.0 } {
             self.position = target;
+            self.energized = false;
         } else {
+            // Returning remains independent of the strength/extension trigger.
+            let gain = 1.0 - (-dt / if self.energized { RETURN_TIME } else { 0.012 }).exp();
             self.position.x += (target.x - self.position.x) * gain;
             self.position.y += (target.y - self.position.y) * gain;
-            let dx = target.x - self.position.x;
-            let dy = target.y - self.position.y;
-            let length = dx.hypot(dy);
-            let max = MAX_DRAG_LAG * scale;
-            if length > max {
-                self.position = Point {
-                    x: target.x - dx / length * max,
-                    y: target.y - dy / length * max,
-                };
-            }
         }
-        if self.speed < ELASTIC_START_SPEED
-            && (target.x - self.position.x).hypot(target.y - self.position.y) / scale < 1.0
-        {
-            self.energized = false;
+        let dx = target.x - self.position.x;
+        let dy = target.y - self.position.y;
+        let length = dx.hypot(dy);
+        if length > max {
+            self.position = Point {
+                x: target.x - dx / length * max,
+                y: target.y - dy / length * max,
+            };
         }
         self.target = target;
         self.pointer = pointer;
@@ -379,35 +380,56 @@ mod tests {
                 1.0,
             )
             .unwrap();
-        assert!(release.x > 2300.0 && release.x <= MAX_SPEED);
+        assert!(
+            release.x > 2300.0 && release.x <= MAX_SPEED + 0.001,
+            "release speed: {}",
+            release.x
+        );
     }
     #[test]
-    fn moderate_drag_can_store_and_release_tension_without_a_fast_flick() {
-        let mut spring = ElasticDrag::new(Point { x: 0.0, y: 0.0 }, Point { x: 20.0, y: 20.0 });
-        // 375 logical px/s: below the previous charging threshold of 450.
-        for i in 1..=40 {
-            spring.advance(
-                Point {
-                    x: i as f64 * 6.0,
-                    y: 0.0,
-                },
-                Point {
-                    x: 20.0 + i as f64 * 6.0,
-                    y: 20.0,
-                },
-                0.016,
-                1.0,
-            );
+    fn threshold_pull_reaches_the_same_maximum_at_slow_and_fast_drag_speeds() {
+        for speed in [150.0, 375.0, 1500.0] {
+            for scale in [1.0, 2.0] {
+                for dt in [0.008, 0.016, 0.032] {
+                    let mut spring = ElasticDrag::new(
+                        Point { x: 0.0, y: 0.0 },
+                        Point {
+                            x: 20.0 * scale,
+                            y: 20.0 * scale,
+                        },
+                    );
+                    let mut target = 0.0;
+                    for _ in 0..(0.30 / dt) as usize {
+                        target += speed * dt * scale;
+                        spring.advance(
+                            Point { x: target, y: 0.0 },
+                            Point {
+                                x: target + 20.0 * scale,
+                                y: 20.0 * scale,
+                            },
+                            dt,
+                            scale,
+                        );
+                        assert!((target - spring.position.x).abs() / scale <= MAX_DRAG_LAG + 0.001);
+                    }
+                    assert!(((target - spring.position.x) / scale - MAX_DRAG_LAG).abs() < 0.001);
+                    assert!(
+                        spring
+                            .release(
+                                None,
+                                Point {
+                                    x: target + 20.0 * scale,
+                                    y: 20.0 * scale
+                                },
+                                scale
+                            )
+                            .unwrap()
+                            .x
+                            >= 3700.0
+                    );
+                }
+            }
         }
-        let lag = spring.target.x - spring.position.x;
-        assert!(lag >= 24.0 && lag < 80.0);
-        assert!(
-            spring
-                .release(None, Point { x: 260.0, y: 20.0 }, 1.0)
-                .unwrap()
-                .x
-                >= 480.0
-        );
     }
     #[test]
     fn remaining_stretch_stays_charged_during_slow_return_and_discharges_after_settling() {
@@ -470,17 +492,24 @@ mod tests {
         }
         assert!(speeds.iter().all(|v| (v - speeds[0]).abs() < 0.001));
         let mut reverse = pulled(1.0);
-        reverse.advance(
-            Point { x: 100.0, y: 0.0 },
-            Point { x: 120.0, y: 20.0 },
-            0.008,
-            1.0,
-        );
+        for i in 1..=8 {
+            let x = 480.0 - i as f64 * 48.0;
+            reverse.advance(
+                Point { x, y: 0.0 },
+                Point {
+                    x: x + 20.0,
+                    y: 20.0,
+                },
+                0.016,
+                1.0,
+            );
+            assert!((reverse.target.x - reverse.position.x).abs() <= MAX_DRAG_LAG + 0.001);
+        }
         assert!(
             reverse
                 .release(
                     Some(Point { x: 1500.0, y: 0.0 }),
-                    Point { x: 120.0, y: 20.0 },
+                    Point { x: 116.0, y: 20.0 },
                     1.0
                 )
                 .unwrap()
