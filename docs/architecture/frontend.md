@@ -192,3 +192,5 @@ ADR 0074에 따라 빠른 드래그는 Rust throw_motion::ElasticDrag가 최대 
 
 
 뚱뚱치즈까스(coding-chubby-cat/cheese-cutlet)는 승인된 뚱냥이 신스킨으로 동일한 스킨 선택·저장 경로를 사용한다. 18개 원화 포즈와 runner-motion.json의 재생 기준을 앱·작업실·PNG/GIF/시트에서 공유하며, 컬렉션과 트레이 32px 아이콘도 같은 normalized 프레임에서 파생한다.
+
+회전 드래그의 부호 있는 각도·회전율과 발사 보너스·커브·속도 기반 반발은 Rust `throw_motion`이 처리한다(ADR 0074). React에는 비행·충전 여부와 표시용 회전 속도만 최대 20Hz로 전달하며 커서 궤적이나 회전 표본을 전달하지 않는다. 충전→비행 전환은 같은 브라우저 합성 애니메이션에서 각도와 속도를 이어받는다.

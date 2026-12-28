@@ -1,10 +1,11 @@
-//! Ephemeral drag velocity and damped billiard motion. No OS or persistence.
+//! Ephemeral spring drag, winding charge, curved flight and damped reflection. No OS or persistence.
 use crate::pointer_companion::{Bounds, Point};
 use std::collections::VecDeque;
 
 pub const RELEASE_SPEED: f64 = 780.0;
 pub const BASE_MAX_SPEED: f64 = 2200.0;
-pub const MAX_SPEED: f64 = 3800.0;
+pub const MAX_SPEED: f64 = 6000.0;
+const STRAIGHT_MAX_SPEED: f64 = 3800.0;
 const MAX_DRAG_LAG: f64 = 300.0;
 const ELASTIC_START_SPEED: f64 = 120.0;
 const PULL_STIFFNESS: f64 = 80.0;
@@ -12,7 +13,9 @@ const RETURN_STIFFNESS: f64 = 40.0;
 const SPRING_DAMPING: f64 = 16.0;
 const RELEASE_ACCELERATION_TIME: f64 = 0.04;
 const DRAG: f64 = 1.25;
-const RESTITUTION: f64 = 0.72;
+const TURN_IDLE_GRACE: f64 = 0.18;
+const TURN_SAMPLE_DISTANCE: f64 = 2.0;
+const TURN_START_SPEED: f64 = 20.0;
 
 /// Relative grab point, independent of held size and monitor DPI.
 #[derive(Clone, Copy)]
@@ -52,6 +55,12 @@ pub struct ElasticDrag {
     stiffness: f64,
     last_scale: f64,
     energized: bool,
+    previous_direction: Option<Point>,
+    turn_charge: f64,
+    turn_rate: f64,
+    turn_idle: f64,
+    turn_delta: Point,
+    turn_elapsed: f64,
 }
 impl ElasticDrag {
     pub fn new(position: Point, pointer: Point) -> Self {
@@ -63,6 +72,12 @@ impl ElasticDrag {
             stiffness: PULL_STIFFNESS,
             last_scale: 1.0,
             energized: false,
+            previous_direction: None,
+            turn_charge: 0.0,
+            turn_rate: 0.0,
+            turn_idle: 0.0,
+            turn_delta: Point { x: 0.0, y: 0.0 },
+            turn_elapsed: 0.0,
         }
     }
     pub fn advance(&mut self, target: Point, pointer: Point, seconds: f64, scale: f64) -> Point {
@@ -80,6 +95,54 @@ impl ElasticDrag {
         self.velocity.y *= scale / self.last_scale;
         self.last_scale = scale;
         let speed = delta.x.hypot(delta.y) / dt / scale;
+        // Cursor reports are sample-and-hold: zero-distance polls are not
+        // separate gestures. Smooth headings over 2 logical px, so tight circles
+        // still work with integer mouse coordinates and do not flicker on jitter.
+        let distance = delta.x.hypot(delta.y) / scale;
+        self.turn_elapsed = (self.turn_elapsed + dt).min(0.25);
+        if distance > 0.01 {
+            // Restart immediately after any real report. Never divide a new
+            // movement by an unbounded preceding idle interval.
+            self.turn_idle = 0.0;
+            self.turn_delta.x += delta.x / scale;
+            self.turn_delta.y += delta.y / scale;
+            let chord = self.turn_delta.x.hypot(self.turn_delta.y);
+            if chord >= TURN_SAMPLE_DISTANCE && speed >= TURN_START_SPEED {
+                let direction = Point {
+                    x: self.turn_delta.x / chord,
+                    y: self.turn_delta.y / chord,
+                };
+                if let Some(previous) = self.previous_direction {
+                    let angle = (previous.x * direction.y - previous.y * direction.x)
+                        .atan2(previous.x * direction.x + previous.y * direction.y);
+                    // Quantized tight circles can turn 90 degrees between reports;
+                    // only near-180-degree straight reversals are discarded.
+                    if angle.abs() < std::f64::consts::PI * 0.85 {
+                        self.turn_charge = (self.turn_charge + angle)
+                            .clamp(-std::f64::consts::TAU * 4.0, std::f64::consts::TAU * 4.0);
+                        let blend = 1.0 - (-12.0 * self.turn_elapsed).exp();
+                        self.turn_rate += (angle / self.turn_elapsed - self.turn_rate) * blend;
+                    } else {
+                        self.turn_rate *= (-8.0 * self.turn_elapsed).exp();
+                    }
+                }
+                self.previous_direction = Some(direction);
+                self.turn_delta = Point { x: 0.0, y: 0.0 };
+                self.turn_elapsed = 0.0;
+            }
+        } else {
+            let previous_idle = self.turn_idle;
+            self.turn_idle += dt;
+            let decay_dt = (self.turn_idle - TURN_IDLE_GRACE).max(0.0)
+                - (previous_idle - TURN_IDLE_GRACE).max(0.0);
+            if decay_dt > 0.0 {
+                self.previous_direction = None;
+                self.turn_delta = Point { x: 0.0, y: 0.0 };
+                self.turn_elapsed = 0.0;
+                self.turn_charge *= (-3.0 * decay_dt).exp();
+                self.turn_rate *= (-8.0 * decay_dt).exp();
+            }
+        }
         let max = MAX_DRAG_LAG * scale;
         let lag = (target.x - self.position.x).hypot(target.y - self.position.y) / scale;
         if speed >= ELASTIC_START_SPEED {
@@ -141,8 +204,22 @@ impl ElasticDrag {
         self.pointer = pointer;
         self.position
     }
+    /// Signed display rate only; raw cursor geometry never leaves this module.
+    pub fn rotation_rate(&self) -> f64 {
+        let turns = self.turn_charge.abs() / std::f64::consts::TAU;
+        if turns < 0.04 {
+            return 0.0;
+        }
+        self.turn_charge.signum() * (0.7 + turns * 1.6).min(5.5)
+    }
+    pub fn curve(&self) -> f64 {
+        let confidence = (self.turn_charge.abs() / 0.8).min(1.0);
+        (self.turn_rate * 0.16).clamp(-1.5, 1.5) * confidence
+    }
     pub fn release(self, cursor: Option<Point>, pointer: Point, scale: f64) -> Option<Point> {
         let scale = scale.max(0.1);
+        let turns = self.turn_charge.abs() / std::f64::consts::TAU;
+        let winding_release = turns >= 0.20 && self.previous_direction.is_some();
         let delta = Point {
             x: pointer.x - self.pointer.x,
             y: pointer.y - self.pointer.y,
@@ -162,7 +239,10 @@ impl ElasticDrag {
             x: self.velocity.x / scale,
             y: self.velocity.y / scale,
         };
-        if cursor.is_none() && !charged && !(self.energized && carried.x.hypot(carried.y) >= 480.0)
+        if cursor.is_none()
+            && !charged
+            && !winding_release
+            && !(self.energized && carried.x.hypot(carried.y) >= 480.0)
         {
             return None;
         }
@@ -188,11 +268,33 @@ impl ElasticDrag {
             velocity.x += gap.x * 20.0;
             velocity.y += gap.y * 20.0;
         }
+        // Winding stores launch energy even in a small circle where the cursor
+        // never reaches the straight-flick threshold. Keep the release direction
+        // from the current pursuit; use the last tangent when momentum is tiny.
+        if winding_release {
+            let speed = velocity.x.hypot(velocity.y);
+            let direction = if speed >= 20.0 {
+                Point {
+                    x: velocity.x / speed,
+                    y: velocity.y / speed,
+                }
+            } else {
+                self.previous_direction.unwrap()
+            };
+            let winding_speed = (700.0 + turns * 700.0).min(STRAIGHT_MAX_SPEED);
+            if speed < winding_speed {
+                velocity = Point {
+                    x: direction.x * winding_speed,
+                    y: direction.y * winding_speed,
+                };
+            }
+        }
         let speed = velocity.x.hypot(velocity.y);
         if speed < 480.0 {
             return None;
         }
-        let factor = (MAX_SPEED / speed).min(1.0);
+        let boost = 1.0 + (turns * 0.30).min(0.8);
+        let factor = ((speed.min(STRAIGHT_MAX_SPEED) * boost).min(MAX_SPEED)) / speed;
         Some(Point {
             x: velocity.x * factor,
             y: velocity.y * factor,
@@ -280,6 +382,9 @@ pub struct Flight {
     pub spin: f64,
     bounds: Bounds,
     age: f64,
+    curve: f64,
+    charged_rotation: f64,
+    launch_speed: f64,
 }
 impl Flight {
     pub fn set_bounds(&mut self, bounds: Bounds) {
@@ -304,7 +409,37 @@ impl Flight {
             spin: if velocity.x < 0.0 { -1.0 } else { 1.0 },
             bounds,
             age: 0.0,
+            curve: 0.0,
+            charged_rotation: 0.0,
+            launch_speed: velocity.x.hypot(velocity.y),
         }
+    }
+    pub fn with_curve(mut self, curve: f64) -> Self {
+        self.curve = if curve.is_finite() {
+            curve.clamp(-1.5, 1.5)
+        } else {
+            0.0
+        };
+        self
+    }
+    pub fn with_rotation(mut self, rate: f64) -> Self {
+        self.charged_rotation = if rate.is_finite() {
+            rate.abs().min(5.5)
+        } else {
+            0.0
+        };
+        if self.charged_rotation > 0.0 {
+            self.spin = rate.signum();
+        }
+        self
+    }
+    pub fn rotation_rate(&self) -> f64 {
+        let rate = if self.charged_rotation > 0.0 {
+            self.charged_rotation * (self.speed() / self.launch_speed.max(1.0)).clamp(0.0, 1.0)
+        } else {
+            (self.speed() / 800.0).clamp(0.15, 2.8)
+        };
+        self.spin * rate
     }
     pub fn speed(&self) -> f64 {
         self.velocity.x.hypot(self.velocity.y)
@@ -318,6 +453,14 @@ impl Flight {
             let dt = left.min(1.0 / 120.0);
             left -= dt;
             self.age += dt;
+            // Rotate velocity without adding kinetic energy; spin fades in flight.
+            let angle = self.curve * dt * (self.speed() / 1200.0).min(1.0);
+            let (sin, cos) = angle.sin_cos();
+            self.velocity = Point {
+                x: self.velocity.x * cos - self.velocity.y * sin,
+                y: self.velocity.x * sin + self.velocity.y * cos,
+            };
+            self.curve *= (-1.4 * dt).exp();
             let decay = (-DRAG * dt).exp();
             self.position.x += self.velocity.x * (1.0 - decay) / DRAG;
             self.position.y += self.velocity.y * (1.0 - decay) / DRAG;
@@ -338,6 +481,7 @@ impl Flight {
             self.impacts += u32::from(bx) + u32::from(by);
             if bx || by {
                 self.spin = -self.spin;
+                self.curve *= -0.6;
             }
         }
         if self.speed() < 45.0 || self.age >= 5.0 {
@@ -353,13 +497,14 @@ fn bounce(p: &mut f64, v: &mut f64, min: f64, max: f64) -> bool {
         *v = 0.0;
         return false;
     }
+    let restitution = 0.50 + 0.34 * (v.abs() / 2400.0).clamp(0.0, 1.0);
     if *p < min {
-        *p = (min + (min - *p) * RESTITUTION).min(max);
-        *v = v.abs() * RESTITUTION;
+        *p = (min + (min - *p) * restitution).min(max);
+        *v = v.abs() * restitution;
         true
     } else if *p > max {
-        *p = (max - (*p - max) * RESTITUTION).max(min);
-        *v = -v.abs() * RESTITUTION;
+        *p = (max - (*p - max) * restitution).max(min);
+        *v = -v.abs() * restitution;
         true
     } else {
         false
@@ -369,6 +514,269 @@ fn bounce(p: &mut f64, v: &mut f64, min: f64, max: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn winding(turns: usize, sign: f64, scale: f64, hz: usize) -> ElasticDrag {
+        let mut drag = ElasticDrag::new(
+            Point {
+                x: 120.0 * scale,
+                y: 0.0,
+            },
+            Point {
+                x: 120.0 * scale,
+                y: 0.0,
+            },
+        );
+        for i in 1..=turns * hz {
+            let angle = sign * i as f64 / hz as f64 * std::f64::consts::TAU;
+            let point = Point {
+                x: angle.cos() * 120.0 * scale,
+                y: angle.sin() * 120.0 * scale,
+            };
+            drag.advance(point, point, 1.0 / hz as f64, scale);
+        }
+        drag
+    }
+    #[test]
+    fn repeated_winding_adds_speed_and_spin_is_directional_and_dpi_independent() {
+        let one = winding(1, 1.0, 1.0, 120);
+        let three = winding(3, 1.0, 1.0, 120);
+        assert!(one.curve() > 0.5 && three.curve() > 0.5);
+        assert!(winding(3, -1.0, 1.0, 120).curve() < -0.5);
+        let release = |drag: ElasticDrag, scale: f64| {
+            let pointer = drag.pointer;
+            let v = drag.release(None, pointer, scale).unwrap();
+            v.x.hypot(v.y)
+        };
+        let a = release(one, 1.0);
+        let b = release(three, 1.0);
+        assert!(b > a * 1.2, "one turn {a}, three turns {b}");
+        assert!(b <= MAX_SPEED);
+        assert!((release(winding(3, 1.0, 2.0, 120), 2.0) - b).abs() < 0.01);
+        assert!((release(winding(3, 1.0, 1.0, 60), 1.0) - b).abs() / b < 0.04);
+    }
+    #[test]
+    fn mouse_reports_with_repeated_polls_still_accumulate_rotation_and_power() {
+        fn reports(turns: usize, poll_hz: usize, report_every: usize) -> ElasticDrag {
+            let mut drag = ElasticDrag::new(Point { x: 120.0, y: 0.0 }, Point { x: 120.0, y: 0.0 });
+            let mut point = Point { x: 120.0, y: 0.0 };
+            for i in 1..=turns * poll_hz {
+                if i % report_every == 0 {
+                    let a = i as f64 / poll_hz as f64 * std::f64::consts::TAU;
+                    point = Point {
+                        x: a.cos() * 120.0,
+                        y: a.sin() * 120.0,
+                    };
+                }
+                drag.advance(point, point, 1.0 / poll_hz as f64, 1.0);
+            }
+            drag
+        }
+        for cadence in [2, 4, 8] {
+            let one = reports(1, 240, cadence);
+            let three = reports(3, 240, cadence);
+            assert!(
+                one.rotation_rate() > 1.0,
+                "one turn lost at cadence {cadence}: {}",
+                one.rotation_rate()
+            );
+            assert!(three.rotation_rate() > one.rotation_rate() * 1.5);
+            let release = |d: ElasticDrag| {
+                let p = d.pointer;
+                let v = d.release(None, p, 1.0).unwrap();
+                v.x.hypot(v.y)
+            };
+            assert!(release(three) > release(one) * 1.2);
+        }
+    }
+    #[test]
+    fn native_125hz_polling_keeps_quantized_mouse_charge_through_a_short_pause() {
+        for mouse_hz in [30.0, 60.0, 90.0, 500.0] {
+            let mut drag = ElasticDrag::new(Point { x: 120.0, y: 0.0 }, Point { x: 120.0, y: 0.0 });
+            for i in 1..=375 {
+                let report_time = ((i as f64 / 125.0) * mouse_hz).floor() / mouse_hz;
+                let a = report_time * std::f64::consts::TAU;
+                let point = Point {
+                    x: (a.cos() * 120.0).round(),
+                    y: (a.sin() * 120.0).round(),
+                };
+                drag.advance(point, point, 0.008, 1.0);
+            }
+            let before = drag.rotation_rate();
+            assert!(before > 4.0, "mouse {mouse_hz}Hz, rotation {before}");
+            for _ in 0..15 {
+                drag.advance(drag.target, drag.pointer, 0.008, 1.0);
+            }
+            assert!((drag.rotation_rate() - before).abs() < 0.001);
+            assert!(drag.curve() > 0.5);
+            let pointer = drag.pointer;
+            assert!(drag.release(None, pointer, 1.0).is_some());
+        }
+    }
+    #[test]
+    fn small_circles_charge_after_holding_still_and_restart_after_a_pause() {
+        for radius in [8.0, 16.0, 32.0] {
+            for scale in [1.0, 1.5, 2.0] {
+                let initial = Point {
+                    x: radius * scale,
+                    y: 0.0,
+                };
+                let mut drag = ElasticDrag::new(initial, initial);
+                for _ in 0..375 {
+                    drag.advance(initial, initial, 0.008, scale);
+                }
+                for pass in 0..2 {
+                    for i in 1..=375 {
+                        let report = ((i as f64 / 125.0) * 60.0).floor() / 60.0;
+                        let a = report * std::f64::consts::TAU;
+                        let point = Point {
+                            x: (a.cos() * radius * scale).round(),
+                            y: (a.sin() * radius * scale).round(),
+                        };
+                        drag.advance(point, point, 0.008, scale);
+                    }
+                    assert!(
+                        drag.rotation_rate() > 3.5,
+                        "radius {radius}, DPI {scale}, pass {pass}: {}",
+                        drag.rotation_rate()
+                    );
+                    for _ in 0..375 {
+                        drag.advance(drag.target, drag.pointer, 0.008, scale);
+                    }
+                    assert_eq!(drag.rotation_rate(), 0.0);
+                }
+            }
+        }
+    }
+    #[test]
+    fn tight_winding_can_launch_without_a_fast_flick_and_more_turns_store_more_power() {
+        let release = |turns: usize| {
+            let mut drag = ElasticDrag::new(Point { x: 8.0, y: 0.0 }, Point { x: 8.0, y: 0.0 });
+            for _ in 0..375 {
+                drag.advance(drag.target, drag.pointer, 0.008, 1.0);
+            }
+            for i in 1..=turns * 125 {
+                let time = ((i as f64 / 125.0) * 60.0).floor() / 60.0;
+                let a = time * std::f64::consts::TAU;
+                let point = Point {
+                    x: (a.cos() * 8.0).round(),
+                    y: (a.sin() * 8.0).round(),
+                };
+                drag.advance(point, point, 0.008, 1.0);
+            }
+            let pointer = drag.pointer;
+            let v = drag
+                .release(None, pointer, 1.0)
+                .expect("winding itself must provide launch energy");
+            v.x.hypot(v.y)
+        };
+        let one = release(1);
+        let three = release(3);
+        assert!(one > 1200.0);
+        assert!(three > one * 1.5 && three <= MAX_SPEED);
+    }
+    #[test]
+    fn stationary_drag_discharges_winding_and_straight_reversals_do_not_charge() {
+        let mut drag = winding(3, 1.0, 1.0, 120);
+        for _ in 0..360 {
+            drag.advance(drag.target, drag.pointer, 1.0 / 120.0, 1.0);
+        }
+        assert!(drag.curve().abs() < 0.001);
+        assert!(drag.turn_charge.abs() < 0.01);
+        let mut drag = ElasticDrag::new(Point { x: 0.0, y: 0.0 }, Point { x: 0.0, y: 0.0 });
+        for i in 0..120 {
+            let point = Point {
+                x: if i % 2 == 0 { 80.0 } else { 0.0 },
+                y: 0.0,
+            };
+            drag.advance(point, point, 1.0 / 120.0, 1.0);
+        }
+        assert_eq!(drag.turn_charge, 0.0);
+        assert_eq!(drag.curve(), 0.0);
+    }
+    #[test]
+    fn curves_mirror_without_adding_energy_and_remain_stable_across_refresh_rates() {
+        let bounds = Bounds {
+            left: -10000.0,
+            top: -10000.0,
+            right: 10000.0,
+            bottom: 10000.0,
+        };
+        let mut a = Flight::new(
+            Point { x: 0.0, y: 0.0 },
+            Point { x: 1800.0, y: 0.0 },
+            bounds,
+        )
+        .with_curve(1.2);
+        let mut b = Flight::new(a.position, a.velocity, bounds).with_curve(-1.2);
+        let mut c = Flight::new(a.position, a.velocity, bounds).with_curve(1.2);
+        let initial = a.speed();
+        for _ in 0..120 {
+            a.step(1.0 / 120.0);
+            b.step(1.0 / 120.0);
+        }
+        for _ in 0..60 {
+            c.step(1.0 / 60.0);
+        }
+        assert!(a.position.y > 100.0 && b.position.y < -100.0);
+        assert!((a.position.x - b.position.x).abs() < 0.001);
+        assert!((a.position.y + b.position.y).abs() < 0.001);
+        assert!((a.position.y - c.position.y).abs() < 0.001);
+        assert!(a.speed() < initial);
+    }
+    #[test]
+    fn faster_impacts_keep_more_speed_but_never_create_energy() {
+        let mut ratios = Vec::new();
+        for speed in [200.0, 1200.0, 4000.0] {
+            let mut position = 101.0;
+            let mut velocity = speed;
+            assert!(bounce(&mut position, &mut velocity, 0.0, 100.0));
+            assert!(velocity < 0.0 && velocity.abs() < speed);
+            assert!((0.0..=100.0).contains(&position));
+            ratios.push(velocity.abs() / speed);
+        }
+        assert!(ratios[0] < ratios[1] && ratios[1] < ratios[2]);
+    }
+    #[test]
+    fn winding_rotation_grows_with_charge_and_disappears_after_waiting() {
+        let one = winding(1, 1.0, 1.0, 120).rotation_rate();
+        let three = winding(3, 1.0, 1.0, 120).rotation_rate();
+        assert!(one > 0.0 && three > one * 1.5);
+        assert!((winding(3, -1.0, 2.0, 120).rotation_rate() + three).abs() < 0.001);
+        assert!(winding(20, 1.0, 1.0, 120).rotation_rate() <= 5.5);
+        let mut drag = winding(3, 1.0, 1.0, 120);
+        for _ in 0..360 {
+            drag.advance(drag.target, drag.pointer, 1.0 / 120.0, 1.0);
+        }
+        assert_eq!(drag.rotation_rate(), 0.0);
+    }
+    #[test]
+    fn charged_rotation_carries_into_flight_then_slows_with_motion() {
+        let bounds = Bounds {
+            left: -10000.0,
+            top: -10000.0,
+            right: 10000.0,
+            bottom: 10000.0,
+        };
+        let drag = winding(3, -1.0, 1.0, 120);
+        let rate = drag.rotation_rate();
+        let pointer = drag.pointer;
+        let velocity = drag.release(None, pointer, 1.0).unwrap();
+        let mut flight =
+            Flight::new(Point { x: 0.0, y: 0.0 }, velocity, bounds).with_rotation(rate);
+        assert!((flight.rotation_rate() - rate).abs() < 0.001);
+        let mut previous = flight.rotation_rate().abs();
+        for _ in 0..60 {
+            flight.step(1.0 / 60.0);
+            assert!(flight.rotation_rate().abs() <= previous);
+            previous = flight.rotation_rate().abs();
+        }
+        assert!(previous < rate.abs() * 0.4);
+        assert_eq!(
+            Flight::new(flight.position, velocity, bounds)
+                .with_rotation(f64::NAN)
+                .charged_rotation,
+            0.0
+        );
+    }
     fn pulled(scale: f64) -> ElasticDrag {
         let mut spring = ElasticDrag::new(
             Point { x: 0.0, y: 0.0 },
@@ -659,7 +1067,7 @@ mod tests {
                 )
                 .unwrap()
                 .x
-                - MAX_SPEED)
+                - STRAIGHT_MAX_SPEED)
                 .abs()
                 < 0.001
         );

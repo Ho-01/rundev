@@ -58,13 +58,14 @@ static DRAG_SPRING: std::sync::Mutex<Option<crate::throw_motion::ElasticDrag>> =
     std::sync::Mutex::new(None);
 static FINISHED_DRAG: AtomicU64 = AtomicU64::new(0);
 const THROW_EVENT: &str = "character-window-throw-changed";
-fn clear_drag_tension() {
+fn clear_drag_tension(app: &AppHandle) {
     if let Ok(mut spring) = DRAG_SPRING.lock() {
         *spring = None;
     }
     if let Ok(mut samples) = DRAG_TRACKER.lock() {
         *samples = None;
     }
+    let _ = app.emit(THROW_EVENT, get_character_throw_state());
 }
 
 struct ActiveThrow {
@@ -81,32 +82,45 @@ struct ActiveThrow {
 #[serde(rename_all = "camelCase")]
 pub struct CharacterThrowState {
     flying: bool,
+    charging: bool,
     spin_rate: f64,
     impacts: u32,
 }
 fn throw_view(active: &ActiveThrow) -> CharacterThrowState {
     CharacterThrowState {
         flying: true,
+        charging: false,
         spin_rate: if let Some(ball) = active.caught {
             active.motion.spin * 0.4 * (1.0 - ball.age / 0.8).max(0.0)
         } else {
-            active.motion.spin * (active.motion.speed() / 800.0).clamp(0.15, 2.8)
+            active.motion.rotation_rate()
         },
         impacts: active.motion.impacts,
     }
 }
 #[tauri::command]
 pub fn get_character_throw_state() -> CharacterThrowState {
-    THROW
-        .lock()
-        .ok()
-        .and_then(|a| a.as_ref().map(throw_view))
-        .unwrap_or(CharacterThrowState {
-            flying: false,
-            spin_rate: 0.0,
-            impacts: 0,
-        })
+    let flight = THROW.lock().ok().and_then(|a| a.as_ref().map(throw_view));
+    if let Some(view) = flight {
+        return view;
+    }
+    let rate = if DRAGGING.load(Ordering::Relaxed) {
+        DRAG_SPRING
+            .lock()
+            .ok()
+            .and_then(|spring| spring.as_ref().map(|s| s.rotation_rate()))
+            .unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    CharacterThrowState {
+        flying: false,
+        charging: rate != 0.0,
+        spin_rate: rate,
+        impacts: 0,
+    }
 }
+
 fn cancel_throw(app: &AppHandle) {
     let canceled = THROW.lock().map(|mut active| active.take()).unwrap_or(None);
     if let Some(canceled) = canceled {
@@ -119,13 +133,12 @@ fn cancel_throw(app: &AppHandle) {
         emit_motion(app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     }
 }
-fn launch_throw(app: &AppHandle, velocity: Point) -> Result<(), String> {
-    launch_motion(app, velocity, None)
-}
 fn launch_motion(
     app: &AppHandle,
     velocity: Point,
     reception: Option<crate::goal_window::Catch>,
+    curve: f64,
+    rotation: f64,
 ) -> Result<(), String> {
     let window = app
         .get_webview_window("character")
@@ -160,7 +173,9 @@ fn launch_motion(
         },
         velocity,
         bounds,
-    );
+    )
+    .with_curve(curve)
+    .with_rotation(rotation);
     *THROW.lock().map_err(|e| e.to_string())? = Some(ActiveThrow {
         area: (
             area.position.x,
@@ -183,7 +198,13 @@ fn launch_motion(
     Ok(())
 }
 #[tauri::command]
-pub fn preview_character_throw(app: AppHandle, vx: f64, vy: f64) -> Result<(), String> {
+pub fn preview_character_throw(
+    app: AppHandle,
+    vx: f64,
+    vy: f64,
+    curve: Option<f64>,
+    spin_rate: Option<f64>,
+) -> Result<(), String> {
     if !cfg!(debug_assertions) {
         return Err("Throw preview requires a debug build".into());
     }
@@ -198,12 +219,15 @@ pub fn preview_character_throw(app: AppHandle, vx: f64, vy: f64) -> Result<(), S
     let origin = app
         .get_webview_window("character")
         .and_then(|w| w.outer_position().ok());
-    launch_throw(
+    launch_motion(
         &app,
         Point {
             x: vx * factor,
             y: vy * factor,
         },
+        None,
+        curve.unwrap_or(0.0),
+        spin_rate.unwrap_or(0.0),
     )?;
     if let Ok(mut active) = THROW.lock() {
         if let Some(active) = active.as_mut() {
@@ -358,6 +382,8 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
             .and_then(|mut h| h.take())
             .and_then(|(_, mut h)| if cancel { None } else { h.release_scaled(dpi) });
         let spring = DRAG_SPRING.lock().ok().and_then(|mut s| s.take());
+        let curve = spring.as_ref().map_or(0.0, |spring| spring.curve());
+        let rotation = spring.as_ref().map_or(0.0, |spring| spring.rotation_rate());
         let velocity = if cancel {
             None
         } else {
@@ -374,8 +400,11 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
             }
         };
         resize_character_window_centered(&window, window_logical_size())?;
+        if velocity.is_none() {
+            let _ = app.emit(THROW_EVENT, get_character_throw_state());
+        }
         if let Some(velocity) = velocity {
-            launch_throw(app, velocity)?;
+            launch_motion(app, velocity, None, curve, rotation)?;
         } else {
             let reception = if !cancel {
                 window.outer_position().ok().and_then(|p| {
@@ -395,7 +424,7 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
                 None
             };
             if let Some(reception) = reception {
-                launch_motion(app, Point { x: 0.0, y: 0.0 }, Some(reception))?;
+                launch_motion(app, Point { x: 0.0, y: 0.0 }, Some(reception), 0.0, 0.0)?;
             } else {
                 let app = app.clone();
                 let pool = app.state::<AppState>().pool.clone();
@@ -405,7 +434,7 @@ fn complete_drag(app: &AppHandle, cancel: bool) -> Result<(), String> {
             }
         }
     } else {
-        clear_drag_tension();
+        clear_drag_tension(&app);
     }
     Ok(())
 }
@@ -591,7 +620,7 @@ async fn restore_window(app: &AppHandle, pool: &SqlitePool) -> Result<(), String
         crate::window_lifecycle::ensure(app, "character").map_err(|error| error.to_string())?;
     FILE_DROP_ACTIVE.store(false, Ordering::Relaxed);
     DRAGGING.store(false, Ordering::Relaxed);
-    clear_drag_tension();
+    clear_drag_tension(&app);
     RESIZING.store(false, Ordering::Relaxed);
     let size = setting(pool, SIZE_KEY)
         .await?
@@ -687,7 +716,7 @@ pub async fn set_visible(
         crate::goal_window::clear(&app);
         cancel_throw(&app);
         DRAGGING.store(false, Ordering::Relaxed);
-        clear_drag_tension();
+        clear_drag_tension(&app);
         RESIZING.store(false, Ordering::Relaxed);
         FILE_DROP_ACTIVE.store(false, Ordering::Relaxed);
         emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
@@ -1225,7 +1254,6 @@ fn next_roam_segment(
 
 #[tauri::command]
 pub fn begin_character_drag(
-    scale: f64,
     anchor_x: Option<f64>,
     anchor_y: Option<f64>,
     app: AppHandle,
@@ -1248,12 +1276,9 @@ pub fn begin_character_drag(
             anchor_x.unwrap_or((cursor.x - f64::from(position.x)) / f64::from(size.width.max(1))),
             anchor_y.unwrap_or((cursor.y - f64::from(position.y)) / f64::from(size.height.max(1))),
         );
-        let held_scale = if scale.is_finite() {
-            scale.clamp(1.0, 2.0)
-        } else {
-            1.0
-        };
-        let logical_size = window_logical_size() * held_scale;
+        // Grabbing/winding must preserve the user's configured size. The old
+        // per-skin held multiplier caused the window to jump larger on press.
+        let logical_size = window_logical_size();
         let dpi = window.scale_factor().map_err(|e| e.to_string())?;
         let physical_size = (logical_size * dpi).round();
         let target = anchor.position(
@@ -1290,13 +1315,14 @@ pub fn begin_character_drag(
         Ok(anchor) => anchor,
         Err(error) => {
             DRAGGING.store(false, Ordering::SeqCst);
-            clear_drag_tension();
+            clear_drag_tension(&app);
             return Err(error);
         }
     };
     emit_motion(&app, false, MOTION_DIRECTION.load(Ordering::Relaxed));
     tauri::async_runtime::spawn(async move {
         let mut tick = Instant::now();
+        let mut spin_emitted = tick;
         loop {
             if !DRAGGING.load(Ordering::SeqCst) || DRAG_SESSION.load(Ordering::SeqCst) != session {
                 return;
@@ -1349,6 +1375,10 @@ pub fn begin_character_drag(
                         return;
                     }
                 }
+            }
+            if spin_emitted.elapsed() >= Duration::from_millis(50) {
+                spin_emitted = Instant::now();
+                let _ = app.emit(THROW_EVENT, get_character_throw_state());
             }
             if !primary_mouse_button_pressed() {
                 let _ = complete_drag(&app, false);
@@ -1512,7 +1542,7 @@ async fn apply_pointer_following(
     save_setting(&state.pool, FOLLOW_POINTER_KEY, follow.to_string()).await?;
     if follow {
         DRAGGING.store(false, Ordering::Relaxed);
-        clear_drag_tension();
+        clear_drag_tension(&app);
         RESIZING.store(false, Ordering::Relaxed);
         ROAMING.store(false, Ordering::Relaxed);
         crate::tray::set_roaming(false);
@@ -1543,7 +1573,7 @@ pub async fn toggle_roaming(app: AppHandle) -> Result<(), String> {
     }
     let roaming = !ROAMING.load(Ordering::Relaxed);
     DRAGGING.store(false, Ordering::Relaxed);
-    clear_drag_tension();
+    clear_drag_tension(&app);
     RESIZING.store(false, Ordering::Relaxed);
     ROAMING.store(roaming, Ordering::Relaxed);
     crate::tray::set_roaming(roaming);
