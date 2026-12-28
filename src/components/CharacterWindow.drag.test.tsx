@@ -31,7 +31,7 @@ it("keeps the original press anchor even if the pointer moves far before native 
   expect(service.beginCharacterDrag).not.toHaveBeenCalled();
   fireEvent.pointerMove(pet, { clientX:window.innerWidth * .85, clientY:window.innerHeight * .9 });
   await act(async () => { await Promise.resolve(); });
-  expect(service.beginCharacterDrag).toHaveBeenCalledExactlyOnceWith(expect.any(Number), { x:.37, y:.22 });
+  expect(service.beginCharacterDrag).toHaveBeenCalledExactlyOnceWith({ x:.37, y:.22 });
   expect(pet).toHaveClass("character-dragging");
 });
 

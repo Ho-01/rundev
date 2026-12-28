@@ -9,6 +9,7 @@ import { roamingRunnerFrames } from "../assets/runners/roaming";
 import { flyingRunnerFrames } from "../assets/runners/flying";
 import type { RunnerId, RunnerSkinId } from "../types/activity";
 import {
+  type CharacterThrowState,
   beginCharacterGoal,
   beginCharacterDrag,
   getCharacterThrowState,
@@ -55,6 +56,8 @@ export function CharacterWindow() {
   const [roaming, setRoaming] = useState(false);
   const [moving, setMoving] = useState(false);
   const [flying, setFlying] = useState(false);
+  const [charging, setCharging] = useState(false);
+  const spinning = flying || charging;
   const [flyingFrame, setFlyingFrame] = useState(0);
   const spriteRef = useRef<HTMLImageElement>(null);
   const spinRef = useRef<Animation | null>(null);
@@ -113,12 +116,13 @@ export function CharacterWindow() {
   useEffect(() => {
     let disposed = false;
     let unlisten = () => {};
-    const apply = (state: { flying:boolean; spinRate:number; impacts:number }) => {
+    const apply = (state: CharacterThrowState) => {
       if (disposed) return;
       setFlying(state.flying);
+      setCharging(state.charging);
       spinRateRef.current = state.spinRate;
       const animation = spinRef.current;
-      if (animation && state.flying) {
+      if (animation && (state.flying || state.charging)) {
         if (typeof animation.updatePlaybackRate === "function") animation.updatePlaybackRate(state.spinRate);
         else animation.playbackRate = state.spinRate;
       }
@@ -132,20 +136,35 @@ export function CharacterWindow() {
     return () => { disposed = true; unlisten(); };
   }, []);
 
+  // Keep the same compositor animation across charging -> flying, preserving
+  // its angle while Rust updates the playback rate without React per-frame work.
   useLayoutEffect(() => {
-    setFlyingFrame(flyingClip.frames[0]);
-    if (!flying || !windowVisible) return;
+    if (!spinning || !windowVisible || feedPhase !== "idle") return;
     const image = spriteRef.current;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const animation = !reduced && image?.animate ? image.animate([{ transform:"rotate(0deg)" }, { transform:"rotate(360deg)" }], { duration:700, iterations:Infinity }) : null;
-    if (animation) animation.playbackRate = spinRateRef.current;
+    if (animation) {
+      animation.id = "rundev-character-spin";
+      // A negative rate at time zero immediately finishes a Web Animation.
+      // Start at a whole-cycle offset so either direction has ample runway,
+      // while the visible starting angle and subsequent reversals stay intact.
+      animation.currentTime = 700 * 1_000_000;
+      animation.playbackRate = spinRateRef.current;
+    }
     spinRef.current = animation;
+    return () => { animation?.cancel(); spinRef.current = null; };
+  }, [spinning, windowVisible, feedPhase, runnerId, skinId]);
+
+  useEffect(() => {
+    setFlyingFrame(flyingClip.frames[0]);
+    if (!flying || !windowVisible || feedPhase !== "idle") return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let index = 0;
     let timer: number | undefined;
     const next = () => { timer = window.setTimeout(() => { index = (index + 1) % flyingClip.frames.length; setFlyingFrame(flyingClip.frames[index]); next(); }, flyingClip.durations[index]); };
     if (!reduced) next();
-    return () => { if (timer !== undefined) window.clearTimeout(timer); animation?.cancel(); spinRef.current = null; };
-  }, [flying, windowVisible, runnerId, skinId]);
+    return () => { if (timer !== undefined) window.clearTimeout(timer); };
+  }, [flying, windowVisible, feedPhase, runnerId, skinId]);
 
   useEffect(() => {
     setRoamingFrame(0);
@@ -165,7 +184,7 @@ export function CharacterWindow() {
 
   useEffect(() => {
     setGrabbedFrame(0);
-    if (!windowVisible || feedPhase !== "idle" || !dragVisualActive || grabbedFrames.length < 2) return;
+    if (!windowVisible || feedPhase !== "idle" || (!dragVisualActive && !charging) || grabbedFrames.length < 2) return;
     let step = 0;
     let timer = 0;
     const advance = () => {
@@ -177,7 +196,7 @@ export function CharacterWindow() {
     };
     advance();
     return () => window.clearTimeout(timer);
-  }, [dragVisualActive, feedPhase, grabbedFrames.length, runnerId, skinId, windowVisible]);
+  }, [dragVisualActive, charging, feedPhase, grabbedFrames.length, runnerId, skinId, windowVisible]);
 
   useEffect(() => {
     void getCharacterRunner().then((selection) => {
@@ -473,7 +492,7 @@ export function CharacterWindow() {
     setGrabbedFrame(0);
     setDragVisualActive(true);
     dragPauseReleaseRequested.current = false;
-    const pending = beginCharacterDrag(profile.heldScale, grabAnchor.current);
+    const pending = beginCharacterDrag(grabAnchor.current);
     dragPausePromise.current = pending;
     void pending
       .then(() => {
@@ -641,7 +660,7 @@ export function CharacterWindow() {
     }).catch(() => {});
   }
 
-  const draggingCharacter = dragVisualActive && feedPhase === "idle";
+  const draggingCharacter = (dragVisualActive || charging) && feedPhase === "idle";
   const canResizeCharacter = feedPhase === "idle" && !draggingCharacter && !flying;
   const controlsVisible = hoveringCharacter
     && !moving
@@ -660,7 +679,7 @@ export function CharacterWindow() {
       : feedPhase === "consuming" || feedPhase === "finishing"
       ? " file-drop-consuming"
       : "";
-  const className = `character-window${flying ? " character-flying" : ""}${feedClass}${controlsVisible ? " character-controls-visible" : ""}${draggingCharacter ? " character-dragging" : ""}${resizingCharacter ? " character-resizing" : ""}${typingMotion && !draggingCharacter && !roamingMoving && !flying && feedPhase === "idle" ? ` typing-motion-${typingMotion}` : ""}${followPointer ? " following-pointer" : ""}${roaming ? " roaming-mode" : ""}${roamingMoving ? ` roaming-moving${movingClass}` : ""}${whipPulse && !draggingCharacter && !flying ? ` whip-pulse-${whipPulse}` : ""}`;
+  const className = `character-window${charging ? " character-charging" : ""}${flying ? " character-flying" : ""}${feedClass}${controlsVisible ? " character-controls-visible" : ""}${draggingCharacter ? " character-dragging" : ""}${resizingCharacter ? " character-resizing" : ""}${typingMotion && !draggingCharacter && !roamingMoving && !flying && feedPhase === "idle" ? ` typing-motion-${typingMotion}` : ""}${followPointer ? " following-pointer" : ""}${roaming ? " roaming-mode" : ""}${roamingMoving ? ` roaming-moving${movingClass}` : ""}${whipPulse && !draggingCharacter && !flying ? ` whip-pulse-${whipPulse}` : ""}`;
   const characterStyle = profile.floating ? {
     "--float-period": `${profile.floating.periodMs}ms`,
     "--float-bob": `${profile.floating.bobPx * characterSize / 48}px`,
@@ -668,7 +687,7 @@ export function CharacterWindow() {
   } as CSSProperties : undefined;
   const image = feedPhase !== "idle"
     ? feedingFrames[feedFrame]
-    : flying && !draggingCharacter
+    : flying
       ? flyingFrames[flyingFrame % flyingFrames.length]
     : draggingCharacter
       ? grabbedFrames[grabbedFrame % grabbedFrames.length]

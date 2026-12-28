@@ -63,7 +63,7 @@ const fs = require('node:fs');
             await p.getByRole('menuitem', { name: '개발자 컬렉션', exact: true }).click();
             await p.getByRole('dialog', { name: '개발자 컬렉션', exact: true }).waitFor();
             await p.waitForTimeout(250);
-            const collection = await check('[role=dialog]');
+            const collection = await check('[role=dialog][aria-modal=true]');
             assert.ok(collection.top >= collection.rootTop - 1 && collection.bottom <= collection.rootBottom + 1, JSON.stringify(collection));
             assert.ok(collection.left >= collection.mainLeft - 1 && collection.right <= collection.mainRight + 1, JSON.stringify(collection));
             await p.getByRole('button', { name: '캐릭터 컬렉션 닫기', exact: true }).click();
@@ -71,7 +71,7 @@ const fs = require('node:fs');
             await p.getByRole('button', { name: /특성 열기/ }).click();
             await p.getByRole('dialog', { name: '개발자 특성', exact: true }).waitFor();
             await p.waitForTimeout(250);
-            const traits = await check('[role=dialog]');
+            const traits = await check('[role=dialog][aria-modal=true]');
             assert.ok(traits.top >= traits.rootTop - 1 && traits.bottom <= traits.rootBottom + 1, JSON.stringify(traits));
             assert.ok(traits.left >= traits.mainLeft - 1 && traits.right <= traits.mainRight + 1, JSON.stringify(traits));
             await p.getByRole('button', { name: '특성 닫기', exact: true }).click();
@@ -86,7 +86,46 @@ const fs = require('node:fs');
         await p.evaluate(async () => { window.__throws = []; window.__unthrow = await (await import('/src/services/characterWindow.ts')).subscribeCharacterThrow(s => window.__throws.push(s)); });
         await p.waitForTimeout(700);
         await run('end_character_file_drop');
-        await run('preview_character_throw', { vx: 650, vy: -2100 });
+        // Exercise the real WebView compositor with display-only charge events;
+        // raw pointer input and the authoritative charge math are tested in Rust.
+        let characterPage;
+        for (const page of b.contexts()[0].pages()) {
+            if (await page.evaluate(() => window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label).catch(() => null) === 'character') characterPage = page;
+        }
+        assert.ok(characterPage, 'character WebView must exist');
+        const nativeCharacterSize = () => characterPage.evaluate(async () => {
+            const window = (await import('/node_modules/@tauri-apps/api/window.js')).getCurrentWindow();
+            const size = await window.outerSize();
+            const dpi = await window.scaleFactor();
+            return { width:size.width/dpi, height:size.height/dpi };
+        });
+        const configuredCharacterSize = await nativeCharacterSize();
+        const displayCharge = rate => p.evaluate(async spinRate => {
+            await (await import('/node_modules/@tauri-apps/api/event.js')).emit('character-window-throw-changed', { flying:false, charging:true, spinRate, impacts:0 });
+        }, rate);
+        await displayCharge(-1.2);
+        const reducedSpin = await characterPage.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!reducedSpin) {
+            await characterPage.waitForFunction(() => document.querySelector('img')?.getAnimations().some(a => a.id === 'rundev-character-spin'));
+            await characterPage.evaluate(() => { window.__chargingAnimation = document.querySelector('img').getAnimations().find(a => a.id === 'rundev-character-spin'); });
+        }
+        await displayCharge(-4.8);
+        const chargedSize = await nativeCharacterSize();
+        assert.ok(Math.abs(chargedSize.width-configuredCharacterSize.width)<1 && Math.abs(chargedSize.height-configuredCharacterSize.height)<1, "charging must preserve configured logical dimensions");
+        if (!reducedSpin) await characterPage.waitForFunction(() => window.__chargingAnimation.playbackRate < -4.5);
+        if (!reducedSpin) {
+            const heldTime = await characterPage.evaluate(() => window.__chargingAnimation.currentTime);
+            await characterPage.waitForFunction(t => window.__chargingAnimation.playState === 'running' && window.__chargingAnimation.currentTime < t - 20, heldTime);
+        }
+        await p.evaluate(() => { window.__throws = []; });
+        await run('preview_character_throw', { vx: 650, vy: -2100, curve: -1.2, spinRate: -4.8 });
+        if (!reducedSpin) {
+            await characterPage.waitForSelector('.character-flying');
+            const continuity = await characterPage.evaluate(() => ({ same:document.querySelector('img').getAnimations().includes(window.__chargingAnimation), saved:{state:window.__chargingAnimation.playState,time:window.__chargingAnimation.currentTime,rate:window.__chargingAnimation.playbackRate}, current:document.querySelector('img').getAnimations().map(a=>({id:a.id,state:a.playState,time:a.currentTime,rate:a.playbackRate})), root:document.querySelector('.character-window').className }));
+            assert.equal(continuity.same, true, 'charge/flight continuity: '+JSON.stringify(continuity));
+        }
+        const flightSize = await nativeCharacterSize();
+        assert.ok(Math.abs(flightSize.width-configuredCharacterSize.width)<1 && Math.abs(flightSize.height-configuredCharacterSize.height)<1, 'flight must preserve configured logical dimensions');
         await p.waitForTimeout(200);
         const fs = await run('get_character_throw_state');
         if (!fs.flying)

@@ -13,10 +13,10 @@ export type CharacterWindowState = {
 };
 
 export type CharacterMotionState = { moving: boolean; direction: number };
-export type CharacterThrowState = { flying: boolean; spinRate: number; impacts: number };
+export type CharacterThrowState = { flying: boolean; charging: boolean; spinRate: number; impacts: number };
 export async function getCharacterThrowState(): Promise<CharacterThrowState> {
   if (isTauri()) return invoke("get_character_throw_state");
-  return { flying:false, spinRate:0, impacts:0 };
+  return { flying:false, charging:false, spinRate:0, impacts:0 };
 }
 export async function subscribeCharacterThrow(callback: (state: CharacterThrowState) => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
@@ -103,9 +103,9 @@ export async function requestCharacterWhip() {
   return true;
 }
 
-export async function beginCharacterDrag(scale: number, anchor: { x: number; y: number }) {
+export async function beginCharacterDrag(anchor: { x: number; y: number }) {
   if (!isTauri()) return;
-  await invoke("begin_character_drag", { scale, anchorX: anchor.x, anchorY: anchor.y });
+  await invoke("begin_character_drag", { anchorX: anchor.x, anchorY: anchor.y });
 }
 
 export async function endCharacterDrag() {
